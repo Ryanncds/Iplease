@@ -2175,8 +2175,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
         <div className="max-w-[1060px] mx-auto px-5 sm:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="text-[36px] sm:text-[52px] lg:text-[60px] font-semibold tracking-[-0.04em] leading-[1.03] text-[#1D1D1F]">
-              Vale trocar?{' '}
-              <PhysicsRgbText palette="upgrade">Ô, se vale.</PhysicsRgbText>
+              Compare de perto.{' '}
+              <PhysicsRgbText palette="upgrade">O salto real.</PhysicsRgbText>
             </h2>
             <p className="mt-4 text-[16px] sm:text-[18px] text-[#6E6E73] leading-relaxed">
               Escolha o seu iPhone atual e o modelo que você quer comparar — sem forçar o topo de linha. Veja exatamente o que muda na prática.

@@ -1552,7 +1552,7 @@ export function AppleSpotlightPage({
         </div>
       </section>
 
-      {/* SEÇÃO 6: "VALE TROCAR? PODE APOSTAR." (CONTAINER ELEVADO + TRANSIÇÃO AO TROCAR) */}
+      {/* SEÇÃO 6: COMPARATIVO DE EVOLUÇÃO (CONTAINER ELEVADO + TRANSIÇÃO AO TROCAR) */}
       <section
         id="spotlight-upgrade"
         className="scroll-mt-14 py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08] bg-[#000000]"
@@ -1564,8 +1564,8 @@ export function AppleSpotlightPage({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <h2 className="text-[32px] sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
-                Vale trocar?{' '}
-                <span className="text-[#A1A1A6]">Pode apostar.</span>
+                Seu próximo salto.{' '}
+                <span className="text-[#A1A1A6]">Compare na prática.</span>
               </h2>
               <p className="text-[14px] sm:text-[15px] text-[#A1A1A6] mt-2">
                 Veja o que evolui ao sair do seu aparelho atual para o {item.variant.title}.
