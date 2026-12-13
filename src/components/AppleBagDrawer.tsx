@@ -1,0 +1,440 @@
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowUpRight,
+  Bookmark,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { buildWhatsAppUrl } from '../data/iplease';
+import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import {
+  STORE_CHANGE_EVENT,
+  readBagItems,
+  readSavedItems,
+  removeBagItem,
+  removeSavedItem,
+  updateBagItemQuantity,
+  type BagItem,
+  type SavedItem,
+} from '../lib/storeState';
+
+export type BagDrawerTab = 'bag' | 'saved';
+
+interface AppleBagDrawerProps {
+  open: boolean;
+  initialTab?: BagDrawerTab;
+  onClose: () => void;
+  onContinueShopping: () => void;
+  onOpenProduct: (productUid: string) => void;
+  onOpenReserveDrawer: (presetModel?: string) => void;
+}
+
+const APPLE_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
+
+export function AppleBagDrawer({
+  open,
+  initialTab = 'bag',
+  onClose,
+  onContinueShopping,
+  onOpenProduct,
+  onOpenReserveDrawer,
+}: AppleBagDrawerProps) {
+  const [activeTab, setActiveTab] = useState<BagDrawerTab>(initialTab);
+  const [bagItems, setBagItems] = useState<BagItem[]>(() => readBagItems());
+  const [savedItems, setSavedItems] = useState<SavedItem[]>(() => readSavedItems());
+  const [paymentPref, setPaymentPref] = useState<'Pix à vista' | 'Cartão em até 18×'>('Cartão em até 18×');
+  const [deliveryPref, setDeliveryPref] = useState<
+    'Retirada Golden Office Jundiaí' | 'Retirada Campo Limpo Paulista' | 'Envio segurado Brasil'
+  >('Retirada Golden Office Jundiaí');
+
+  useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab);
+      setBagItems(readBagItems());
+      setSavedItems(readSavedItems());
+    }
+  }, [open, initialTab]);
+
+  useEffect(() => {
+    const sync = () => {
+      setBagItems(readBagItems());
+      setSavedItems(readSavedItems());
+    };
+    window.addEventListener(STORE_CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(STORE_CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    lockPageScroll();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unlockPageScroll();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  const totalUnits = bagItems.reduce((acc, item) => acc + item.quantity, 0);
+
+  const checkoutWhatsAppUrl = (() => {
+    const lines = bagItems.map((item, idx) => {
+      const specs = [
+        item.colorName,
+        item.storage,
+        item.condition,
+        item.includeTradeIn ? 'Com Troca Inteligente' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return `${idx + 1}. ${item.quantity}× ${item.title} (${specs})`;
+    });
+    const msg = `Olá equipe iPlease! Montei minha Sacola no site e quero finalizar a consulta/compra:\n\n${lines.join(
+      '\n'
+    )}\n\n• Pagamento: ${paymentPref}\n• Entrega: ${deliveryPref}\n\nPodem confirmar disponibilidade e condições de hoje?`;
+    return buildWhatsAppUrl(msg);
+  })();
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sua Sacola e Itens Salvos"
+          className="fixed inset-0 z-[80] flex justify-end"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.26, ease: APPLE_EASE } }}
+            exit={{ opacity: 0, transition: { duration: 0.2, ease: APPLE_EASE } }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+          />
+
+          <motion.aside
+            initial={{ x: '100%' }}
+            animate={{ x: 0, transition: { duration: 0.36, ease: APPLE_EASE } }}
+            exit={{ x: '100%', transition: { duration: 0.26, ease: APPLE_EASE } }}
+            className="relative z-10 w-full max-w-[460px] h-full bg-[#FBFBFD] text-[#1D1D1F] shadow-[0_0_60px_rgba(0,0,0,0.22)] flex flex-col"
+          >
+            {/* Header */}
+            <div className="shrink-0 px-5 sm:px-6 pt-5 pb-4 border-b border-black/[0.07]">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h2 className="text-[22px] font-semibold tracking-[-0.03em]">
+                  {activeTab === 'bag' ? 'Sua Sacola' : 'Itens Salvos'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar sacola"
+                  className="w-9 h-9 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4 stroke-[2]" />
+                </button>
+              </div>
+
+              {/* Abas Sacola / Salvos */}
+              <div className="grid grid-cols-2 p-1 rounded-full bg-black/[0.05]">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('bag')}
+                  className={`h-8 rounded-full text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    activeTab === 'bag'
+                      ? 'bg-white text-[#1D1D1F] shadow-sm'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Sacola ({totalUnits})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('saved')}
+                  className={`h-8 rounded-full text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    activeTab === 'saved'
+                      ? 'bg-white text-[#1D1D1F] shadow-sm'
+                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Salvos ({savedItems.length})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5">
+              {activeTab === 'bag' ? (
+                bagItems.length > 0 ? (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      {bagItems.map((item) => (
+                        <div
+                          key={item.bagId}
+                          className="p-4 rounded-2xl bg-white border border-black/[0.07] flex gap-3.5"
+                        >
+                          <div className="w-16 h-16 rounded-xl bg-[#F5F5F7] flex items-center justify-center p-2 shrink-0">
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onOpenProduct(item.productUid);
+                                }}
+                                className="text-[15px] font-semibold tracking-[-0.02em] text-left hover:text-[#0071E3] transition-colors cursor-pointer"
+                              >
+                                {item.title}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeBagItem(item.bagId)}
+                                aria-label={`Remover ${item.title}`}
+                                className="text-[#86868B] hover:text-[#1D1D1F] p-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <div className="text-[12px] text-[#6E6E73] mt-0.5 space-y-0.5">
+                              <div>
+                                {[item.colorName, item.storage].filter(Boolean).join(' · ')}
+                              </div>
+                              <div>
+                                {item.condition}
+                                {item.includeTradeIn ? ' · Com Troca Inteligente' : ''}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between mt-3">
+                              <div className="inline-flex items-center rounded-full border border-black/[0.1] bg-[#F5F5F7]">
+                                <button
+                                  type="button"
+                                  onClick={() => updateBagItemQuantity(item.bagId, -1)}
+                                  aria-label="Diminuir quantidade"
+                                  className="w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span className="px-2.5 text-[12px] font-semibold tabular-nums">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateBagItemQuantity(item.bagId, 1)}
+                                  aria-label="Aumentar quantidade"
+                                  className="w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+
+                              <span className="text-[11px] font-medium text-[#00A82D]">
+                                Sob consulta de estoque
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Preferências para fechamento */}
+                    <div className="pt-4 border-t border-black/[0.07] space-y-4">
+                      <div>
+                        <div className="text-[12px] font-semibold text-[#1D1D1F] mb-2">
+                          Forma de pagamento preferida
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['Cartão em até 18×', 'Pix à vista'] as const).map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setPaymentPref(opt)}
+                              className={`h-9 px-3 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                                paymentPref === opt
+                                  ? 'border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]'
+                                  : 'border-black/[0.12] bg-white text-[#48484E]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[12px] font-semibold text-[#1D1D1F] mb-2">
+                          Retirada ou envio
+                        </div>
+                        <div className="space-y-1.5">
+                          {(
+                            [
+                              'Retirada Golden Office Jundiaí',
+                              'Retirada Campo Limpo Paulista',
+                              'Envio segurado Brasil',
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setDeliveryPref(opt)}
+                              className={`w-full h-9 px-3.5 rounded-xl border text-left text-[12px] font-medium transition-colors cursor-pointer ${
+                                deliveryPref === opt
+                                  ? 'border-[#0071E3] bg-[#0071E3]/[0.06] text-[#1D1D1F]'
+                                  : 'border-black/[0.12] bg-white text-[#48484E]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-16 text-center space-y-4">
+                    <div className="w-14 h-14 rounded-2xl bg-[#F5F5F7] flex items-center justify-center mx-auto">
+                      <ShoppingBag className="w-6 h-6 text-[#6E6E73]" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-[18px] font-semibold tracking-[-0.02em]">
+                        Sua sacola está vazia
+                      </div>
+                      <p className="text-[13px] text-[#6E6E73] max-w-xs mx-auto">
+                        Configure um aparelho no catálogo para adicionar à sacola e finalizar sua compra de uma vez.
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2.5 pt-2 max-w-xs mx-auto">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onContinueShopping();
+                        }}
+                        className="h-11 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                      >
+                        Explorar Catálogo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenReserveDrawer();
+                        }}
+                        className="h-10 rounded-full border border-black/[0.14] text-[#1D1D1F] text-[13px] font-medium hover:bg-black/[0.03] transition-colors cursor-pointer"
+                      >
+                        Consulta rápida no WhatsApp
+                      </button>
+                    </div>
+                  </div>
+                )
+              ) : savedItems.length > 0 ? (
+                <div className="space-y-3">
+                  {savedItems.map((item) => (
+                    <div
+                      key={item.productUid}
+                      className="p-4 rounded-2xl bg-white border border-black/[0.07] flex gap-3.5"
+                    >
+                      <div className="w-16 h-16 rounded-xl bg-[#F5F5F7] flex items-center justify-center p-2 shrink-0">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-[15px] font-semibold tracking-[-0.02em]">
+                            {item.title}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeSavedItem(item.productUid)}
+                            aria-label={`Remover ${item.title} dos salvos`}
+                            className="text-[#86868B] hover:text-[#1D1D1F] p-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="text-[12px] text-[#6E6E73] line-clamp-1 mt-0.5">
+                          {[item.colorName, item.storage].filter(Boolean).join(' · ') || item.specLine}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onOpenProduct(item.productUid);
+                          }}
+                          className="mt-3 h-8 px-3.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition-colors cursor-pointer"
+                        >
+                          Configurar e comprar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-16 text-center space-y-3">
+                  <div className="w-14 h-14 rounded-2xl bg-[#F5F5F7] flex items-center justify-center mx-auto">
+                    <Bookmark className="w-6 h-6 text-[#6E6E73]" />
+                  </div>
+                  <div className="text-[18px] font-semibold tracking-[-0.02em]">
+                    Nenhum item salvo ainda
+                  </div>
+                  <p className="text-[13px] text-[#6E6E73] max-w-xs mx-auto">
+                    Quando clicar em &ldquo;Salvar para depois&rdquo; na página de um aparelho, ele aparece aqui para você continuar depois.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Footer fixo com Finalizar Compra / Continuar Comprando */}
+            {activeTab === 'bag' && bagItems.length > 0 && (
+              <div className="shrink-0 p-5 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.07] bg-white space-y-2.5">
+                <a
+                  href={checkoutWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-12 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-[0_10px_24px_rgba(0,113,227,0.22)]"
+                >
+                  <span>Finalizar compra no WhatsApp</span>
+                  <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onContinueShopping();
+                  }}
+                  className="w-full h-11 rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
+                >
+                  Continuar comprando
+                </button>
+              </div>
+            )}
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

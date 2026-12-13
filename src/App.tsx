@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { HeroCinema } from './components/HeroCinema';
 import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
+import type { BagDrawerTab } from './components/AppleBagDrawer';
 
 const EcosystemCinema = lazy(() =>
   import('./components/EcosystemCinema').then((m) => ({ default: m.EcosystemCinema }))
@@ -31,12 +32,20 @@ const AppleSearchOverlay = lazy(() =>
 const AppleCatalogModal = lazy(() =>
   import('./components/AppleCatalogModal').then((m) => ({ default: m.AppleCatalogModal }))
 );
+const AppleBagDrawer = lazy(() =>
+  import('./components/AppleBagDrawer').then((m) => ({ default: m.AppleBagDrawer }))
+);
 
 interface CatalogModalState {
   open: boolean;
   query?: string;
   category?: string;
   productUid?: string;
+}
+
+interface BagDrawerState {
+  open: boolean;
+  tab: BagDrawerTab;
 }
 
 export default function App() {
@@ -51,6 +60,9 @@ export default function App() {
 
   const [catalogState, setCatalogState] = useState<CatalogModalState>({ open: false });
   const [hasOpenedCatalog, setHasOpenedCatalog] = useState(false);
+
+  const [bagState, setBagState] = useState<BagDrawerState>({ open: false, tab: 'bag' });
+  const [hasOpenedBag, setHasOpenedBag] = useState(false);
 
   const handleOpenDrawer = useCallback((model?: string) => {
     setSearchOpen(false);
@@ -73,6 +85,12 @@ export default function App() {
       category: params?.category,
       productUid: params?.productUid,
     });
+  }, []);
+
+  const handleOpenBag = useCallback((tab: BagDrawerTab = 'bag') => {
+    setSearchOpen(false);
+    setHasOpenedBag(true);
+    setBagState({ open: true, tab });
   }, []);
 
   // Atalho global Cmd+K / Ctrl+K para abrir a Busca Apple no Desktop
@@ -101,6 +119,7 @@ export default function App() {
         onOpenDrawer={handleOpenDrawer}
         onOpenSearch={handleToggleSearch}
         onOpenCatalog={handleOpenCatalog}
+        onOpenBag={() => handleOpenBag('bag')}
         searchOpen={searchOpen}
       />
 
@@ -142,6 +161,29 @@ export default function App() {
             initialProductUid={catalogState.productUid}
             onClose={() => setCatalogState((prev) => ({ ...prev, open: false }))}
             onOpenDrawer={handleOpenDrawer}
+            onOpenBag={handleOpenBag}
+          />
+        </Suspense>
+      )}
+
+      {hasOpenedBag && (
+        <Suspense fallback={null}>
+          <AppleBagDrawer
+            open={bagState.open}
+            initialTab={bagState.tab}
+            onClose={() => setBagState((prev) => ({ ...prev, open: false }))}
+            onContinueShopping={() => {
+              setBagState((prev) => ({ ...prev, open: false }));
+              handleOpenCatalog({ category: 'Todos' });
+            }}
+            onOpenProduct={(productUid) => {
+              setBagState((prev) => ({ ...prev, open: false }));
+              handleOpenCatalog({ productUid });
+            }}
+            onOpenReserveDrawer={(preset) => {
+              setBagState((prev) => ({ ...prev, open: false }));
+              handleOpenDrawer(preset);
+            }}
           />
         </Suspense>
       )}

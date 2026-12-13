@@ -17,6 +17,7 @@ export interface CatalogCategoryMeta {
   key: string;
   label: string;
   shortLabel: string;
+  subtitle: string;
   image: string;
   count: number;
 }
@@ -46,14 +47,39 @@ export function expandPortugueseAliases(raw: string): string {
 
 const FEATURED_TITLES = new Set([
   'iPhone 18 Pro Max',
+  'iPhone Duo Fold',
   'iPhone 17 Pro Max',
   'iPhone 17 Air',
-  'MacBook Air M4',
-  'MacBook Pro M4',
-  'iPad Pro M4',
-  'Apple Watch Ultra 2',
+  'MacBook Air',
+  'MacBook Pro',
+  'iPad Pro',
+  'Apple Watch Ultra',
+  'Apple Watch Series 12',
   'AirPods Pro 3',
 ]);
+
+/**
+ * Ordem orgânica para a vitrine "Todos" (estilo Apple Store):
+ * intercala destaques de iPhone, Mac, Watch, AirPods, iPad e Acessórios logo no topo
+ * para que "Todos", "iPhone", "Lacrados" e "Seminovos" nunca pareçam a mesma lista repetida.
+ */
+const ORGANIC_CURATED_ORDER: string[] = [
+  'iPhone 18 Pro Max',
+  'MacBook Air',
+  'AirPods Pro 3',
+  'iPhone Duo Fold',
+  'Apple Watch Ultra',
+  'iPad Pro',
+  'iPhone 17 Pro Max',
+  'MacBook Pro',
+  'Apple Watch Series 12',
+  'iPhone 17 Air',
+  'iPad Air',
+  'AirPods Max 2',
+  'iPhone 16 Pro Max',
+  'Apple Pencil Pro',
+  'iPhone 15 Pro Max',
+];
 
 function slugify(value: string): string {
   return normalizeQuery(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -104,6 +130,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'Todos',
       label: 'Todos os produtos',
       shortLabel: 'Todos',
+      subtitle: 'Curadoria completa do ecossistema Apple — dos lançamentos aos seminovos auditados.',
       image: '/catalog/iphone-18-pro-glacial.webp',
       count: FLAT_CATALOG_ITEMS.length,
     },
@@ -111,6 +138,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'iPhone',
       label: 'iPhone',
       shortLabel: 'iPhone',
+      subtitle: 'Do iPhone 18 Pro Max e Duo Fold aos modelos seminovos revisados em 34 pontos.',
       image: '/catalog/iphone-18-pro-bordo.webp',
       count: counts.get('iPhone') ?? 0,
     },
@@ -118,6 +146,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'Mac',
       label: 'Mac',
       shortLabel: 'Mac',
+      subtitle: 'MacBook Air e MacBook Pro com desempenho Apple Silicon e bateria para o dia inteiro.',
       image: '/catalog/macbook-air-prateado.webp',
       count: counts.get('Mac') ?? 0,
     },
@@ -125,6 +154,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'iPad',
       label: 'iPad',
       shortLabel: 'iPad',
+      subtitle: 'iPad Pro, iPad Air, mini e 11ª geração para produtividade, estudo e criação.',
       image: '/catalog/ipad-pro-preto.webp',
       count: counts.get('iPad') ?? 0,
     },
@@ -132,6 +162,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'Apple Watch',
       label: 'Apple Watch',
       shortLabel: 'Watch',
+      subtitle: 'Series 12, Ultra e SE — saúde, treino e conectividade no seu pulso.',
       image: '/catalog/watch-ultra-natural.webp',
       count: counts.get('Apple Watch') ?? 0,
     },
@@ -139,6 +170,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'AirPods',
       label: 'AirPods',
       shortLabel: 'AirPods',
+      subtitle: 'AirPods Pro 3, AirPods 4 e AirPods Max 2 com Áudio Espacial e Cancelamento Ativo.',
       image: '/catalog/airpods-pro-3.webp',
       count: counts.get('AirPods') ?? 0,
     },
@@ -146,11 +178,19 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'Acessórios',
       label: 'Acessórios',
       shortLabel: 'Acessórios',
+      subtitle: 'Apple Pencil Pro, AirTag e carregadores MagSafe originais Apple.',
       image: '/catalog/apple-pencil-pro.webp',
       count: counts.get('Acessórios') ?? 0,
     },
   ];
 })();
+
+function getOrganicRank(title: string): number {
+  const idx = ORGANIC_CURATED_ORDER.findIndex(
+    (entry) => normalizeQuery(entry) === normalizeQuery(title)
+  );
+  return idx === -1 ? 999 : idx;
+}
 
 export function searchCatalogItems(
   query: string,
@@ -178,7 +218,34 @@ export function searchCatalogItems(
   });
 
   if (tokens.length === 0) {
-    return options?.limit ? pool.slice(0, options.limit) : pool;
+    let ordered = [...pool];
+
+    if (condition === 'seminovo') {
+      // Prioriza os seminovos puros primeiro (15 Pro, 14 Pro, 13 Pro...) para diferenciar claramente do filtro Lacrados
+      ordered.sort((a, b) => {
+        const aPure = a.condition === 'seminovo' ? 0 : 1;
+        const bPure = b.condition === 'seminovo' ? 0 : 1;
+        return aPure - bPure;
+      });
+    } else if (condition === 'lacrado') {
+      // Prioriza lacrados exclusivos + lançamentos mais recentes
+      ordered.sort((a, b) => {
+        const aPure = a.condition === 'lacrado' ? 0 : 1;
+        const bPure = b.condition === 'lacrado' ? 0 : 1;
+        if (aPure !== bPure) return aPure - bPure;
+        return getOrganicRank(a.variant.title) - getOrganicRank(b.variant.title);
+      });
+    } else if (category === 'Todos') {
+      // Na visão "Todos", intercala categorias organicamente (iPhone, Mac, AirPods, Watch, iPad...)
+      ordered.sort((a, b) => {
+        const ra = getOrganicRank(a.variant.title);
+        const rb = getOrganicRank(b.variant.title);
+        if (ra !== rb) return ra - rb;
+        return 0;
+      });
+    }
+
+    return options?.limit ? ordered.slice(0, options.limit) : ordered;
   }
 
   const scored: Array<{ item: FlatCatalogItem; score: number }> = [];

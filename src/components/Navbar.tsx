@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { dispatchFooterContext } from '../lib/footerContext';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { STORE_CHANGE_EVENT, readBagItems } from '../lib/storeState';
 import { HolidaySantaHat } from './HolidayAccent';
 
 interface NavbarProps {
   onOpenDrawer: (presetModel?: string) => void;
   onOpenSearch: () => void;
   onOpenCatalog: (params?: { category?: string }) => void;
+  onOpenBag?: () => void;
   searchOpen?: boolean;
 }
 
@@ -28,13 +30,30 @@ export function Navbar({
   onOpenDrawer,
   onOpenSearch,
   onOpenCatalog,
+  onOpenBag,
   searchOpen = false,
 }: NavbarProps) {
   const [activeId, setActiveId] = useState<string>('');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [bagCount, setBagCount] = useState<number>(() =>
+    readBagItems().reduce((sum, item) => sum + item.quantity, 0)
+  );
 
   const activeRef = useRef<string>('');
+
+  useEffect(() => {
+    const syncBag = () => {
+      setBagCount(readBagItems().reduce((sum, item) => sum + item.quantity, 0));
+    };
+    syncBag();
+    window.addEventListener(STORE_CHANGE_EVENT, syncBag);
+    window.addEventListener('storage', syncBag);
+    return () => {
+      window.removeEventListener(STORE_CHANGE_EVENT, syncBag);
+      window.removeEventListener('storage', syncBag);
+    };
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
@@ -191,7 +210,11 @@ export function Navbar({
 
   const handleBagClick = () => {
     setMobileMenuOpen(false);
-    onOpenDrawer();
+    if (onOpenBag) {
+      onOpenBag();
+    } else {
+      onOpenDrawer();
+    }
   };
 
   const isSolidSurface = mobileMenuOpen || searchOpen;
@@ -324,14 +347,14 @@ export function Navbar({
               </svg>
             </button>
 
-            {/* Sacola -> Consultar estoque e reserva */}
+            {/* Sacola -> Abre AppleBagDrawer (Sacola e Itens Salvos) */}
             <button
               type="button"
               onClick={handleBagClick}
-              aria-label="Consultar estoque e reserva"
+              aria-label={bagCount > 0 ? `Sacola com ${bagCount} itens` : 'Abrir sacola'}
               aria-hidden={mobileMenuOpen}
               tabIndex={mobileMenuOpen ? -1 : 0}
-              className={`w-10 h-10 md:w-8 md:h-8 flex items-center justify-center text-[#1D1D1F]/85 hover:text-[#1D1D1F] transition-[opacity,color] duration-200 cursor-pointer ${
+              className={`relative w-10 h-10 md:w-8 md:h-8 flex items-center justify-center text-[#1D1D1F]/85 hover:text-[#1D1D1F] transition-[opacity,color] duration-200 cursor-pointer ${
                 mobileMenuOpen
                   ? 'opacity-0 pointer-events-none md:opacity-100 md:pointer-events-auto'
                   : 'opacity-100 delay-150 md:delay-0'
@@ -360,6 +383,14 @@ export function Navbar({
                   strokeWidth="1.45"
                 />
               </svg>
+              {bagCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1.5 right-1 md:bottom-0.5 md:right-0 min-w-[15px] h-[15px] px-1 rounded-full bg-[#1D1D1F] text-white text-[9.5px] font-semibold flex items-center justify-center leading-none ring-2 ring-[#FBFBFD]"
+                >
+                  {bagCount > 9 ? '9+' : bagCount}
+                </span>
+              )}
             </button>
 
             {/* Menu 2 linhas Apple (= -> X) apenas no mobile */}
@@ -489,7 +520,7 @@ export function Navbar({
                   onClick={handleBagClick}
                   className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#0071E3] hover:underline cursor-pointer"
                 >
-                  <span>Consultar estoque</span>
+                  <span>{bagCount > 0 ? `Sacola (${bagCount})` : 'Abrir sacola'}</span>
                   <ChevronRight className="w-4 h-4 stroke-[2]" />
                 </button>
                 <button

@@ -637,7 +637,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             exit={{ opacity: 0 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#0B0C10]/58 backdrop-blur-xl"
+            className="fixed inset-0 bg-[#0B0C10]/45 md:backdrop-blur-md"
           />
 
           {/* Apple Atelier Split-Stage Configurator (sem cara de checkout Stripe) */}
@@ -649,8 +649,8 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             initial={{ opacity: 0, y: 28, scale: 0.975 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative z-10 w-full max-w-[940px] max-h-[94dvh] md:max-h-[680px] md:h-[660px] bg-white rounded-t-[30px] md:rounded-[32px] shadow-[0_40px_120px_-24px_rgba(0,0,0,0.52)] flex flex-col overflow-hidden text-[#1D1D1F] ${
+            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+            className={`relative z-10 w-full max-w-[940px] max-h-[92dvh] md:max-h-[680px] md:h-[660px] bg-white rounded-t-[28px] md:rounded-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.18)] md:shadow-[0_40px_120px_-24px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[#1D1D1F] ${
               step === 'configure' ? 'md:grid md:grid-cols-12' : ''
             }`}
           >
@@ -797,7 +797,9 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             ) : (
             <>
             {/* ==================== MOBILE COMPACT HEADER (< md: apenas) ==================== */}
-            <div className="md:hidden shrink-0 px-4 py-3 bg-[#F5F5F7] border-b border-black/[0.06] flex items-center gap-3">
+            <div className="md:hidden shrink-0 bg-[#FBFBFD] border-b border-black/[0.06]">
+              <div className="flex justify-center pt-2 pb-1"><span aria-hidden="true" className="w-9 h-1 rounded-full bg-black/15" /></div>
+              <div className="px-4 pb-3 pt-1 flex items-center gap-3">
               <div className="w-14 h-14 shrink-0 rounded-2xl bg-white border border-black/[0.05] p-1.5 flex items-center justify-center">
                 <img
                   src={activeColor.image}
@@ -842,10 +844,11 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar configurador"
-                className="w-8 h-8 shrink-0 rounded-full bg-white border border-black/[0.08] text-[#1D1D1F] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 shrink-0 rounded-full bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4 stroke-[2.2]" />
               </button>
+              </div>
             </div>
 
             {/* ==================== COLUNA ESQUERDA: PALCO VIVO DE ESTÚDIO (DESKTOP) ==================== */}
@@ -1146,7 +1149,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           onClick={() => setStorage(cap)}
                           className={`h-11 rounded-2xl text-[13px] font-semibold tracking-[-0.01em] transition-all cursor-pointer ${
                             active
-                              ? 'bg-[#1D1D1F] text-white shadow-[0_8px_20px_-8px_rgba(29,29,31,0.45)]'
+                              ? 'bg-[#1D1D1F] text-white md:shadow-[0_6px_16px_-8px_rgba(29,29,31,0.35)]'
                               : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#ECECF0]'
                           }`}
                         >
@@ -1181,7 +1184,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           onClick={() => setConditionId(item.id)}
                           className={`h-11 px-2.5 rounded-2xl border text-[12.5px] font-semibold tracking-[-0.01em] transition-all cursor-pointer ${
                             active
-                              ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white shadow-[0_8px_20px_-8px_rgba(29,29,31,0.4)]'
+                              ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white md:shadow-[0_6px_16px_-8px_rgba(29,29,31,0.35)]'
                               : 'border-black/[0.08] bg-white text-[#424245] hover:border-black/20 hover:text-[#1D1D1F]'
                           }`}
                         >
@@ -1281,7 +1284,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  className="w-full h-12 rounded-full bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[14px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_14px_30px_-12px_rgba(29,29,31,0.55)]"
+                  className="w-full h-12 rounded-full bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[14px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_8px_20px_-10px_rgba(29,29,31,0.35)]"
                 >
                   <span>Cotar no WhatsApp com especialista</span>
                   <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />

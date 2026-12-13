@@ -319,6 +319,104 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
   }, [filteredProducts, safeActiveIndex, total]);
 
 
+  const getVariantIdx = useCallback(
+    (item: CatalogProduct): number => {
+      const idx = variantByProduct[item.id] ?? 0;
+      return idx >= 0 && idx < item.variants.length ? idx : 0;
+    },
+    [variantByProduct]
+  );
+
+  const getActiveVariant = useCallback(
+    (item: CatalogProduct): CatalogVariant => {
+      const vIdx = getVariantIdx(item);
+      return item.variants[vIdx] ?? item.variants[0];
+    },
+    [getVariantIdx]
+  );
+
+  const getColorIdx = useCallback(
+    (item: CatalogProduct, vIdx: number): number => {
+      const key = `${item.id}:${vIdx}`;
+      const variant = item.variants[vIdx] ?? item.variants[0];
+      const idx = colorByVariantKey[key] ?? 0;
+      return idx >= 0 && idx < variant.colors.length ? idx : 0;
+    },
+    [colorByVariantKey]
+  );
+
+  const selectVariant = useCallback(
+    (item: CatalogProduct, nextVIdx: number) => {
+      markManualInteract();
+      setVariantByProduct((prev) => ({ ...prev, [item.id]: nextVIdx }));
+      const variant = item.variants[nextVIdx] ?? item.variants[0];
+      setSelectedStorage(variant.options[0] ?? '');
+    },
+    [markManualInteract]
+  );
+
+  const selectColor = useCallback(
+    (productId: string, vIdx: number, nextCIdx: number) => {
+      markManualInteract();
+      setColorByVariantKey((prev) => ({ ...prev, [`${productId}:${vIdx}`]: nextCIdx }));
+    },
+    [markManualInteract]
+  );
+
+  const buildSelectionLabel = useCallback(
+    (item: CatalogProduct): string => {
+      const vIdx = getVariantIdx(item);
+      const variant = item.variants[vIdx] ?? item.variants[0];
+      const cIdx = getColorIdx(item, vIdx);
+      const color = variant.colors[cIdx] ?? variant.colors[0];
+      return color ? `${variant.title} · ${color.name}` : variant.title;
+    },
+    [getVariantIdx, getColorIdx]
+  );
+
+  const openInAppleBuyPage = useCallback(
+    (item: CatalogProduct) => {
+      markManualInteract();
+      const variant = getActiveVariant(item);
+      if (onOpenCatalog) {
+        const match = findCatalogItemByTitle(variant.title);
+        if (match) {
+          onOpenCatalog({ productUid: match.uid });
+          return;
+        }
+        onOpenCatalog({ query: variant.title });
+        return;
+      }
+      setActiveProduct(item);
+    },
+    [markManualInteract, getActiveVariant, onOpenCatalog]
+  );
+
+  // Escuta navegação contextual vinda do Rodapé (ex: clicar em um modelo/categoria no footer)
+  useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<IPleaseNavigateDetail>).detail;
+      if (!detail) return;
+      if (detail.vitrineFilter) {
+        setActiveFilter(detail.vitrineFilter);
+        setActiveIndex(0);
+      }
+      if (detail.vitrineQuery !== undefined) {
+        setSearchQuery(detail.vitrineQuery);
+      }
+      if (detail.productId) {
+        const targetIdx = CATALOG_PRODUCTS.findIndex((p) => p.id === detail.productId);
+        if (targetIdx >= 0) {
+          setActiveFilter('todos');
+          setSearchQuery('');
+          setActiveIndex(targetIdx);
+        }
+      }
+    };
+    window.addEventListener(IPLEASE_NAVIGATE_EVENT, onNavigate);
+    return () => window.removeEventListener(IPLEASE_NAVIGATE_EVENT, onNavigate);
+  }, []);
+
   const handleFilterChange = (nextFilter: FilterKey) => {
     markManualInteract();
     setIsFilterSwitching(true);
@@ -1213,86 +1311,112 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
         </div>
       )}
 
-      {/* BANNER CINEMATOGRÁFICO DE CONVERSÃO → CATÁLOGO OFICIAL APPLE STORE */}
+      {/* LOJA APPLE STORE — VITRINE DE CATEGORIAS + FOTOS EDITORIAIS OFICIAIS (PADRÃO APPLE) */}
       {onOpenCatalog && (
-        <div className="max-w-[1380px] mx-auto px-5 sm:px-10 mt-12 sm:mt-16">
-          <div className="relative overflow-hidden rounded-[28px] sm:rounded-[34px] bg-[#0B0B0E] text-white p-7 sm:p-11 lg:p-12 border border-white/[0.08] shadow-[0_28px_70px_-24px_rgba(11,11,14,0.45)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-20 w-[420px] h-[420px] rounded-full opacity-35 blur-3xl"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(0,113,227,0.55) 0%, rgba(0,168,45,0.22) 48%, transparent 72%)',
-              }}
-            />
-
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <h3 className="text-[28px] sm:text-[38px] lg:text-[42px] font-semibold tracking-[-0.035em] leading-[1.06]">
-                  Catálogo completo.{' '}
-                  <span className="text-white/55 font-normal">
-                    Compare, escolha a cor e monte o seu.
+        <div className="max-w-[1380px] mx-auto px-5 sm:px-10 mt-14 sm:mt-20">
+          <div className="rounded-[28px] sm:rounded-[34px] bg-white border border-black/[0.06] p-6 sm:p-10 lg:p-12 shadow-[0_14px_40px_-24px_rgba(17,17,20,0.12)]">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+              <div className="max-w-2xl">
+                <h3 className="text-[28px] sm:text-[38px] lg:text-[42px] font-semibold tracking-[-0.035em] leading-[1.06] text-[#1D1D1F]">
+                  Loja iPlease.{' '}
+                  <span className="font-normal text-[#6E6E73]">
+                    O jeito mais simples de escolher o seu Apple.
                   </span>
                 </h3>
-                <p className="text-[14px] sm:text-[15px] text-white/65 max-w-xl leading-relaxed">
-                  Todos os modelos de iPhone, Mac, iPad, Apple Watch, AirPods e acessórios em um só lugar — com comparador lado a lado e configuração passo a passo.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenCatalog({ category: 'Todos' })}
-                    className="h-12 px-6 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-[0_12px_30px_rgba(0,113,227,0.38)] cursor-pointer"
-                  >
-                    <span>Explorar Catálogo Completo</span>
-                    <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
-                  </button>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(['iPhone', 'Mac', 'iPad', 'Apple Watch', 'AirPods', 'Acessórios'] as const).map(
-                      (cat) => (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => onOpenCatalog({ category: cat })}
-                          className="h-9 px-3.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] text-[12px] font-medium text-white/90 transition-colors cursor-pointer"
-                        >
-                          {cat}
-                        </button>
-                      )
-                    )}
-                  </div>
-                </div>
               </div>
 
-              <div
+              <button
+                type="button"
                 onClick={() => onOpenCatalog({ category: 'Todos' })}
-                className="lg:col-span-5 grid grid-cols-3 gap-3 cursor-pointer group"
+                className="inline-flex items-center gap-1 text-[15px] sm:text-[16px] font-medium text-[#0071E3] hover:underline self-start sm:self-end shrink-0 cursor-pointer"
               >
+                <span>Abrir catálogo completo</span>
+                <ChevronRight className="w-4 h-4 stroke-[2.2]" />
+              </button>
+            </div>
+
+            {/* Prateleira oficial de categorias estilo apple.com/br/shop */}
+            <div className="overflow-x-auto no-scrollbar -mx-6 px-6 sm:mx-0 sm:px-0 mb-8 sm:mb-10">
+              <div className="inline-flex sm:grid sm:grid-cols-6 gap-3 min-w-full">
                 {[
-                  { label: 'iPhone 18 Pro', img: '/catalog/iphone-18-pro-bordo.webp' },
-                  { label: 'MacBook Air', img: '/catalog/macbook-air-prateado.webp' },
-                  { label: 'AirPods Pro 3', img: '/catalog/airpods-pro-3.webp' },
-                ].map((tile) => (
-                  <div
-                    key={tile.label}
-                    className="rounded-2xl bg-white/[0.06] border border-white/[0.1] p-3.5 flex flex-col items-center justify-between gap-2.5 group-hover:border-white/[0.2] transition-colors"
+                  { label: 'iPhone', category: 'iPhone', img: '/catalog/iphone-18-pro-bordo.webp' },
+                  { label: 'Mac', category: 'Mac', img: '/catalog/macbook-air-prateado.webp' },
+                  { label: 'iPad', category: 'iPad', img: '/catalog/ipad-pro-preto.webp' },
+                  { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp' },
+                  { label: 'AirPods', category: 'AirPods', img: '/catalog/airpods-pro-3.webp' },
+                  { label: 'Acessórios', category: 'Acessórios', img: '/catalog/apple-pencil-pro.webp' },
+                ].map((cat) => (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    onClick={() => onOpenCatalog({ category: cat.category })}
+                    className="group shrink-0 w-[124px] sm:w-auto rounded-[22px] bg-[#F5F5F7]/85 hover:bg-[#EFEFF4] border border-transparent hover:border-black/[0.08] p-4 flex flex-col items-center justify-between gap-3 transition-all duration-200 cursor-pointer"
                   >
-                    <div className="h-24 sm:h-28 w-full flex items-center justify-center">
+                    <div className="h-16 sm:h-20 w-full flex items-center justify-center">
                       <img
-                        src={tile.img}
-                        alt={tile.label}
-                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500"
+                        src={cat.img}
+                        alt={cat.label}
+                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                         decoding="async"
                       />
                     </div>
-                    <span className="text-[11px] font-medium text-white/75 text-center leading-tight">
-                      {tile.label}
+                    <span className="text-[13px] font-semibold tracking-[-0.015em] text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors">
+                      {cat.label}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
+            </div>
+
+            {/* Destaques editoriais com fotos oficiais Apple (sem recortes repetidos) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  eyebrow: 'iPhone',
+                  title: 'Design Pro em cada detalhe.',
+                  img: '/editorial/iphone-duo-editorial.webp',
+                  category: 'iPhone',
+                },
+                {
+                  eyebrow: 'Mac',
+                  title: 'Potência fina e silenciosa.',
+                  img: '/editorial/macbook-air-editorial.webp',
+                  category: 'Mac',
+                },
+                {
+                  eyebrow: 'Apple Watch',
+                  title: 'Titânio feito para ir além.',
+                  img: '/editorial/watch-ultra-editorial.webp',
+                  category: 'Apple Watch',
+                },
+              ].map((card) => (
+                <button
+                  key={card.title}
+                  type="button"
+                  onClick={() => onOpenCatalog({ category: card.category })}
+                  className="group relative h-48 sm:h-56 rounded-[24px] overflow-hidden bg-[#141418] text-left cursor-pointer border border-black/[0.06]"
+                >
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+                  />
+                  <div className="absolute bottom-4 inset-x-4 text-white">
+                    <div className="text-[11px] font-medium text-white/75">{card.eyebrow}</div>
+                    <div className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-snug mt-0.5 flex items-center justify-between gap-2">
+                      <span>{card.title}</span>
+                      <ChevronRight className="w-4 h-4 shrink-0 text-white/80 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </div>
