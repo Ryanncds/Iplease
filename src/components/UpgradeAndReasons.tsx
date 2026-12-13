@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
-import { getStartingPrice, getTradeInEstimate, PAYMENT_TERMS } from '../data/pricing';
+import { evaluateTradeIn, getStartingPrice, getTradeInEstimate, PAYMENT_TERMS } from '../data/pricing';
 import { formatBRL, formatInstallment, formatRangeBRL } from '../lib/pricingFormat';
 import { dispatchFooterContext, IPLEASE_NAVIGATE_EVENT, type IPleaseNavigateDetail } from '../lib/footerContext';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
@@ -1716,9 +1716,16 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
       getStartingPrice(targetModel.label);
     const targetPix = targetStarting?.precoPix ?? null;
     const targetCartao = targetStarting?.precoCartao ?? null;
+    const tradeInEval = evaluateTradeIn({
+      targetModel: targetModel.label,
+      targetCondition,
+      targetPix,
+      targetCartao,
+      rawTradeInDevice: currentModel.label,
+    });
     const estimatedDiffFrom =
-      !sameModel && targetPix !== null && currentTradeIn
-        ? Math.max(0, targetPix - currentTradeIn.max)
+      tradeInEval.status === 'upgrade' && tradeInEval.diffPixMin !== null
+        ? tradeInEval.diffPixMin
         : null;
 
     return {
@@ -1735,6 +1742,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
       targetPix,
       targetCartao,
       estimatedDiffFrom,
+      tradeInEval,
       highlights: highlights.slice(0, 4),
       verdictEyebrow,
       verdictTitle,
@@ -2696,6 +2704,15 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                           ? formatInstallment(comparison.targetCartao)
                           : `até ${PAYMENT_TERMS.maxInstallments}x`
                       }`}
+                    </span>
+                  </>
+                ) : comparison.tradeInEval.status === 'exceeds-target' ? (
+                  <>
+                    <span className="text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F]">
+                      {comparison.tradeInEval.headline}
+                    </span>
+                    <span className="mt-0.5 text-[11px] sm:text-[12px] text-[#6E6E73] tabular-nums">
+                      {comparison.tradeInEval.detail}
                     </span>
                   </>
                 ) : (

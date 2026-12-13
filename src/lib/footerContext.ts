@@ -52,7 +52,7 @@ export const DEFAULT_FOOTER_CONTEXT: FooterContextPayload = {
     },
     {
       symbol: '2.',
-      text: 'iPlease Lab: assistência técnica independente especializada em produtos Apple (não homologada pela Apple), com peças de alta qualidade e garantia conforme fabricante da peça. Atendimento em Jundiaí e Campo Limpo Paulista (09h às 20h).',
+      text: 'iPlease Lab: assistência técnica independente especializada em produtos Apple, com peças de alta qualidade e garantia conforme fabricante da peça. Atendimento em Jundiaí e Campo Limpo Paulista (09h às 20h).',
     },
   ],
   quickLinks: [

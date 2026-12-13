@@ -7,9 +7,9 @@ import { FLAT_CATALOG_ITEMS } from '../lib/catalogSearch';
 import {
   PAYMENT_TERMS,
   TRADE_IN_SUGGESTIONS,
+  evaluateTradeIn,
   getCapacityPrice,
   getDefaultPricedStorage,
-  getTradeInEstimate,
   resolveProductStartingPrice,
   type PricingCondition,
 } from '../data/pricing';
@@ -204,7 +204,8 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   const [selectedLabel, setSelectedLabel] = useState<string>(initialOpt.label);
   const [colorIdx, setColorIdx] = useState<number>(0);
   const [storage, setStorage] = useState<string>(initialOpt.storages[0]);
-  const [conditionId, setConditionId] = useState<(typeof CONDITIONS)[number]['id']>('lacrado');
+  const [modality, setModality] = useState<PricingCondition>('lacrado');
+  const [includeTradeIn, setIncludeTradeIn] = useState<boolean>(false);
   const [tradeInDevice, setTradeInDevice] = useState<string>('');
   const [locationId, setLocationId] = useState<(typeof LOCATIONS)[number]['id']>('jundiai');
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
@@ -232,21 +233,20 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     const wantsSeminovo =
       resolved.tier === 'Seminovo' ||
       (rawLower.includes('seminovo') && !rawLower.includes('lacrado'));
-    if (rawLower.includes('troca') || rawLower.includes('upgrade')) {
-      setConditionId('troca');
-    } else if (wantsSeminovo) {
-      setConditionId('seminovo');
-    } else {
-      setConditionId('lacrado');
-    }
+    const wantsTradeIn = rawLower.includes('troca') || rawLower.includes('upgrade');
     const resolvedPriceInfo = resolveProductStartingPrice(
       resolved.label,
       wantsSeminovo ? 'seminovo' : 'lacrado'
     );
-    const finalCond = resolvedPriceInfo?.condicao ?? (wantsSeminovo ? 'seminovo' : 'lacrado');
-    if (resolved.tier === 'Lacrado · Seminovo' && !rawLower.includes('troca') && !rawLower.includes('upgrade')) {
-      setConditionId(finalCond);
-    }
+    const finalCond: PricingCondition =
+      resolved.tier === 'Seminovo'
+        ? 'seminovo'
+        : resolved.tier === 'Lacrado'
+        ? 'lacrado'
+        : resolvedPriceInfo?.condicao ?? (wantsSeminovo ? 'seminovo' : 'lacrado');
+
+    setModality(finalCond);
+    setIncludeTradeIn(wantsTradeIn);
     setStorage(getDefaultPricedStorage(resolved.label, resolved.storages, finalCond));
   }, [initialModel, open]);
 
@@ -294,23 +294,23 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   const activeColor = currentModel.colors[colorIdx] ?? currentModel.colors[0];
   const allowsLacrado = currentModel.tier !== 'Seminovo';
   const allowsSeminovo = currentModel.tier !== 'Lacrado';
-  const availableConditions = useMemo(
+  const availableModalities = useMemo(
     () =>
       CONDITIONS.filter((c) => {
         if (c.id === 'lacrado') return allowsLacrado;
         if (c.id === 'seminovo') return allowsSeminovo;
-        return true;
+        return false;
       }),
     [allowsLacrado, allowsSeminovo]
   );
 
   useEffect(() => {
-    if (!allowsLacrado && conditionId === 'lacrado') {
-      setConditionId('seminovo');
-    } else if (!allowsSeminovo && conditionId === 'seminovo') {
-      setConditionId('lacrado');
+    if (!allowsLacrado && modality === 'lacrado') {
+      setModality('seminovo');
+    } else if (!allowsSeminovo && modality === 'seminovo') {
+      setModality('lacrado');
     }
-  }, [allowsLacrado, allowsSeminovo, conditionId]);
+  }, [allowsLacrado, allowsSeminovo, modality]);
 
   const handleFamilySwitch = (nextFamily: FamilyKey) => {
     setFamily(nextFamily);
@@ -319,41 +319,46 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     const first = QUOTE_MODELS.find((m) => m.family === nextFamily) ?? QUOTE_MODELS[0];
     const nextCond: PricingCondition = first.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
     const resolvedNext = resolveProductStartingPrice(first.label, nextCond);
-    const effectiveNextCond = resolvedNext?.condicao ?? nextCond;
+    const effectiveNextCond: PricingCondition =
+      first.tier === 'Seminovo'
+        ? 'seminovo'
+        : first.tier === 'Lacrado'
+        ? 'lacrado'
+        : resolvedNext?.condicao ?? nextCond;
     setSelectedLabel(first.label);
     setColorIdx(0);
+    setModality(effectiveNextCond);
     setStorage(getDefaultPricedStorage(first.label, first.storages, effectiveNextCond));
-    if (first.tier === 'Seminovo' && conditionId === 'lacrado') {
-      setConditionId('seminovo');
-    } else if (first.tier === 'Lacrado' && conditionId === 'seminovo') {
-      setConditionId('lacrado');
-    }
   };
 
   const handleModelSelect = (opt: QuoteModelOption) => {
     const nextCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
     const resolvedNext = resolveProductStartingPrice(opt.label, nextCond);
-    const effectiveNextCond = resolvedNext?.condicao ?? nextCond;
+    const effectiveNextCond: PricingCondition =
+      opt.tier === 'Seminovo'
+        ? 'seminovo'
+        : opt.tier === 'Lacrado'
+        ? 'lacrado'
+        : resolvedNext?.condicao ?? nextCond;
     setFamily(opt.family);
     setSelectedLabel(opt.label);
     setColorIdx(0);
+    setModality(effectiveNextCond);
     setStorage(getDefaultPricedStorage(opt.label, opt.storages, effectiveNextCond));
-    if (effectiveNextCond === 'seminovo' && opt.tier !== 'Lacrado') {
-      setConditionId('seminovo');
-    } else if (effectiveNextCond === 'lacrado' && opt.tier !== 'Seminovo') {
-      setConditionId('lacrado');
-    }
     setPickerOpen(false);
     setPickerSearch('');
     setStep('configure');
   };
 
-  const selectedCondition =
-    availableConditions.find((c) => c.id === conditionId) ?? availableConditions[0];
+  const selectedModalityMeta =
+    availableModalities.find((c) => c.id === modality) ?? availableModalities[0];
   const selectedLocation = LOCATIONS.find((l) => l.id === locationId) ?? LOCATIONS[0];
 
-  const activePricingCond: PricingCondition =
-    conditionId === 'seminovo' || currentModel.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
+  const activePricingCond: PricingCondition = !allowsLacrado
+    ? 'seminovo'
+    : !allowsSeminovo
+    ? 'lacrado'
+    : modality;
   const baseCapPrice = getCapacityPrice(
     currentModel.label,
     currentModel.storages[0] ?? '',
@@ -363,10 +368,27 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     getCapacityPrice(currentModel.label, storage, activePricingCond) ??
     resolveProductStartingPrice(currentModel.label, activePricingCond)?.price ??
     null;
-  const tradeInEstimate =
-    conditionId === 'troca' && tradeInDevice.trim()
-      ? getTradeInEstimate(tradeInDevice)
-      : null;
+
+  const tradeInEval = useMemo(
+    () =>
+      evaluateTradeIn({
+        targetModel: currentModel.label,
+        targetCondition: activePricingCond,
+        targetPix: currentCapPrice?.precoPix ?? null,
+        targetCartao: currentCapPrice?.precoCartao ?? null,
+        rawTradeInDevice: includeTradeIn ? tradeInDevice : '',
+      }),
+    [currentModel.label, activePricingCond, currentCapPrice, includeTradeIn, tradeInDevice]
+  );
+
+  const quickTradeInOptions = useMemo(() => {
+    const base = TRADE_IN_SUGGESTIONS.filter((m) =>
+      activePricingCond === 'seminovo'
+        ? m.toLowerCase() !== currentModel.label.toLowerCase()
+        : true
+    );
+    return base.slice(0, 6);
+  }, [activePricingCond, currentModel.label]);
 
   const handleConfirm = () => {
     const priceLine = currentCapPrice?.precoPix
@@ -376,16 +398,17 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             : ''
         }`
       : '';
-    const tradeLine =
-      conditionId === 'troca' && tradeInDevice.trim()
-        ? `\n• Aparelho na troca: ${tradeInDevice.trim()}${
-            tradeInEstimate
-              ? ` (abatimento estimado ${formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)} após avaliação)`
+    const tradeLine = includeTradeIn
+      ? tradeInDevice.trim()
+        ? `\n• Aparelho na troca: ${tradeInDevice.trim()} (${tradeInEval.headline}${
+            tradeInEval.diffPixMin !== null && tradeInEval.diffPixMax !== null
+              ? ` · ${tradeInEval.detail}`
               : ''
-          }`
-        : '';
+          })`
+        : '\n• Troca Inteligente: Sim (aparelho a informar)'
+      : '';
 
-    const msg = `Olá iPlease! Quero receber o orçamento de hoje para:\n• Produto: ${currentModel.label} · ${activeColor.name} (${storage})\n• Modalidade: ${selectedCondition.label}${priceLine}${tradeLine}\n• Atendimento: ${selectedLocation.label}`;
+    const msg = `Olá iPlease! Quero receber o orçamento de hoje para:\n• Produto: ${currentModel.label} · ${activeColor.name} (${storage})\n• Condição: ${selectedModalityMeta?.label ?? (activePricingCond === 'seminovo' ? 'Seminovo' : 'Novo Lacrado')}${priceLine}${tradeLine}\n• Atendimento: ${selectedLocation.label}`;
     window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
     onClose();
   };
@@ -969,28 +992,36 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   </div>
                 </div>
 
-                {/* MODALIDADE — Controle segmentado iOS/Apple */}
+                {/* MODALIDADE + TROCA INTELIGENTE — Desacoplados para total clareza */}
                 <div>
                   <div className="flex items-baseline justify-between mb-2 gap-2">
                     <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
-                      Condição
+                      Condição do aparelho
                     </span>
-                    <span className="text-[11px] text-[#86868B] truncate">{selectedCondition.desc}</span>
+                    <span className="text-[11px] text-[#86868B] truncate">
+                      {selectedModalityMeta?.desc ?? ''}
+                    </span>
                   </div>
-                  <div className={`p-1 rounded-[12px] bg-[#F2F2F7] grid gap-1 ${availableConditions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                    {availableConditions.map((item) => {
-                      const active = item.id === conditionId;
-                      const shortLabel =
-                        item.id === 'lacrado'
-                          ? 'Lacrado'
-                          : item.id === 'seminovo'
-                          ? 'Seminovo'
-                          : 'Com Troca';
+                  <div
+                    className={`p-1 rounded-[12px] bg-[#F2F2F7] grid gap-1 ${
+                      availableModalities.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                    }`}
+                  >
+                    {availableModalities.map((item) => {
+                      const active = item.id === activePricingCond;
+                      const shortLabel = item.id === 'lacrado' ? 'Novo Lacrado' : 'Seminovo';
                       return (
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => setConditionId(item.id)}
+                          onClick={() => {
+                            const nextM: PricingCondition =
+                              item.id === 'seminovo' ? 'seminovo' : 'lacrado';
+                            setModality(nextM);
+                            setStorage(
+                              getDefaultPricedStorage(currentModel.label, currentModel.storages, nextM)
+                            );
+                          }}
                           className={`h-9 px-2 rounded-[9px] text-[12.5px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
                             active
                               ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
@@ -1002,9 +1033,45 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                       );
                     })}
                   </div>
+                </div>
+
+                {/* TROCA INTELIGENTE */}
+                <div>
+                  <div className="flex items-baseline justify-between mb-2 gap-2">
+                    <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
+                      Troca Inteligente
+                    </span>
+                    <span className="text-[11px] text-[#86868B] truncate">
+                      {includeTradeIn ? 'Abatimento estimado na loja' : 'Compra direta'}
+                    </span>
+                  </div>
+                  <div className="p-1 rounded-[12px] bg-[#F2F2F7] grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setIncludeTradeIn(false)}
+                      className={`h-9 px-2 rounded-[9px] text-[12.5px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
+                        !includeTradeIn
+                          ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                          : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      }`}
+                    >
+                      Sem troca
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIncludeTradeIn(true)}
+                      className={`h-9 px-2 rounded-[9px] text-[12.5px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
+                        includeTradeIn
+                          ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                          : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      }`}
+                    >
+                      Usar meu usado
+                    </button>
+                  </div>
 
                   <AnimatePresence>
-                    {conditionId === 'troca' && (
+                    {includeTradeIn && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
@@ -1013,44 +1080,72 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                         className="overflow-hidden"
                       >
                         <div className="pt-2.5 space-y-2">
-                          <input
-                            type="text"
-                            list="reserve-tradein-models"
-                            aria-label="Modelo e estado do seu aparelho para troca"
-                            value={tradeInDevice}
-                            onChange={(e) => setTradeInDevice(e.target.value)}
-                            placeholder="Seu aparelho atual (ex: iPhone 15 Pro)"
-                            className="w-full h-11 px-3.5 rounded-[12px] bg-[#F5F5F7] border border-transparent text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:bg-white focus:border-[#0071E3]/45 transition-colors"
-                          />
-                          <datalist id="reserve-tradein-models">
-                            {TRADE_IN_SUGGESTIONS.map((m) => (
-                              <option key={m} value={m} />
-                            ))}
-                          </datalist>
-                          {tradeInEstimate ? (
-                            <div className="px-3 py-2 rounded-xl bg-[#F5F5F7] text-[11.5px] text-[#1D1D1F] space-y-0.5">
-                              <div>
-                                Abatimento estimado ({tradeInEstimate.modelo}):{' '}
-                                <strong className="text-[#007A22] tabular-nums">
-                                  {formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)}
-                                </strong>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              aria-label="Modelo e estado do seu aparelho para troca"
+                              value={tradeInDevice}
+                              onChange={(e) => setTradeInDevice(e.target.value)}
+                              placeholder="Digite seu aparelho (ex: iPhone 15 Pro)"
+                              className="w-full h-11 pl-3.5 pr-9 rounded-[12px] bg-[#F5F5F7] border border-black/[0.06] text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:bg-white focus:border-[#0071E3]/45 transition-colors"
+                            />
+                            {tradeInDevice && (
+                              <button
+                                type="button"
+                                onClick={() => setTradeInDevice('')}
+                                aria-label="Limpar aparelho de troca"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/[0.08] hover:bg-black/[0.15] text-[#1D1D1F] flex items-center justify-center cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                            {quickTradeInOptions.map((sug) => {
+                              const activeSug =
+                                tradeInDevice.trim().toLowerCase() === sug.toLowerCase();
+                              return (
+                                <button
+                                  key={sug}
+                                  type="button"
+                                  onClick={() => setTradeInDevice(sug)}
+                                  className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                                    activeSug
+                                      ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                                      : 'bg-white text-[#48484E] border-black/[0.1] hover:border-black/25'
+                                  }`}
+                                >
+                                  {sug}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {tradeInEval.status !== 'empty' && (
+                            <div
+                              className={`px-3.5 py-2.5 rounded-xl text-[11.5px] space-y-1 border ${
+                                tradeInEval.status === 'same-model'
+                                  ? 'bg-[#FFF8EB] border-[#E5B85C]/40 text-[#4A3800]'
+                                  : tradeInEval.status === 'exceeds-target'
+                                  ? 'bg-[#F0F7FF] border-[#0071E3]/25 text-[#1D1D1F]'
+                                  : 'bg-[#F5F5F7] border-black/[0.06] text-[#1D1D1F]'
+                              }`}
+                            >
+                              <div className="font-semibold leading-snug">
+                                {tradeInEval.headline}
                               </div>
-                              {currentCapPrice?.precoPix && (
-                                <div className="text-[#48484E] tabular-nums">
-                                  Diferença estimada Pix:{' '}
-                                  <strong>
-                                    {formatRangeBRL(
-                                      Math.max(0, currentCapPrice.precoPix - tradeInEstimate.max),
-                                      Math.max(0, currentCapPrice.precoPix - tradeInEstimate.min)
-                                    )}
-                                  </strong>
-                                </div>
-                              )}
-                              <div className="text-[10.5px] text-[#6E6E73]">
-                                Valor final após avaliação na loja.
+                              <div className="text-[#48484E] leading-snug tabular-nums">
+                                {tradeInEval.detail}
+                                {tradeInEval.diffCartaoMin !== null &&
+                                  tradeInEval.diffCartaoMax !== null &&
+                                  ` (${formatInstallment(tradeInEval.diffCartaoMin)} a ${formatInstallment(tradeInEval.diffCartaoMax)})`}
+                              </div>
+                              <div className="text-[10.5px] text-[#6E6E73] leading-snug">
+                                {tradeInEval.disclaimer}
                               </div>
                             </div>
-                          ) : null}
+                          )}
                         </div>
                       </motion.div>
                     )}
@@ -1101,16 +1196,44 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
               <div className="px-5 sm:px-6 md:px-8 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.06] bg-white shrink-0">
                 <div className="flex items-center justify-between text-[12px] mb-2.5 gap-3">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#1D1D1F] truncate">
-                      {currentCapPrice?.precoPix
-                        ? `${formatBRL(currentCapPrice.precoPix)} Pix`
-                        : 'Confirmar via WhatsApp'}
-                      {currentCapPrice?.precoCartao
-                        ? ` · ${formatInstallment(currentCapPrice.precoCartao, PAYMENT_TERMS.maxInstallments)}`
-                        : ''}
+                    <div className="font-semibold text-[#1D1D1F] truncate tabular-nums">
+                      {includeTradeIn &&
+                      tradeInEval.diffPixMin !== null &&
+                      tradeInEval.diffPixMax !== null ? (
+                        <>
+                          <span className="text-[#007A22]">
+                            Dif. est. {formatRangeBRL(tradeInEval.diffPixMin, tradeInEval.diffPixMax)} Pix
+                          </span>
+                          {currentCapPrice?.precoPix && (
+                            <span className="text-[11px] font-normal text-[#6E6E73]">
+                              {' '}
+                              · ref. {formatBRL(currentCapPrice.precoPix)}
+                            </span>
+                          )}
+                        </>
+                      ) : includeTradeIn && tradeInEval.status !== 'empty' ? (
+                        <>
+                          <span>Avaliação na loja</span>
+                          {currentCapPrice?.precoPix ? (
+                            <span className="text-[11px] font-normal text-[#6E6E73]">
+                              {' '}
+                              · ref. {formatBRL(currentCapPrice.precoPix)} Pix
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          {currentCapPrice?.precoPix
+                            ? `${formatBRL(currentCapPrice.precoPix)} Pix`
+                            : 'Confirmar via WhatsApp'}
+                          {currentCapPrice?.precoCartao
+                            ? ` · ${formatInstallment(currentCapPrice.precoCartao, PAYMENT_TERMS.maxInstallments)}`
+                            : ''}
+                        </>
+                      )}
                     </div>
                     <div className="text-[11px] text-[#6E6E73] truncate">
-                      {currentModel.label} · {activeColor.name} · {storage}
+                      {currentModel.label} · {activePricingCond === 'seminovo' ? 'Seminovo' : 'Lacrado'} · {activeColor.name} · {storage}
                     </div>
                   </div>
                   <span className="shrink-0 text-[11px] text-[#6E6E73] hidden sm:inline">

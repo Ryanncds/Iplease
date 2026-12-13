@@ -49,9 +49,9 @@ import {
 import {
   PAYMENT_TERMS,
   TRADE_IN_SUGGESTIONS,
+  evaluateTradeIn,
   getCapacityPrice,
   getStartingPrice,
-  getTradeInEstimate,
   resolveProductStartingPrice,
   type PricingCondition,
 } from '../data/pricing';
@@ -1210,10 +1210,17 @@ export function AppleCatalogModal({
                   activeProduct.variant.options[0] ?? '',
                   effectiveCondForPrice
                 );
-                const tradeInEstimate =
-                  includeTradeIn && tradeInDevice.trim()
-                    ? getTradeInEstimate(tradeInDevice)
-                    : null;
+                const tradeInEval = useMemo(
+                  () =>
+                    evaluateTradeIn({
+                      targetModel: activeProduct.variant.title,
+                      targetCondition: effectiveCondForPrice,
+                      targetPix: displayPrice?.precoPix ?? null,
+                      targetCartao: displayPrice?.precoCartao ?? null,
+                      rawTradeInDevice: includeTradeIn ? tradeInDevice : '',
+                    }),
+                  [activeProduct.variant.title, effectiveCondForPrice, displayPrice, includeTradeIn, tradeInDevice]
+                );
 
                 // Galeria diversificada com fotos oficiais Apple (recorte + fotos editoriais reais!)
                 const editorialSlides = getProductEditorialSlides(
@@ -1825,48 +1832,59 @@ export function AppleCatalogModal({
                               <label className="block text-[11.5px] font-medium text-[#1D1D1F]">
                                 Qual é o seu aparelho atual? (para estimar o abatimento)
                               </label>
-                              <input
-                                type="text"
-                                list="iplease-tradein-models"
-                                value={tradeInDevice}
-                                onChange={(e) => setTradeInDevice(e.target.value)}
-                                placeholder="Ex: iPhone 13 Pro, iPhone 14, iPhone 15..."
-                                className="w-full h-10 px-3 rounded-xl bg-white border border-black/[0.12] text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:border-[#0071E3]"
-                              />
-                              <datalist id="iplease-tradein-models">
-                                {TRADE_IN_SUGGESTIONS.map((m) => (
-                                  <option key={m} value={m} />
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  value={tradeInDevice}
+                                  onChange={(e) => setTradeInDevice(e.target.value)}
+                                  placeholder="Ex: iPhone 13 Pro, iPhone 14, iPhone 15..."
+                                  className="w-full h-10 pl-3 pr-9 rounded-xl bg-white border border-black/[0.12] text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:border-[#0071E3]"
+                                />
+                                {tradeInDevice && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setTradeInDevice('')}
+                                    aria-label="Limpar aparelho de troca"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/[0.07] hover:bg-black/[0.14] text-[#1D1D1F] flex items-center justify-center cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                                {TRADE_IN_SUGGESTIONS.slice(0, 7).map((sug) => (
+                                  <button
+                                    key={sug}
+                                    type="button"
+                                    onClick={() => setTradeInDevice(sug)}
+                                    className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                                      tradeInDevice.trim().toLowerCase() === sug.toLowerCase()
+                                        ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                                        : 'bg-white text-[#48484E] border-black/[0.1] hover:border-black/25'
+                                    }`}
+                                  >
+                                    {sug}
+                                  </button>
                                 ))}
-                              </datalist>
+                              </div>
 
-                              {tradeInEstimate ? (
-                                <div className="text-[12px] text-[#1D1D1F] space-y-0.5 pt-0.5">
-                                  <div>
-                                    Abatimento estimado para <strong>{tradeInEstimate.modelo}</strong>:{' '}
-                                    <strong className="text-[#007A22] tabular-nums">
-                                      {formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)}
-                                    </strong>
-                                  </div>
-                                  {displayPrice?.precoPix && (
-                                    <div className="text-[11.5px] text-[#48484E] tabular-nums">
-                                      Diferença estimada no Pix:{' '}
-                                      <strong>
-                                        {formatRangeBRL(
-                                          Math.max(0, displayPrice.precoPix - tradeInEstimate.max),
-                                          Math.max(0, displayPrice.precoPix - tradeInEstimate.min)
-                                        )}
-                                      </strong>
-                                    </div>
-                                  )}
-                                  <div className="text-[10.5px] text-[#6E6E73]">
-                                    Valor final após avaliação na loja (saúde de bateria, tela e estado físico).
-                                  </div>
+                              <div
+                                className={`text-[12px] space-y-0.5 pt-1 ${
+                                  tradeInEval.status === 'same-model'
+                                    ? 'text-[#7C4D00]'
+                                    : tradeInEval.status === 'exceeds-target'
+                                    ? 'text-[#004499]'
+                                    : 'text-[#1D1D1F]'
+                                }`}
+                              >
+                                <div className="font-semibold">{tradeInEval.headline}</div>
+                                <div className="text-[11.5px] opacity-90 tabular-nums">
+                                  {tradeInEval.detail}
                                 </div>
-                              ) : (
-                                <div className="text-[11px] text-[#6E6E73]">
-                                  Informe seu modelo para ver uma estimativa — valor final após avaliação na loja.
+                                <div className="text-[10.5px] text-[#6E6E73]">
+                                  {tradeInEval.disclaimer}
                                 </div>
-                              )}
+                              </div>
                             </div>
                           )}
                         </section>
@@ -2021,9 +2039,11 @@ export function AppleCatalogModal({
                                     ou {formatInstallment(displayPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} ({formatBRL(displayPrice.precoCartao)})
                                   </div>
                                 )}
-                                {tradeInEstimate && (
+                                {includeTradeIn === true && tradeInEval.status !== 'empty' && (
                                   <div className="text-[11.5px] font-medium text-[#007A22] pt-1 border-t border-black/[0.05] tabular-nums">
-                                    Com {tradeInEstimate.modelo}: dif. {formatRangeBRL(Math.max(0, displayPrice.precoPix - tradeInEstimate.max), Math.max(0, displayPrice.precoPix - tradeInEstimate.min))}
+                                    {tradeInEval.diffPixMin !== null && tradeInEval.diffPixMax !== null
+                                      ? `Com ${tradeInEval.tradeIn?.modelo ?? tradeInDevice.trim()}: dif. ${formatRangeBRL(tradeInEval.diffPixMin, tradeInEval.diffPixMax)} no Pix`
+                                      : tradeInEval.headline}
                                   </div>
                                 )}
                               </>

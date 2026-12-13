@@ -835,37 +835,38 @@ export interface TradeInEstimate {
 }
 
 const TRADE_IN_TABLE: Array<{ keys: string[]; modelo: string; min: number; max: number }> = [
-  { keys: ['iphone 17 pro max'], modelo: 'iPhone 17 Pro Max', min: 4800, max: 5800 },
-  { keys: ['iphone 17 pro'], modelo: 'iPhone 17 Pro', min: 4400, max: 5400 },
-  { keys: ['iphone air', 'iphone 17 air'], modelo: 'iPhone Air', min: 3900, max: 4800 },
-  { keys: ['iphone 17'], modelo: 'iPhone 17', min: 3200, max: 3900 },
-  { keys: ['iphone 16 pro max'], modelo: 'iPhone 16 Pro Max', min: 3600, max: 4300 },
-  { keys: ['iphone 16 pro'], modelo: 'iPhone 16 Pro', min: 3100, max: 3700 },
-  { keys: ['iphone 16 plus'], modelo: 'iPhone 16 Plus', min: 2500, max: 3100 },
-  { keys: ['iphone 16e'], modelo: 'iPhone 16e', min: 1700, max: 2200 },
-  { keys: ['iphone 16'], modelo: 'iPhone 16', min: 2200, max: 2700 },
-  { keys: ['iphone 15 pro max'], modelo: 'iPhone 15 Pro Max', min: 2800, max: 3400 },
-  { keys: ['iphone 15 pro'], modelo: 'iPhone 15 Pro', min: 2400, max: 2900 },
-  { keys: ['iphone 15 plus'], modelo: 'iPhone 15 Plus', min: 1950, max: 2400 },
-  { keys: ['iphone 15'], modelo: 'iPhone 15', min: 1850, max: 2300 },
-  { keys: ['iphone 14 pro max'], modelo: 'iPhone 14 Pro Max', min: 2150, max: 2650 },
-  { keys: ['iphone 14 pro'], modelo: 'iPhone 14 Pro', min: 1950, max: 2450 },
-  { keys: ['iphone 14 plus'], modelo: 'iPhone 14 Plus', min: 1500, max: 1900 },
-  { keys: ['iphone 14'], modelo: 'iPhone 14', min: 1400, max: 1800 },
-  { keys: ['iphone 13 pro max'], modelo: 'iPhone 13 Pro Max', min: 1700, max: 2150 },
-  { keys: ['iphone 13 pro'], modelo: 'iPhone 13 Pro', min: 1650, max: 2050 },
-  { keys: ['iphone 13 mini'], modelo: 'iPhone 13 mini', min: 1150, max: 1450 },
-  { keys: ['iphone 13'], modelo: 'iPhone 13', min: 1300, max: 1650 },
-  { keys: ['iphone 12 pro max'], modelo: 'iPhone 12 Pro Max', min: 1450, max: 1850 },
-  { keys: ['iphone 12 pro'], modelo: 'iPhone 12 Pro', min: 1150, max: 1500 },
-  { keys: ['iphone 12 mini'], modelo: 'iPhone 12 mini', min: 800, max: 1050 },
-  { keys: ['iphone 12'], modelo: 'iPhone 12', min: 900, max: 1200 },
-  { keys: ['iphone 11 pro max'], modelo: 'iPhone 11 Pro Max', min: 850, max: 1100 },
-  { keys: ['iphone 11 pro'], modelo: 'iPhone 11 Pro', min: 800, max: 1050 },
-  { keys: ['iphone 11'], modelo: 'iPhone 11', min: 580, max: 820 },
-  { keys: ['iphone se'], modelo: 'iPhone SE', min: 550, max: 850 },
-  { keys: ['iphone xs'], modelo: 'iPhone XS / XS Max', min: 480, max: 720 },
-  { keys: ['iphone xr'], modelo: 'iPhone XR', min: 420, max: 620 },
+  { keys: ['iphone 17 pro max', '17 pro max'], modelo: 'iPhone 17 Pro Max', min: 4800, max: 5800 },
+  { keys: ['iphone 17 pro', '17 pro'], modelo: 'iPhone 17 Pro', min: 4400, max: 5400 },
+  { keys: ['iphone air', 'iphone 17 air', '17 air'], modelo: 'iPhone Air', min: 3900, max: 4800 },
+  { keys: ['iphone 17e', '17e'], modelo: 'iPhone 17e', min: 2400, max: 3000 },
+  { keys: ['iphone 17', '17'], modelo: 'iPhone 17', min: 3200, max: 3900 },
+  { keys: ['iphone 16 pro max', '16 pro max'], modelo: 'iPhone 16 Pro Max', min: 3600, max: 4300 },
+  { keys: ['iphone 16 pro', '16 pro'], modelo: 'iPhone 16 Pro', min: 3100, max: 3700 },
+  { keys: ['iphone 16 plus', '16 plus'], modelo: 'iPhone 16 Plus', min: 2500, max: 3100 },
+  { keys: ['iphone 16e', '16e'], modelo: 'iPhone 16e', min: 1700, max: 2200 },
+  { keys: ['iphone 16', '16'], modelo: 'iPhone 16', min: 2200, max: 2700 },
+  { keys: ['iphone 15 pro max', '15 pro max'], modelo: 'iPhone 15 Pro Max', min: 2800, max: 3400 },
+  { keys: ['iphone 15 pro', '15 pro'], modelo: 'iPhone 15 Pro', min: 2400, max: 2900 },
+  { keys: ['iphone 15 plus', '15 plus'], modelo: 'iPhone 15 Plus', min: 1950, max: 2400 },
+  { keys: ['iphone 15', '15'], modelo: 'iPhone 15', min: 1850, max: 2300 },
+  { keys: ['iphone 14 pro max', '14 pro max'], modelo: 'iPhone 14 Pro Max', min: 2150, max: 2650 },
+  { keys: ['iphone 14 pro', '14 pro'], modelo: 'iPhone 14 Pro', min: 1950, max: 2450 },
+  { keys: ['iphone 14 plus', '14 plus'], modelo: 'iPhone 14 Plus', min: 1500, max: 1900 },
+  { keys: ['iphone 14', '14'], modelo: 'iPhone 14', min: 1400, max: 1800 },
+  { keys: ['iphone 13 pro max', '13 pro max'], modelo: 'iPhone 13 Pro Max', min: 1700, max: 2150 },
+  { keys: ['iphone 13 pro', '13 pro'], modelo: 'iPhone 13 Pro', min: 1650, max: 2050 },
+  { keys: ['iphone 13 mini', '13 mini'], modelo: 'iPhone 13 mini', min: 1150, max: 1450 },
+  { keys: ['iphone 13', '13'], modelo: 'iPhone 13', min: 1300, max: 1650 },
+  { keys: ['iphone 12 pro max', '12 pro max'], modelo: 'iPhone 12 Pro Max', min: 1450, max: 1850 },
+  { keys: ['iphone 12 pro', '12 pro'], modelo: 'iPhone 12 Pro', min: 1150, max: 1500 },
+  { keys: ['iphone 12 mini', '12 mini'], modelo: 'iPhone 12 mini', min: 800, max: 1050 },
+  { keys: ['iphone 12', '12'], modelo: 'iPhone 12', min: 900, max: 1200 },
+  { keys: ['iphone 11 pro max', '11 pro max'], modelo: 'iPhone 11 Pro Max', min: 850, max: 1100 },
+  { keys: ['iphone 11 pro', '11 pro'], modelo: 'iPhone 11 Pro', min: 800, max: 1050 },
+  { keys: ['iphone 11', '11'], modelo: 'iPhone 11', min: 580, max: 820 },
+  { keys: ['iphone se', 'se'], modelo: 'iPhone SE', min: 550, max: 850 },
+  { keys: ['iphone xs', 'xs max', 'xs'], modelo: 'iPhone XS / XS Max', min: 480, max: 720 },
+  { keys: ['iphone xr', 'xr'], modelo: 'iPhone XR', min: 420, max: 620 },
 ];
 
 export const TRADE_IN_SUGGESTIONS: string[] = [
@@ -881,18 +882,238 @@ export const TRADE_IN_SUGGESTIONS: string[] = [
   'iPhone 15 Pro',
   'iPhone 15 Pro Max',
   'iPhone 16',
+  'iPhone 16 Pro',
   'iPhone 16 Pro Max',
+  'iPhone 17',
+  'iPhone 17e',
+  'iPhone 17 Pro',
 ];
+
+function matchPhraseBoundary(haystack: string, key: string): boolean {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack);
+}
 
 export function getTradeInEstimate(query: string): TradeInEstimate | null {
   const norm = normText(query);
   if (!norm) return null;
   for (const row of TRADE_IN_TABLE) {
-    if (row.keys.some((k) => norm.includes(k))) {
+    if (row.keys.some((k) => matchPhraseBoundary(norm, k))) {
       return { modelo: row.modelo, min: row.min, max: row.max };
     }
   }
   return null;
+}
+
+const BRL_INT_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+});
+
+function fmtBRL(val: number): string {
+  return BRL_INT_FORMATTER.format(Math.round(val));
+}
+
+function fmtRange(min: number, max: number): string {
+  if (min === max) return fmtBRL(min);
+  return `${fmtBRL(Math.min(min, max))} a ${fmtBRL(Math.max(min, max))}`;
+}
+
+export type TradeInStatus = 'empty' | 'unquoted' | 'same-model' | 'exceeds-target' | 'upgrade';
+
+export interface TradeInEvaluation {
+  status: TradeInStatus;
+  tradeIn: TradeInEstimate | null;
+  targetPix: number | null;
+  targetCartao: number | null;
+  diffPixMin: number | null;
+  diffPixMax: number | null;
+  diffCartaoMin: number | null;
+  diffCartaoMax: number | null;
+  headline: string;
+  detail: string;
+  disclaimer: string;
+}
+
+const KNOWN_DEVICE_NAMES_FOR_SAME_CHECK = Array.from(
+  new Set([
+    ...PRODUCT_PRICING.map((p) => p.modelo),
+    ...TRADE_IN_TABLE.map((t) => t.modelo),
+  ])
+).sort((a, b) => b.length - a.length);
+
+function extractKnownModelName(raw: string): string | null {
+  const norm = normText(raw);
+  if (!norm) return null;
+  for (const name of KNOWN_DEVICE_NAMES_FOR_SAME_CHECK) {
+    const targetNorm = normText(name);
+    if (matchPhraseBoundary(norm, targetNorm)) {
+      return name;
+    }
+    const shortNorm = targetNorm.replace(/^iphone\s+/, '');
+    if (shortNorm !== targetNorm && matchPhraseBoundary(norm, shortNorm)) {
+      return name;
+    }
+  }
+  return null;
+}
+
+export function evaluateTradeIn(params: {
+  targetModel: string;
+  targetCondition: PricingCondition;
+  targetPix: number | null;
+  targetCartao?: number | null;
+  rawTradeInDevice: string;
+}): TradeInEvaluation {
+  const { targetModel, targetCondition, targetPix, targetCartao = null, rawTradeInDevice } = params;
+  const trimmed = rawTradeInDevice.trim();
+  const baseDisclaimer = 'Valor final confirmado após avaliação presencial na loja (saúde da bateria, tela e estado físico).';
+
+  if (!trimmed) {
+    return {
+      status: 'empty',
+      tradeIn: null,
+      targetPix,
+      targetCartao,
+      diffPixMin: null,
+      diffPixMax: null,
+      diffCartaoMin: null,
+      diffCartaoMax: null,
+      headline: 'Informe seu aparelho atual para estimar o abatimento.',
+      detail: 'Você verá a faixa estimada de troca e a diferença aproximada na hora.',
+      disclaimer: baseDisclaimer,
+    };
+  }
+
+  const tradeIn = getTradeInEstimate(trimmed);
+  const identifiedModel = tradeIn?.modelo ?? extractKnownModelName(trimmed);
+  const isSameModel = Boolean(
+    identifiedModel && normText(identifiedModel) === normText(targetModel)
+  );
+
+  const calcCartaoRange = (pMin: number, pMax: number): [number | null, number | null] => {
+    if (!targetPix || !targetCartao || targetPix <= 0) return [null, null];
+    const ratio = targetCartao / targetPix;
+    return [Math.round(pMin * ratio), Math.round(pMax * ratio)];
+  };
+
+  if (isSameModel) {
+    if (targetCondition === 'lacrado' && tradeIn && targetPix !== null && targetPix > tradeIn.max) {
+      const diffPixMin = targetPix - tradeIn.max;
+      const diffPixMax = targetPix - tradeIn.min;
+      const [diffCartaoMin, diffCartaoMax] = calcCartaoRange(diffPixMin, diffPixMax);
+      return {
+        status: 'same-model',
+        tradeIn,
+        targetPix,
+        targetCartao,
+        diffPixMin,
+        diffPixMax,
+        diffCartaoMin,
+        diffCartaoMax,
+        headline: `Troca do seu usado pelo ${targetModel} novo Lacrado`,
+        detail: `Abatimento estimado ${fmtRange(tradeIn.min, tradeIn.max)} · diferença estimada ${fmtRange(diffPixMin, diffPixMax)} no Pix.`,
+        disclaimer: 'Ideal para trocar seu usado por um Lacrado ou subir GB — valor final na avaliação na loja.',
+      };
+    }
+
+    return {
+      status: 'same-model',
+      tradeIn,
+      targetPix,
+      targetCartao,
+      diffPixMin: null,
+      diffPixMax: null,
+      diffCartaoMin: null,
+      diffCartaoMax: null,
+      headline: `Você selecionou o mesmo modelo (${targetModel}).`,
+      detail:
+        'Para trocar de cor ou capacidade no mesmo aparelho, a condição é fechada presencialmente — ou escolha outro modelo acima para simular o upgrade.',
+      disclaimer: baseDisclaimer,
+    };
+  }
+
+  if (!tradeIn) {
+    return {
+      status: 'unquoted',
+      tradeIn: null,
+      targetPix,
+      targetCartao,
+      diffPixMin: null,
+      diffPixMax: null,
+      diffCartaoMin: null,
+      diffCartaoMax: null,
+      headline: `Avaliação sob consulta para "${trimmed}".`,
+      detail: 'Envie modelo, capacidade e saúde da bateria pelo WhatsApp para receber a cotação do seu usado na hora.',
+      disclaimer: baseDisclaimer,
+    };
+  }
+
+  if (targetPix === null) {
+    return {
+      status: 'unquoted',
+      tradeIn,
+      targetPix: null,
+      targetCartao,
+      diffPixMin: null,
+      diffPixMax: null,
+      diffCartaoMin: null,
+      diffCartaoMax: null,
+      headline: `Abatimento estimado (${tradeIn.modelo}): ${fmtRange(tradeIn.min, tradeIn.max)}`,
+      detail: `Diferença confirmada via WhatsApp junto à cotação do ${targetModel}.`,
+      disclaimer: baseDisclaimer,
+    };
+  }
+
+  if (tradeIn.max >= targetPix) {
+    if (tradeIn.min >= targetPix) {
+      return {
+        status: 'exceeds-target',
+        tradeIn,
+        targetPix,
+        targetCartao,
+        diffPixMin: null,
+        diffPixMax: null,
+        diffCartaoMin: null,
+        diffCartaoMax: null,
+        headline: `Seu ${tradeIn.modelo} tem avaliação estimada acima do ${targetModel}.`,
+        detail: `Abatimento estimado ${fmtRange(tradeIn.min, tradeIn.max)} · na troca por modelo abaixo, a condição (incluindo eventual volta) é definida presencialmente na loja.`,
+        disclaimer: baseDisclaimer,
+      };
+    }
+    return {
+      status: 'exceeds-target',
+      tradeIn,
+      targetPix,
+      targetCartao,
+      diffPixMin: 0,
+      diffPixMax: targetPix - tradeIn.min,
+      diffCartaoMin: null,
+      diffCartaoMax: null,
+      headline: `Seu ${tradeIn.modelo} pode cobrir quase todo ou todo o ${targetModel}.`,
+      detail: `Abatimento estimado ${fmtRange(tradeIn.min, tradeIn.max)} · diferença máxima estimada de ${fmtBRL(targetPix - tradeIn.min)} ou acerto na avaliação presencial.`,
+      disclaimer: baseDisclaimer,
+    };
+  }
+
+  const diffPixMin = targetPix - tradeIn.max;
+  const diffPixMax = targetPix - tradeIn.min;
+  const [diffCartaoMin, diffCartaoMax] = calcCartaoRange(diffPixMin, diffPixMax);
+
+  return {
+    status: 'upgrade',
+    tradeIn,
+    targetPix,
+    targetCartao,
+    diffPixMin,
+    diffPixMax,
+    diffCartaoMin,
+    diffCartaoMax,
+    headline: `Abatimento estimado (${tradeIn.modelo}): ${fmtRange(tradeIn.min, tradeIn.max)}`,
+    detail: `Diferença estimada Pix: ${fmtRange(diffPixMin, diffPixMax)}`,
+    disclaimer: baseDisclaimer,
+  };
 }
 
 // ================= ASSISTÊNCIA TÉCNICA INDEPENDENTE — iPlease Lab =================
@@ -912,7 +1133,7 @@ export interface LabServicePricingGroup {
 }
 
 export const LAB_REPAIR_DISCLAIMER =
-  'Assistência técnica independente especializada em produtos Apple (não autorizada pela Apple). Valores estimativos de referência para apresentação — peça, prazo e garantia variam conforme o fabricante da peça e diagnóstico em bancada.';
+  'Assistência técnica independente especializada em produtos Apple. Valores estimativos de referência para apresentação — peça, prazo e garantia variam conforme o fabricante da peça e diagnóstico em bancada.';
 
 export const LAB_REPAIR_PRICING: LabServicePricingGroup[] = [
   {

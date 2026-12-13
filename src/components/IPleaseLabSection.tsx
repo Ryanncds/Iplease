@@ -109,7 +109,7 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
           </h2>
 
           <p className="text-[14px] sm:text-[16px] leading-[1.52] sm:leading-[1.58] text-[#6E6E73] max-w-[400px] lg:pb-1">
-            Assistência técnica independente especializada em produtos Apple (não homologada pela Apple) em Jundiaí e Campo Limpo Paulista — peças de alta qualidade e preservação dos seus dados.
+            Assistência técnica independente especializada em produtos Apple em Jundiaí e Campo Limpo Paulista — peças de alta qualidade e preservação dos seus dados.
           </p>
         </div>
 
