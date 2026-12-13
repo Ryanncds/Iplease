@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -721,18 +722,27 @@ export function AppleCatalogModal({
     el.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
-  return (
+  const isExploreSurface = Boolean(activeProduct && productViewMode === 'explore' && !compareOpen);
+
+  const modalContent = (
     <AnimatePresence>
       {open && (
         <motion.div
           role="dialog"
           aria-modal="true"
           aria-label="Catálogo Oficial iPlease"
-          initial={{ opacity: 0, y: 20, scale: 0.992 }}
-          animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.36, ease: APPLE_EASE } }}
-          exit={{ opacity: 0, y: 16, scale: 0.992, transition: { duration: 0.24, ease: APPLE_EASE } }}
-          className="fixed inset-0 z-[70] bg-[#FBFBFD] text-[#1D1D1F] flex flex-col will-change-transform"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.16, ease: APPLE_EASE } }}
+          className={`fixed inset-0 z-[900] isolate overflow-hidden flex flex-col ${
+            isExploreSurface ? 'bg-[#000000] text-[#F5F5F7]' : 'bg-[#FBFBFD] text-[#1D1D1F]'
+          }`}
         >
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: APPLE_EASE } }}
+            className="flex-1 min-h-0 flex flex-col relative"
+          >
           {/* Sticky Top Bar Apple Store (oculta no modo Explorar escuro, que possui sua própria sub-barra sticky estilo Apple) */}
           {!(activeProduct && productViewMode === 'explore' && !compareOpen) && (
           <header
@@ -799,7 +809,7 @@ export function AppleCatalogModal({
                 {compareOpen
                   ? `Comparador (${compareItems.length})`
                   : activeProduct
-                  ? `Comprar ${activeProduct.variant.title}`
+                  ? `Configurar ${activeProduct.variant.title}`
                   : 'Catálogo'}
               </span>
             </div>
@@ -1046,7 +1056,7 @@ export function AppleCatalogModal({
                           onClick={() => openProductStudio(item)}
                           className="w-full h-10 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[13px] font-medium transition-colors cursor-pointer"
                         >
-                          Comprar
+                          Configurar e cotar
                         </button>
                       </div>
                     );
@@ -1128,7 +1138,7 @@ export function AppleCatalogModal({
                           </div>
                         )}
                         <h1 className="text-[32px] sm:text-[44px] font-semibold tracking-[-0.035em] leading-[1.04] text-[#1D1D1F]">
-                          Comprar {activeProduct.variant.title}
+                          Configurar {activeProduct.variant.title}
                         </h1>
                         <p className="text-[13px] sm:text-[14px] text-[#6E6E73] mt-2">
                           Em até 18× no cartão · Condição especial à vista no Pix · Retirada SP ou envio segurado
@@ -1781,14 +1791,14 @@ export function AppleCatalogModal({
                                 onClick={() => onOpenBag('bag')}
                                 className="w-full h-11 rounded-[12px] bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
                               >
-                                Finalizar compra (Ver Sacola)
+                                Ver Sacola e enviar pedido
                               </button>
                               <button
                                 type="button"
                                 onClick={() => backToCatalogList('push')}
                                 className="w-full h-10 rounded-[12px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
                               >
-                                Continuar comprando
+                                Continuar explorando
                               </button>
                             </div>
                           ) : (
@@ -2266,7 +2276,7 @@ export function AppleCatalogModal({
                                 onClick={() => openProductStudio(item)}
                                 className="h-8 px-3.5 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium transition-colors cursor-pointer"
                               >
-                                Comprar
+                                Configurar e cotar
                               </button>
 
                               {hasSpotlightPage(item) ? (
@@ -2398,8 +2408,11 @@ export function AppleCatalogModal({
               </motion.div>
             )}
           </AnimatePresence>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

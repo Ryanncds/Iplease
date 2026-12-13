@@ -98,7 +98,7 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
       id="assistencia"
       ref={sectionRef}
       aria-label="Assistência técnica especializada iPlease"
-      className="bg-[#F5F5F7] text-[#1D1D1F] py-14 sm:py-28 overflow-x-clip"
+      className="bg-[#F5F5F7] text-[#1D1D1F] scroll-mt-20 sm:scroll-mt-24 pt-20 sm:pt-28 lg:pt-32 pb-14 sm:pb-28 overflow-x-clip"
     >
       <div className="w-full max-w-[1120px] mx-auto px-5 sm:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 sm:gap-6 mb-6 sm:mb-12">

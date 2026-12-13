@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
+
+const PRELOADED_IMAGE_URLS = new Set<string>();
 
 interface AppleColorMorphImageProps {
   src: string;
@@ -41,7 +43,7 @@ function ensureMorphStyles() {
  * Mantém a camada anterior visível enquanto a nova cor faz cross-dissolve +
  * microescala 100% no compositor GPU (opacity + transform, sem repaints de blur).
  */
-export function AppleColorMorphImage({
+export const AppleColorMorphImage = memo(function AppleColorMorphImage({
   src,
   alt,
   accentHex: _accentHex = '#1D1D1F',
@@ -57,6 +59,9 @@ export function AppleColorMorphImage({
   const lastSrcRef = useRef<string>(src);
   const timerRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const preloadUrlsRef = useRef(preloadUrls);
+  preloadUrlsRef.current = preloadUrls;
+  const preloadKey = preloadUrls?.length ? preloadUrls.join('|') : '';
 
   useEffect(() => {
     ensureMorphStyles();
@@ -64,7 +69,7 @@ export function AppleColorMorphImage({
 
   // Só pré-carrega cores irmãs quando o card entra perto da viewport (zero tráfego extra no carregamento inicial)
   useEffect(() => {
-    if (!preloadUrls || preloadUrls.length === 0) return;
+    if (!preloadKey) return;
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     let done = false;
@@ -73,8 +78,11 @@ export function AppleColorMorphImage({
         if (done || !entries.some((e) => e.isIntersecting)) return;
         done = true;
         io.disconnect();
-        preloadUrls.forEach((url) => {
-          if (!url || url === src) return;
+        const urls = preloadUrlsRef.current;
+        if (!urls) return;
+        urls.forEach((url) => {
+          if (!url || url === src || PRELOADED_IMAGE_URLS.has(url)) return;
+          PRELOADED_IMAGE_URLS.add(url);
           const img = new Image();
           img.decoding = 'async';
           img.src = url;
@@ -84,7 +92,7 @@ export function AppleColorMorphImage({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [preloadUrls, src]);
+  }, [preloadKey, src]);
 
   useEffect(() => {
     return () => {
@@ -150,4 +158,4 @@ export function AppleColorMorphImage({
       />
     </div>
   );
-}
+});

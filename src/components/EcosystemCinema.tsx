@@ -1576,21 +1576,28 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
       setHasEnteredOnce(true);
       return;
     }
-    // Monta o palco WebGL apenas quando o usuário desce perto do Ecossistema (Hero já pausado fora da tela = nunca 2 WebGLs ativos juntos)
-    const observer = new IntersectionObserver(
+    // Monta o palco WebGL apenas ao aproximar do Ecossistema e ativa frameloop só quando realmente visível (nunca dentro da Vitrine)
+    const mountObserver = new IntersectionObserver(
       (entries) => {
-        const visible = entries.some((e) => e.isIntersecting);
-        setIsInView(visible);
-        if (visible) {
+        if (entries.some((e) => e.isIntersecting)) {
           useGLTF.preload(ECOSYSTEM_PILLARS[0].modelPath, true);
           setHasEnteredOnce(true);
+          mountObserver.disconnect();
         }
       },
-      { rootMargin: '850px 0px', threshold: 0.01 }
+      { rootMargin: '220px 0px', threshold: 0.01 }
     );
-    observer.observe(el);
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries.some((e) => e.isIntersecting));
+      },
+      { rootMargin: '40px 0px', threshold: 0.01 }
+    );
+    mountObserver.observe(el);
+    viewObserver.observe(el);
     return () => {
-      observer.disconnect();
+      mountObserver.disconnect();
+      viewObserver.disconnect();
     };
   }, []);
 
@@ -1641,25 +1648,6 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
 
     return () => ctx.revert();
   }, [reducedMotion]);
-
-  // Pré-carrega APENAS o 1º GLB (427 KB) ao aproximar do Ecossistema; os demais 4 entram sob demanda/ocioso sem travar o scroll
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const prewarm = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          useGLTF.preload(ECOSYSTEM_PILLARS[0].modelPath, true);
-          prewarm.disconnect();
-        }
-      },
-      { rootMargin: '1400px 0px', threshold: 0.01 }
-    );
-    prewarm.observe(el);
-    return () => {
-      prewarm.disconnect();
-    };
-  }, []);
 
   // Quando o usuário já está dentro do Ecossistema, pré-carrega os outros 4 GLBs bem espaçados em tempo ocioso
   useEffect(() => {

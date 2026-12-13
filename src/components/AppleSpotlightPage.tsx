@@ -876,7 +876,7 @@ export function AppleSpotlightPage({
             scrollTrigger: {
               trigger: el,
               scroller,
-              start: 'top 86%',
+              start: 'top 94%',
               once: true,
               fastScrollEnd: true,
             },
@@ -998,7 +998,7 @@ export function AppleSpotlightPage({
               onClick={() => onSwitchToBuy(colorIdx)}
               className="h-7 px-3.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition-colors cursor-pointer"
             >
-              Comprar
+              Configurar e cotar
             </button>
             <button
               type="button"
@@ -1109,7 +1109,7 @@ export function AppleSpotlightPage({
               onClick={() => onSwitchToBuy(colorIdx)}
               className="h-11 px-7 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span>Comprar agora</span>
+              <span>Configurar e cotar</span>
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
@@ -1585,7 +1585,7 @@ export function AppleSpotlightPage({
                       {card.metric}
                     </div>
 
-                    <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white mt-3">
+                    <h3 className="text-[18px] font-semibold tracking-[-0.02em] leading-[1.3] text-white mt-3">
                       {card.title}
                     </h3>
                     <p className="text-[13px] text-[#A1A1A6] leading-relaxed mt-2">
@@ -1669,24 +1669,24 @@ export function AppleSpotlightPage({
       <section className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08] bg-[#000000]">
         <div className="max-w-[1140px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-            <div data-sp-reveal data-sp-delay="0" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
-              <ShieldCheck className="w-6 h-6 text-[#30D158]" />
-              <h3 className="text-[16px] font-semibold text-white">Procedência e garantia oficial</h3>
-              <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
+            <div data-sp-reveal data-sp-delay="0" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 flex flex-col gap-2.5">
+              <ShieldCheck className="w-6 h-6 text-[#30D158] shrink-0" />
+              <h3 className="text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] [text-wrap:pretty] text-white">Procedência e garantia oficial</h3>
+              <p className="text-[13px] text-[#A1A1A6] leading-[1.55]">
                 Lacrados com 1 ano de garantia mundial Apple e verificação de IMEI na hora.
               </p>
             </div>
-            <div data-sp-reveal data-sp-delay="0.08" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
-              <RefreshCw className="w-6 h-6 text-[#2997FF]" />
-              <h3 className="text-[16px] font-semibold text-white">Troca Inteligente na hora</h3>
-              <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
+            <div data-sp-reveal data-sp-delay="0.08" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 flex flex-col gap-2.5">
+              <RefreshCw className="w-6 h-6 text-[#2997FF] shrink-0" />
+              <h3 className="text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] [text-wrap:pretty] text-white">Troca Inteligente na hora</h3>
+              <p className="text-[13px] text-[#A1A1A6] leading-[1.55]">
                 Avalie seu iPhone ou Apple atual e use o valor direto na entrada do novo modelo.
               </p>
             </div>
-            <div data-sp-reveal data-sp-delay="0.16" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
-              <Truck className="w-6 h-6 text-[#FF9F68]" />
-              <h3 className="text-[16px] font-semibold text-white">Retirada SP ou envio Brasil</h3>
-              <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
+            <div data-sp-reveal data-sp-delay="0.16" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 flex flex-col gap-2.5">
+              <Truck className="w-6 h-6 text-[#FF9F68] shrink-0" />
+              <h3 className="text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] [text-wrap:pretty] text-white">Retirada SP ou envio Brasil</h3>
+              <p className="text-[13px] text-[#A1A1A6] leading-[1.55]">
                 Retire com atendimento em Jundiaí e Campo Limpo Paulista ou receba com envio segurado.
               </p>
             </div>
@@ -1701,7 +1701,7 @@ export function AppleSpotlightPage({
                 <span className="font-light text-[#30D158]">i</span>
                 <span className="font-semibold text-white">Please</span>® · Pronto para escolher o seu?
               </div>
-              <h3 className="text-[26px] sm:text-[34px] font-semibold tracking-[-0.03em] text-white">
+              <h3 className="text-[26px] sm:text-[34px] font-semibold tracking-[-0.03em] leading-[1.12] text-white">
                 Configure seu {item.variant.title}.
               </h3>
               <p className="text-[13.5px] text-[#A1A1A6] mt-1">
@@ -1713,7 +1713,7 @@ export function AppleSpotlightPage({
               onClick={() => onSwitchToBuy(colorIdx)}
               className="h-12 px-8 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
             >
-              <span>Ir para Comprar</span>
+              <span>Configurar e cotar</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

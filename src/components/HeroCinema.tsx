@@ -19,7 +19,6 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { ArrowUpRight, ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react';
 import { HERO_VARIANTS, buildWhatsAppUrl } from '../data/iplease';
 import { dispatchFooterContext } from '../lib/footerContext';
-import { HolidaySantaHat } from './HolidayAccent';
 import { AppleScreenPeelFilm, type ScreenBounds } from './AppleScreenPeelFilm';
 
 interface HeroCinemaProps {
@@ -3379,70 +3378,50 @@ function LivingStudioBackdrop({
   model: ModelSpec;
   reducedMotion: boolean;
 }) {
+  const colorTransition = {
+    duration: reducedMotion ? 0 : 0.9,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
+
   return (
     <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
       {/* Orbe principal de luz difusa reativa ao acabamento do iPhone */}
       <motion.div
         animate={{
           background: `radial-gradient(circle at 50% 45%, ${model.auraPrimary} 0%, rgba(235,237,241,0) 68%)`,
-          scale: reducedMotion ? 1 : [1, 1.06, 1],
-          x: reducedMotion ? 0 : ['-2%', '2%', '-2%'],
-          y: reducedMotion ? 0 : ['-1%', '2%', '-1%'],
         }}
-        transition={{
-          background: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
-          scale: { duration: 14, repeat: Infinity, ease: 'easeInOut' },
-          x: { duration: 18, repeat: Infinity, ease: 'easeInOut' },
-          y: { duration: 16, repeat: Infinity, ease: 'easeInOut' },
-        }}
-        className="absolute -inset-[12%] will-change-transform"
+        transition={colorTransition}
+        className="absolute -inset-[12%]"
       />
 
-      {/* Faixa de luz lateral tipo softbox / Aurora sutil (Unicorn Studio Light Mode) */}
+      {/* Faixa de luz lateral tipo softbox */}
       <motion.div
         animate={{
           background: `radial-gradient(ellipse 62% 48% at 72% 28%, ${model.auraSecondary} 0%, rgba(235,237,241,0) 70%)`,
-          x: reducedMotion ? 0 : ['3%', '-3%', '3%'],
-          y: reducedMotion ? 0 : ['1%', '-2%', '1%'],
         }}
-        transition={{
-          background: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
-          x: { duration: 22, repeat: Infinity, ease: 'easeInOut' },
-          y: { duration: 19, repeat: Infinity, ease: 'easeInOut' },
-        }}
-        className="absolute -inset-[10%] will-change-transform"
+        transition={colorTransition}
+        className="absolute -inset-[10%]"
       />
 
-      {/* Feixe diagonal suave de luz arquitetônica (como luz solar rasante em parede Apple Store) */}
-      <motion.div
-        animate={reducedMotion ? {} : { x: ['-6%', '6%', '-6%'], opacity: [0.45, 0.72, 0.45] }}
-        transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -inset-y-24 -inset-x-32 will-change-transform"
+      {/* Halo de iluminação de estúdio (rim light / radial spotlight) atrás do aparelho sem ruído no texto */}
+      <div
+        className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(118deg, rgba(255,255,255,0) 32%, rgba(255,255,255,0.52) 48%, rgba(255,255,255,0) 64%)',
+            'radial-gradient(ellipse 42% 54% at 50% 48%, rgba(255,255,255,0.52) 0%, rgba(210,218,230,0.16) 38%, rgba(255,255,255,0) 70%)',
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.06) 0%, transparent 62%)',
         }}
       />
 
       {/* Anéis arquitetônicos hairline de estúdio */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(82vw,680px)] h-[min(82vw,680px)] rounded-full border border-black/[0.038]" />
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(114vw,980px)] h-[min(114vw,980px)] rounded-full border border-black/[0.024]" />
-
-      {/* Tipografia monumental Z-Interleaved atrás do iPhone 3D */}
-      <div className="absolute inset-0 flex items-center justify-center px-6">
-        <AnimatePresence mode="wait">
-          <motion.span
-            key={model.id}
-            initial={{ opacity: 0, y: 26, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -18, scale: 1.03 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="font-display font-semibold tracking-[-0.05em] text-[15vw] sm:text-[11.8vw] md:text-[10.8vw] leading-none text-[#111114]/[0.058] whitespace-nowrap"
-          >
-            {model.watermark}
-          </motion.span>
-        </AnimatePresence>
-      </div>
     </div>
   );
 }
@@ -3460,127 +3439,6 @@ function RedrawnArrowIcon() {
   );
 }
 
-/**
- * Tela de Carregamento Cinemática Nível Apple Keynote (Effect Atlas Cut-Line + Masked Word Flip):
- * - Cortina dupla arquitetônica que se abre pelo centro (upper / lower split)
- * - Linha de corte de precisão crescendo do centro (scaleX 0 -> 1)
- * - Wordmark iPlease® revelada por máscara + contador odômetro tabular 00 → 100
- */
-function CinematicStageLoader({
-  stageReady,
-  onRevealed,
-}: {
-  stageReady: boolean;
-  onRevealed: () => void;
-}) {
-  const [minElapsed, setMinElapsed] = useState(false);
-  const [forceRelease, setForceRelease] = useState(false);
-  const [phase, setPhase] = useState<'loading' | 'exiting' | 'done'>('loading');
-  const barRef = useRef<HTMLDivElement>(null);
-  const pctRef = useRef(0);
-  const revealedRef = useRef(false);
-  const onRevealedRef = useRef(onRevealed);
-  onRevealedRef.current = onRevealed;
-
-  useEffect(() => {
-    const minTimer = window.setTimeout(() => setMinElapsed(true), 360);
-    const maxTimer = window.setTimeout(() => setForceRelease(true), 3200);
-    return () => {
-      window.clearTimeout(minTimer);
-      window.clearTimeout(maxTimer);
-    };
-  }, []);
-
-  const readyToOpen = forceRelease || (minElapsed && stageReady);
-
-  useEffect(() => {
-    if (phase !== 'loading') return;
-    let raf = 0;
-    const step = () => {
-      const target = readyToOpen ? 100 : 82;
-      const cur = pctRef.current;
-      if (cur < target) {
-        pctRef.current = Math.min(target, cur + Math.max(2.4, (target - cur) * 0.18));
-      }
-      if (barRef.current) {
-        barRef.current.style.transform = `scaleX(${(pctRef.current / 100).toFixed(3)})`;
-      }
-      if (readyToOpen && pctRef.current >= 99) {
-        if (barRef.current) barRef.current.style.transform = 'scaleX(1)';
-        setPhase('exiting');
-        return;
-      }
-      raf = window.requestAnimationFrame(step);
-    };
-    raf = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(raf);
-  }, [readyToOpen, phase]);
-
-  useEffect(() => {
-    if (phase !== 'exiting') return;
-    if (!revealedRef.current) {
-      revealedRef.current = true;
-      const revealTimer = window.setTimeout(() => {
-        onRevealedRef.current();
-      }, 240);
-      const unmountTimer = window.setTimeout(() => {
-        setPhase('done');
-      }, 520);
-      return () => {
-        window.clearTimeout(revealTimer);
-        window.clearTimeout(unmountTimer);
-      };
-    }
-  }, [phase]);
-
-  if (phase === 'done') return null;
-
-  const isExiting = phase === 'exiting';
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: isExiting ? 0 : 1 }}
-      transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-50 bg-[#FBFBFD] flex flex-col items-center justify-center pointer-events-none select-none"
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: isExiting ? 0 : 1, y: isExiting ? -6 : 0 }}
-        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-        className="flex flex-col items-center"
-      >
-        <div className="flex items-baseline font-display text-[36px] sm:text-[44px] tracking-[-0.045em] text-[#1D1D1F] leading-none">
-          <span className="font-light text-[#00A82D]">i</span>
-          <span className="font-semibold">Pleas</span>
-          <span className="relative inline-block leading-none font-semibold">
-            e
-            <HolidaySantaHat
-              className="absolute rotate-[4deg]"
-              style={{ width: '0.74em', height: 'auto', top: '-0.06em', right: '-0.26em' }}
-            />
-          </span>
-          <sup className="text-[0.38em] font-normal text-[#1D1D1F]/40 ml-1.5">®</sup>
-        </div>
-
-        <span className="mt-2 text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.28em] text-[#6E6E73]">
-          Apple Products &amp; More
-        </span>
-
-        {/* Barra minimalista estilo boot Apple */}
-        <div className="mt-4 w-[124px] sm:w-[144px] h-[2px] rounded-full bg-black/[0.08] overflow-hidden">
-          <div
-            ref={barRef}
-            className="w-full h-full origin-left bg-[#00A82D] rounded-full will-change-transform"
-            style={{ transform: 'scaleX(0)' }}
-          />
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
 export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
   const [activeId, setActiveId] = useState<ModelId>('18pmaxglacier');
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -3591,18 +3449,17 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false
   );
-  const [introVisible, setIntroVisible] = useState(false);
   const [stageReady, setStageReady] = useState(false);
-  const [loaderDone, setLoaderDone] = useState(false);
 
   // Pré-carrega os GLBs do unboxing logo após o mount do Hero (mantendo <head> limpo e o timing idêntico)
   useEffect(() => {
     useGLTF.preload(BOX_MODEL_PATH, true);
     useTexture.preload(BOX_SHELL_ATLAS_PATH);
     preloadModelAssets(IPHONE_MODELS[0]);
+    const fallbackTimer = window.setTimeout(() => setStageReady(true), 2200);
+    return () => window.clearTimeout(fallbackTimer);
   }, []);
   const handleStageReady = useCallback(() => setStageReady(true), []);
-  const handleLoaderRevealed = useCallback(() => setLoaderDone(true), []);
 
   // Aquece apenas o Hero flagship imediatamente (sem competir com 4.3 MB de GLBs do Ecossistema durante a queda da caixa!)
   useEffect(() => {
@@ -3624,7 +3481,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
       (entries) => {
         setIsHeroVisible(entries.some((entry) => entry.isIntersecting));
       },
-      { rootMargin: '240px 0px' }
+      { rootMargin: '40px 0px' }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -3715,7 +3572,6 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
   }, [activeId]);
 
   useEffect(() => {
-    setIntroVisible(true);
     const mqMob = window.matchMedia('(max-width: 767px)');
     const mqRed = window.matchMedia('(prefers-reduced-motion: reduce)');
     const syncMob = () => setIsMobile(mqMob.matches);
@@ -4005,7 +3861,6 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
           'radial-gradient(ellipse 80% 70% at 50% 44%, #F2F3F5 0%, #E5E7EB 68%, #DFE2E7 100%)',
       }}
     >
-      <CinematicStageLoader stageReady={stageReady} onRevealed={handleLoaderRevealed} />
       <div
         className="sticky top-0 w-full h-[100dvh] min-h-[100svh] overflow-hidden"
         style={{
@@ -4013,12 +3868,14 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
             'radial-gradient(ellipse 80% 70% at 50% 44%, #F2F3F5 0%, #E5E7EB 68%, #DFE2E7 100%)',
         }}
       >
-        {/* Fundo Atmosférico Vivo (Unicorn Studio + Tipografia Monumental Z-Interleaved) */}
+        {/* Fundo Atmosférico Vivo (Halo de Estúdio + Anéis Arquitetônicos) */}
         <LivingStudioBackdrop model={activeModel} reducedMotion={reducedMotion} />
 
-        {/* Palco 3D WebGL nítido (dpr 1.5–2 + antialias -> zero serrilhado!) */}
+        {/* Palco 3D WebGL nítido (fade-in não-bloqueante ao preparar o primeiro frame) */}
         <div
-          className={`absolute inset-0 z-[2] w-full h-full select-none ${
+          className={`absolute inset-0 z-[2] w-full h-full select-none transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            stageReady ? 'opacity-100' : 'opacity-0'
+          } ${
             freeOrbitReady ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
           }`}
           style={{ touchAction: freeOrbitReady ? 'pan-y' : 'auto' }}
@@ -4079,7 +3936,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                 reducedMotion={reducedMotion}
                 onProgressTick={handleProgressTick}
                 onFirstFrameReady={handleStageReady}
-                introActive={loaderDone}
+                introActive={stageReady}
               />
             </Canvas>
           </WebGLBoundary>
@@ -4140,11 +3997,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                     key={word}
                     className="inline-block tracking-[-0.04em] will-change-transform"
                     initial={{ y: '115%', opacity: 0 }}
-                    animate={
-                      loaderDone
-                        ? { y: '0%', opacity: 1 }
-                        : { y: '115%', opacity: 0 }
-                    }
+                    animate={{ y: '0%', opacity: 1 }}
                     transition={{
                       duration: 0.48,
                       delay: 0.02 + idx * 0.045,
@@ -4161,11 +4014,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                     key={word}
                     className="inline-block text-[#009E2A] tracking-[-0.035em] will-change-transform"
                     initial={{ y: '115%', opacity: 0 }}
-                    animate={
-                      loaderDone
-                        ? { y: '0%', opacity: 1 }
-                        : { y: '115%', opacity: 0 }
-                    }
+                    animate={{ y: '0%', opacity: 1 }}
                     transition={{ duration: 0.52, delay: 0.18 + idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {word}

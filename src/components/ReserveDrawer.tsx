@@ -36,6 +36,20 @@ const FAMILY_TABS: Array<{ key: FamilyKey; label: string }> = [
   { key: 'audio', label: 'Watch & Áudio' },
 ];
 
+function getFamilyTabLabel(key: FamilyKey): string {
+  return FAMILY_TABS.find((t) => t.key === key)?.label ?? 'Apple';
+}
+
+function getModelCategoryLabel(opt: QuoteModelOption): string {
+  if (opt.family === 'iphone') return 'iPhone';
+  if (opt.family === 'mac') return 'Mac';
+  if (opt.family === 'ipad') return 'iPad';
+  const low = opt.label.toLowerCase();
+  if (low.includes('watch')) return 'Apple Watch';
+  if (low.includes('airpods')) return 'AirPods';
+  return 'Acessórios';
+}
+
 const QUOTE_MODELS: QuoteModelOption[] = [
   // ================= IPHONES LACRADOS & NOVA GERAÇÃO =================
   {
@@ -591,16 +605,24 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
 
   const activeColor = currentModel.colors[colorIdx] ?? currentModel.colors[0];
   const allowsLacrado = currentModel.tier !== 'Seminovo';
+  const allowsSeminovo = currentModel.tier !== 'Lacrado';
   const availableConditions = useMemo(
-    () => (allowsLacrado ? CONDITIONS : CONDITIONS.filter((c) => c.id !== 'lacrado')),
-    [allowsLacrado]
+    () =>
+      CONDITIONS.filter((c) => {
+        if (c.id === 'lacrado') return allowsLacrado;
+        if (c.id === 'seminovo') return allowsSeminovo;
+        return true;
+      }),
+    [allowsLacrado, allowsSeminovo]
   );
 
   useEffect(() => {
     if (!allowsLacrado && conditionId === 'lacrado') {
       setConditionId('seminovo');
+    } else if (!allowsSeminovo && conditionId === 'seminovo') {
+      setConditionId('lacrado');
     }
-  }, [allowsLacrado, conditionId]);
+  }, [allowsLacrado, allowsSeminovo, conditionId]);
 
   const handleFamilySwitch = (nextFamily: FamilyKey) => {
     setFamily(nextFamily);
@@ -612,6 +634,8 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setStorage(first.storages[0]);
     if (first.tier === 'Seminovo' && conditionId === 'lacrado') {
       setConditionId('seminovo');
+    } else if (first.tier === 'Lacrado' && conditionId === 'seminovo') {
+      setConditionId('lacrado');
     }
   };
 
@@ -622,6 +646,8 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setStorage(opt.storages[0]);
     if (opt.tier === 'Seminovo' && conditionId === 'lacrado') {
       setConditionId('seminovo');
+    } else if (opt.tier === 'Lacrado' && conditionId === 'seminovo') {
+      setConditionId('lacrado');
     }
     setPickerOpen(false);
     setPickerSearch('');
@@ -685,7 +711,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                         <span className="text-[#00A82D]">i</span>Please
                       </span>
                       <span>·</span>
-                      <span>Escolha seu Apple</span>
+                      <span>{pickerSearch.trim() ? 'Busca' : getFamilyTabLabel(family)}</span>
                     </div>
                     <h2 className="mt-1 text-[20px] sm:text-[26px] font-semibold tracking-[-0.035em] text-[#1D1D1F] leading-tight">
                       Qual modelo você procura hoje?
@@ -917,7 +943,10 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   </span>
                   <span className="text-[11px] text-[#6E6E73]">·</span>
                   <span className="text-[11px] font-medium text-[#6E6E73]">
-                    {currentModel.tier}
+                    <span className="text-[#1D1D1F] font-semibold">
+                      {getModelCategoryLabel(currentModel)}
+                    </span>{' '}
+                    | {currentModel.tier}
                   </span>
                 </div>
 

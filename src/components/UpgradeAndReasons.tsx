@@ -1507,12 +1507,16 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
   const [targetPopoverOpen, setTargetPopoverOpen] = useState<boolean>(false);
   const [targetGroupTab, setTargetGroupTab] = useState<'lacrado' | 'seminovo'>('lacrado');
   const targetPickerRef = useRef<HTMLDivElement | null>(null);
+  const mobileSheetRef = useRef<HTMLDivElement | null>(null);
   const [activeCard, setActiveCard] = useState<AppleEditorialCard | null>(null);
 
   useEffect(() => {
     if (!currentPopoverOpen && !targetPopoverOpen) return;
     const onDocClick = (e: MouseEvent) => {
       const targetNode = e.target as Node;
+      if (mobileSheetRef.current && mobileSheetRef.current.contains(targetNode)) {
+        return;
+      }
       if (currentPopoverOpen && currentPickerRef.current && !currentPickerRef.current.contains(targetNode)) {
         setCurrentPopoverOpen(false);
       }
@@ -1520,8 +1524,27 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
         setTargetPopoverOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCurrentPopoverOpen(false);
+        setTargetPopoverOpen(false);
+      }
+    };
     document.addEventListener('pointerdown', onDocClick);
-    return () => document.removeEventListener('pointerdown', onDocClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onDocClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [currentPopoverOpen, targetPopoverOpen]);
+
+  useEffect(() => {
+    if (!currentPopoverOpen && !targetPopoverOpen) return;
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 639px)').matches) return;
+    lockPageScroll();
+    return () => {
+      unlockPageScroll();
+    };
   }, [currentPopoverOpen, targetPopoverOpen]);
 
   // Carrossel Infinito Contínuo (smooth rAF + drag + botões ‹ ›)
@@ -2211,7 +2234,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 </button>
 
                 {currentPopoverOpen && (
-                  <div className="fixed inset-x-3 bottom-3 z-[1050] sm:absolute sm:inset-auto sm:left-0 sm:right-0 sm:top-12 sm:z-40 rounded-2xl bg-white border border-black/[0.12] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.36)] overflow-hidden">
+                  <div className="hidden sm:block sm:absolute sm:left-0 sm:right-0 sm:top-12 sm:z-40 rounded-2xl bg-white border border-black/[0.12] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.36)] overflow-hidden">
                     <div className="p-1.5 bg-[#F5F5F7] border-b border-black/[0.06] grid grid-cols-2 gap-1">
                       <button
                         type="button"
@@ -2283,7 +2306,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 </p>
                 <p
                   className={`mt-1 sm:mt-0.5 text-[11px] sm:text-[13px] leading-snug max-w-[160px] sm:max-w-none mx-auto ${
-                    comparison.isDowngrade ? 'text-[#00A82D] font-medium' : 'text-[#6E6E73]'
+                    comparison.isDowngrade ? 'text-[#007A22] font-medium' : 'text-[#6E6E73]'
                   }`}
                 >
                   {currentModel.screenSize} · {currentModel.tierLabel}
@@ -2292,7 +2315,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
             </div>
 
             <div className="flex flex-col items-center text-center">
-              <span className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.06em] text-[#00A82D] mb-2.5">
+              <span className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.06em] text-[#007A22] mb-2.5">
                 Modelo que você quer
               </span>
 
@@ -2313,7 +2336,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 </button>
 
                 {targetPopoverOpen && (
-                  <div className="fixed inset-x-3 bottom-3 z-[1050] sm:absolute sm:inset-auto sm:left-0 sm:right-0 sm:top-12 sm:z-40 rounded-2xl bg-white border border-black/[0.12] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.36)] overflow-hidden">
+                  <div className="hidden sm:block sm:absolute sm:left-0 sm:right-0 sm:top-12 sm:z-40 rounded-2xl bg-white border border-black/[0.12] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.36)] overflow-hidden">
                     {/* 2 abas compactas para não virar uma lista gigante */}
                     <div className="p-1.5 bg-[#F5F5F7] border-b border-black/[0.06] grid grid-cols-2 gap-1">
                       <button
@@ -2386,7 +2409,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       ? 'text-[#DC2626]'
                       : comparison.sameModel
                       ? 'text-[#6E6E73]'
-                      : 'text-[#00A82D]'
+                      : 'text-[#007A22]'
                   }`}
                 >
                   {targetModel.screenSize} · {targetModel.tierLabel}
@@ -2423,7 +2446,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       Até {currentModel.batteryHours}h
                     </span>
                     {comparison.batteryDiff < 0 && (
-                      <span className="text-[11px] sm:text-xs font-semibold text-[#00A82D]">
+                      <span className="text-[11px] sm:text-xs font-semibold text-[#007A22]">
                         +{Math.abs(comparison.batteryDiff)}h a mais
                       </span>
                     )}
@@ -2448,7 +2471,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       Até {targetModel.batteryHours}h
                     </span>
                     {comparison.batteryDiff > 0 ? (
-                      <span className="text-[11px] sm:text-xs font-semibold text-[#00A82D]">
+                      <span className="text-[11px] sm:text-xs font-semibold text-[#007A22]">
                         +{comparison.batteryDiff}h extras
                       </span>
                     ) : comparison.batteryDiff < 0 ? (
@@ -2498,7 +2521,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                     {currentModel.display}
                   </p>
                   {comparison.displayTone === 'negative' && (
-                    <span className="mt-1 inline-block text-[11px] sm:text-xs font-semibold text-[#00A82D]">
+                    <span className="mt-1 inline-block text-[11px] sm:text-xs font-semibold text-[#007A22]">
                       120 Hz ProMotion
                     </span>
                   )}
@@ -2516,7 +2539,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                   <span
                     className={`mt-1 inline-block text-[11px] sm:text-xs ${
                       comparison.displayTone === 'positive'
-                        ? 'text-[#00A82D] font-semibold'
+                        ? 'text-[#007A22] font-semibold'
                         : comparison.displayTone === 'negative'
                         ? 'text-[#DC2626] font-semibold'
                         : 'text-[#6E6E73] font-medium'
@@ -2583,7 +2606,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                     {currentModel.chip} · {currentModel.port} · Base {currentModel.baseStorage}
                   </p>
                   {comparison.perfTone === 'negative' && (
-                    <span className="mt-1 inline-block text-[11px] sm:text-xs font-semibold text-[#00A82D]">
+                    <span className="mt-1 inline-block text-[11px] sm:text-xs font-semibold text-[#007A22]">
                       {comparison.leftPerfLabel}
                     </span>
                   )}
@@ -2601,7 +2624,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                   <span
                     className={`mt-1 inline-block text-[11px] sm:text-xs font-semibold ${
                       comparison.perfTone === 'positive'
-                        ? 'text-[#00A82D]'
+                        ? 'text-[#007A22]'
                         : comparison.perfTone === 'negative'
                         ? 'text-[#DC2626]'
                         : 'text-[#6E6E73] font-medium'
@@ -2675,6 +2698,171 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
             </div>
           </div>
         </div>
+
+        {/* Bottom Sheet iOS para Mobile (< sm) no Comparador */}
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <AnimatePresence>
+              {(currentPopoverOpen || targetPopoverOpen) && (
+                <div className="fixed inset-0 z-[1060] sm:hidden flex items-end">
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                    onClick={() => {
+                      setCurrentPopoverOpen(false);
+                      setTargetPopoverOpen(false);
+                    }}
+                    className="fixed inset-0 bg-black/45"
+                  />
+                  <motion.div
+                    ref={mobileSheetRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={currentPopoverOpen ? 'Escolher seu iPhone atual' : 'Escolher modelo que você quer'}
+                    initial={{ y: '100%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '100%' }}
+                    transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+                    className="relative z-10 w-full max-h-[76dvh] rounded-t-[26px] bg-white text-[#1D1D1F] shadow-[0_-18px_50px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden pb-[max(16px,env(safe-area-inset-bottom))]"
+                  >
+                    <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 mb-1 shrink-0" />
+
+                    <div className="px-5 pt-2 pb-3 border-b border-black/[0.06] flex items-center justify-between gap-3 shrink-0">
+                      <div>
+                        <h3 className="text-[17px] font-semibold tracking-[-0.025em] text-[#1D1D1F] leading-tight">
+                          {currentPopoverOpen ? 'Seu iPhone atual' : 'Modelo que você quer'}
+                        </h3>
+                        <p className="text-[12px] text-[#6E6E73] mt-0.5">
+                          Escolha um aparelho para comparar
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Fechar seletor"
+                        onClick={() => {
+                          setCurrentPopoverOpen(false);
+                          setTargetPopoverOpen(false);
+                        }}
+                        className="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      >
+                        <X className="w-4 h-4 stroke-[2.2]" />
+                      </button>
+                    </div>
+
+                    <div className="px-4 py-2.5 bg-[#FBFBFD] border-b border-black/[0.05] shrink-0">
+                      <div className="p-1 rounded-[12px] bg-[#EFEFF4] grid grid-cols-2 gap-1">
+                        {currentPopoverOpen ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setCurrentEraTab('recente')}
+                              className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors cursor-pointer ${
+                                currentEraTab === 'recente'
+                                  ? 'bg-white text-[#1D1D1F] font-semibold shadow-sm'
+                                  : 'text-[#6E6E73]'
+                              }`}
+                            >
+                              Linha 15–18 / Duo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCurrentEraTab('anterior')}
+                              className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors cursor-pointer ${
+                                currentEraTab === 'anterior'
+                                  ? 'bg-white text-[#1D1D1F] font-semibold shadow-sm'
+                                  : 'text-[#6E6E73]'
+                              }`}
+                            >
+                              Linha XR–14 / SE
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setTargetGroupTab('lacrado')}
+                              className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors cursor-pointer ${
+                                targetGroupTab === 'lacrado'
+                                  ? 'bg-white text-[#1D1D1F] font-semibold shadow-sm'
+                                  : 'text-[#6E6E73]'
+                              }`}
+                            >
+                              Lacrados
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTargetGroupTab('seminovo')}
+                              className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors cursor-pointer ${
+                                targetGroupTab === 'seminovo'
+                                  ? 'bg-white text-[#1D1D1F] font-semibold shadow-sm'
+                                  : 'text-[#6E6E73]'
+                              }`}
+                            >
+                              Seminovos
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-black/[0.06] px-2">
+                      {(currentPopoverOpen
+                        ? CURRENT_MODELS.filter((m) =>
+                            currentEraTab === 'recente' ? m.year >= 2023 : m.year <= 2022
+                          )
+                        : TARGET_MODELS.filter((m) => (m.group ?? 'lacrado') === targetGroupTab)
+                      ).map((m) => {
+                        const picked = currentPopoverOpen ? m.id === currentModel.id : m.id === targetModel.id;
+                        const cleanLabel = m.label.replace(' (Seminovo)', '');
+                        return (
+                          <button
+                            key={`mob-${m.id}`}
+                            type="button"
+                            onClick={() => {
+                              if (currentPopoverOpen) {
+                                handleCurrentChange(m.id);
+                                setCurrentPopoverOpen(false);
+                              } else {
+                                handleTargetChange(m.id);
+                                setTargetPopoverOpen(false);
+                              }
+                            }}
+                            className={`w-full py-2.5 px-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                              picked ? 'bg-[#F5F5F7]/80' : 'active:bg-[#F5F5F7]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-11 rounded-xl bg-[#F5F5F7] p-1 flex items-center justify-center shrink-0">
+                                <img
+                                  src={m.image}
+                                  alt={cleanLabel}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-[15px] font-semibold tracking-[-0.015em] text-[#1D1D1F] truncate">
+                                  {cleanLabel}
+                                </div>
+                                <div className="text-[11.5px] text-[#6E6E73] truncate">
+                                  {currentPopoverOpen ? `${m.screenSize} · ${m.year}` : `${m.screenSize} · ${m.tierLabel}`}
+                                </div>
+                              </div>
+                            </div>
+                            {picked && <Check className="w-4 h-4 text-[#0071E3] stroke-[2.4] shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>,
+            document.body
+          )}
       </section>
 
       {/* ===================================================================

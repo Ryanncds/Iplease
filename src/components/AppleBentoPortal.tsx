@@ -308,29 +308,45 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
   const total = filteredProducts.length;
   const safeActiveIndex = total > 0 ? ((activeIndex % total) + total) % total : 0;
 
-  // Pré-carrega todas as fotos individuais das cores do card ativo (e vizinhos) para troca instantânea
+  const dotNavItems = useMemo(
+    () => filteredProducts.map((item) => ({ id: item.id, label: item.familyTitle })),
+    [filteredProducts]
+  );
+
+  // Pré-carrega apenas as cores da variante ativa do card central e a imagem principal dos vizinhos ±1
   useEffect(() => {
     if (total === 0) return;
-    const indices = new Set<number>([
-      safeActiveIndex,
+    const centerProd = filteredProducts[safeActiveIndex];
+    if (centerProd) {
+      const centerVariant = centerProd.variants[variantByProduct[centerProd.id] ?? 0] ?? centerProd.variants[0];
+      centerVariant?.colors.forEach((c) => {
+        if (c.image && !IMAGE_PRELOAD_CACHE.has(c.image)) {
+          const img = new Image();
+          img.referrerPolicy = 'no-referrer';
+          img.decoding = 'async';
+          img.src = c.image;
+          IMAGE_PRELOAD_CACHE.set(c.image, img);
+        }
+      });
+    }
+    const neighborIndices = [
       (safeActiveIndex + 1) % total,
       (safeActiveIndex - 1 + total) % total,
-    ]);
-    indices.forEach((idx) => {
+    ];
+    neighborIndices.forEach((idx) => {
       const prod = filteredProducts[idx];
       if (!prod) return;
-      prod.variants.forEach((variant) => {
-        variant.colors.forEach((c) => {
-          if (c.image && !IMAGE_PRELOAD_CACHE.has(c.image)) {
-            const img = new Image();
-            img.referrerPolicy = 'no-referrer';
-            img.src = c.image;
-            IMAGE_PRELOAD_CACHE.set(c.image, img);
-          }
-        });
-      });
+      const v = prod.variants[variantByProduct[prod.id] ?? 0] ?? prod.variants[0];
+      const url = v?.colors[0]?.image || v?.image;
+      if (url && !IMAGE_PRELOAD_CACHE.has(url)) {
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.decoding = 'async';
+        img.src = url;
+        IMAGE_PRELOAD_CACHE.set(url, img);
+      }
     });
-  }, [filteredProducts, safeActiveIndex, total]);
+  }, [filteredProducts, safeActiveIndex, total, variantByProduct]);
 
 
   const getVariantIdx = useCallback(
@@ -687,16 +703,6 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
       id="vitrine"
       className="relative z-10 bg-[#F5F5F7] text-[#111114] pt-12 sm:pt-14 xl:pt-20 pb-20 sm:pb-28 overflow-x-clip"
     >
-      <style>{`
-        @keyframes ipleaseFloat {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-5px); }
-        }
-        @keyframes ipleaseColorReveal {
-          0% { opacity: 0.22; transform: scale(0.955); }
-          100% { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
       {/* CABEÇALHO LIMPO PADRÃO APPLE */}
       <div className="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-10">
         <div data-vitrine-reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 sm:mb-8">
@@ -879,42 +885,42 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
 
                   <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-[18px] font-semibold tracking-[-0.025em] text-[#111114] truncate">
-                          {activeVariant.title}
-                        </h3>
-                        <span className="text-[11px] text-[#6E6E73] shrink-0">
-                          {activeColor.name}
-                        </span>
-                      </div>
+                      <h3 className="text-[17.5px] font-semibold tracking-[-0.025em] text-[#111114] leading-[1.18]">
+                        {activeVariant.title}
+                      </h3>
 
                       <p className="mt-1 text-[11.5px] text-[#6E6E73] truncate">
                         {activeVariant.specLine}
                       </p>
 
-                      {/* Bolinhas de Cor Oficiais */}
+                      {/* Bolinhas de Cor Oficiais + Nome da Cor */}
                       <div
-                        className="mt-3 flex items-center gap-1.5"
+                        className="mt-3 flex items-center justify-between gap-2"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {activeVariant.colors.map((c, idx) => {
-                          const selected = idx === cIdx;
-                          return (
-                            <button
-                              key={c.name}
-                              type="button"
-                              title={c.name}
-                              aria-label={`Cor ${c.name}`}
-                              onClick={() => selectColor(item.id, vIdx, idx)}
-                              className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform cursor-pointer ${
-                                selected
-                                  ? 'ring-2 ring-[#111114] ring-offset-1 scale-110'
-                                  : 'hover:scale-110'
-                              }`}
-                              style={{ backgroundColor: c.hex, boxShadow: 'inset 0 1.5px 2.5px rgba(0,0,0,0.22), inset 0 -1px 1px rgba(255,255,255,0.32)' }}
-                            />
-                          );
-                        })}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {activeVariant.colors.map((c, idx) => {
+                            const selected = idx === cIdx;
+                            return (
+                              <button
+                                key={c.name}
+                                type="button"
+                                title={c.name}
+                                aria-label={`Cor ${c.name}`}
+                                onClick={() => selectColor(item.id, vIdx, idx)}
+                                className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform cursor-pointer ${
+                                  selected
+                                    ? 'ring-2 ring-[#111114] ring-offset-1 scale-110'
+                                    : 'hover:scale-110'
+                                }`}
+                                style={{ backgroundColor: c.hex, boxShadow: 'inset 0 1.5px 2.5px rgba(0,0,0,0.22), inset 0 -1px 1px rgba(255,255,255,0.32)' }}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="text-[11px] text-[#6E6E73] truncate">
+                          {activeColor.name}
+                        </span>
                       </div>
 
                       {/* Seletor Apple de Versões da Família (1 linha limpa e deslizável) */}
@@ -980,7 +986,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 type="button"
                 onClick={() => stepCarousel(-1)}
                 aria-label="Modelo anterior"
-                className="absolute left-2.5 sm:left-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#111114] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="hidden md:flex absolute left-2.5 sm:left-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#111114] hover:bg-[#111114] hover:text-white items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -988,7 +994,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 type="button"
                 onClick={() => stepCarousel(1)}
                 aria-label="Próximo modelo"
-                className="absolute right-2.5 sm:right-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#1D1D1F] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="hidden md:flex absolute right-2.5 sm:right-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#1D1D1F] hover:bg-[#111114] hover:text-white items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -1037,6 +1043,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
             >
               {filteredProducts.map((item, idx) => {
                 const rawOffset = getCircularOffset(idx, safeActiveIndex, total);
+                if (Math.abs(rawOffset) > (isMobile ? 2 : 3)) return null;
                 const offset = rawOffset + dragStepFraction;
                 const absOffset = Math.abs(offset);
                 const isCenter = rawOffset === 0;
@@ -1113,7 +1120,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                         : isDragging
                           ? 'opacity 0.2s ease'
                           : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease',
-                      willChange: isVisible ? 'transform, opacity' : 'auto',
+                      willChange: isVisible && (isDragging || isCenter) ? 'transform, opacity' : 'auto',
                     }}
                     className={`absolute w-[292px] sm:w-[348px] h-[500px] sm:h-[546px] rounded-[28px] overflow-hidden bg-white border border-black/[0.08] flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] ${
                       isCenter
@@ -1195,42 +1202,42 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                     {/* Base Editorial Branca Pura: Título Dinâmico + Specs + Cores + Sub-modelos + Ações */}
                     <div className="flex-1 bg-white px-5 sm:px-6 py-4 flex flex-col justify-between">
                       <div>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.03em] text-[#111114] leading-tight truncate">
-                            {activeVariant.title}
-                          </h3>
-                          <span className="text-[11px] font-medium text-[#6E6E73] shrink-0">
-                            {activeColor.name}
-                          </span>
-                        </div>
+                        <h3 className="text-[18.5px] sm:text-[20px] font-semibold tracking-[-0.03em] text-[#111114] leading-[1.16]">
+                          {activeVariant.title}
+                        </h3>
 
                         <p className="mt-1 text-[11.5px] text-[#6E6E73] truncate">
                           {activeVariant.specLine}
                         </p>
 
-                        {/* Seletor de Cores Oficiais Apple */}
+                        {/* Seletor de Cores Oficiais Apple + Nome da Cor */}
                         <div
-                          className="mt-2.5 flex items-center gap-2"
+                          className="mt-2.5 flex items-center justify-between gap-2"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {activeVariant.colors.map((c, idxColor) => {
-                            const selected = idxColor === cIdx;
-                            return (
-                              <button
-                                key={c.name}
-                                type="button"
-                                title={c.name}
-                                aria-label={`Selecionar cor ${c.name}`}
-                                onClick={() => selectColor(item.id, vIdx, idxColor)}
-                                className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform duration-150 cursor-pointer ${
-                                  selected
-                                    ? 'ring-2 ring-[#111114] ring-offset-2 scale-110'
-                                    : 'hover:scale-110 opacity-85 hover:opacity-100'
-                                }`}
-                                style={{ backgroundColor: c.hex, boxShadow: 'inset 0 1.5px 2.5px rgba(0,0,0,0.22), inset 0 -1px 1px rgba(255,255,255,0.32)' }}
-                              />
-                            );
-                          })}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {activeVariant.colors.map((c, idxColor) => {
+                              const selected = idxColor === cIdx;
+                              return (
+                                <button
+                                  key={c.name}
+                                  type="button"
+                                  title={c.name}
+                                  aria-label={`Selecionar cor ${c.name}`}
+                                  onClick={() => selectColor(item.id, vIdx, idxColor)}
+                                  className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform duration-150 cursor-pointer ${
+                                    selected
+                                      ? 'ring-2 ring-[#111114] ring-offset-2 scale-110'
+                                      : 'hover:scale-110 opacity-85 hover:opacity-100'
+                                  }`}
+                                  style={{ backgroundColor: c.hex, boxShadow: 'inset 0 1.5px 2.5px rgba(0,0,0,0.22), inset 0 -1px 1px rgba(255,255,255,0.32)' }}
+                                />
+                              );
+                            })}
+                          </div>
+                          <span className="text-[11px] font-medium text-[#6E6E73] truncate">
+                            {activeColor.name}
+                          </span>
                         </div>
 
                         {/* Seletor Apple de Versões da Família (1 linha limpa e deslizável) */}
@@ -1323,7 +1330,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
 
             <div className="mx-auto">
               <AppleDotNavPill
-                items={filteredProducts.map((item) => ({ id: item.id, label: item.familyTitle }))}
+                items={dotNavItems}
                 activeIndex={safeActiveIndex}
                 onSelect={(idx) => {
                   markManualInteract();
@@ -1331,7 +1338,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 }}
                 onAdvance={() => stepCarousel(1, true)}
                 durationMs={8500}
-                externalPaused={Boolean(activeProduct) || isDragging || isStageHovered || searchQuery.trim().length > 0}
+                externalPaused={!isVitrineVisible || Boolean(activeProduct) || isDragging || isStageHovered || searchQuery.trim().length > 0}
               />
             </div>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -105,14 +106,14 @@ export function AppleBagDrawer({
     return buildWhatsAppUrl(msg);
   })();
 
-  return (
+  const drawerContent = (
     <AnimatePresence>
       {open && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Sua Sacola e Itens Salvos"
-          className="fixed inset-0 z-[80] flex justify-end"
+          className="fixed inset-0 z-[1050] flex justify-end"
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -327,7 +328,7 @@ export function AppleBagDrawer({
                         Sua sacola está vazia
                       </div>
                       <p className="text-[13px] text-[#6E6E73] max-w-xs mx-auto">
-                        Configure um aparelho no catálogo para adicionar à sacola e finalizar sua compra de uma vez.
+                        Configure um aparelho no catálogo para adicionar à sacola e enviar seu pedido no WhatsApp de uma vez.
                       </p>
                     </div>
                     <div className="flex flex-col gap-2.5 pt-2 max-w-xs mx-auto">
@@ -396,7 +397,7 @@ export function AppleBagDrawer({
                           }}
                           className="mt-3 h-8 px-3.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition-colors cursor-pointer"
                         >
-                          Configurar e comprar
+                          Configurar e cotar
                         </button>
                       </div>
                     </div>
@@ -426,7 +427,7 @@ export function AppleBagDrawer({
                   rel="noopener noreferrer"
                   className="w-full h-12 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-[0_10px_24px_rgba(0,113,227,0.22)]"
                 >
-                  <span>Finalizar compra no WhatsApp</span>
+                  <span>Enviar pedido no WhatsApp</span>
                   <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
                 </a>
 
@@ -438,7 +439,7 @@ export function AppleBagDrawer({
                   }}
                   className="w-full h-11 rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
                 >
-                  Continuar comprando
+                  Continuar explorando
                 </button>
               </div>
             )}
@@ -447,4 +448,6 @@ export function AppleBagDrawer({
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 }
