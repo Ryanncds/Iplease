@@ -93,6 +93,17 @@ export default function App() {
     setBagState({ open: true, tab });
   }, []);
 
+  const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
+  const handleCloseCatalog = useCallback(
+    () => setCatalogState((prev) => ({ ...prev, open: false })),
+    []
+  );
+  const handleCloseBag = useCallback(
+    () => setBagState((prev) => ({ ...prev, open: false })),
+    []
+  );
+  const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
+
   // Atalho global Cmd+K / Ctrl+K para abrir a Busca Apple no Desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -145,7 +156,7 @@ export default function App() {
         <Suspense fallback={null}>
           <AppleSearchOverlay
             open={searchOpen}
-            onClose={() => setSearchOpen(false)}
+            onClose={handleCloseSearch}
             onOpenCatalog={handleOpenCatalog}
             onOpenDrawer={handleOpenDrawer}
           />
@@ -159,7 +170,7 @@ export default function App() {
             initialQuery={catalogState.query}
             initialCategory={catalogState.category}
             initialProductUid={catalogState.productUid}
-            onClose={() => setCatalogState((prev) => ({ ...prev, open: false }))}
+            onClose={handleCloseCatalog}
             onOpenDrawer={handleOpenDrawer}
             onOpenBag={handleOpenBag}
           />
@@ -171,7 +182,7 @@ export default function App() {
           <AppleBagDrawer
             open={bagState.open}
             initialTab={bagState.tab}
-            onClose={() => setBagState((prev) => ({ ...prev, open: false }))}
+            onClose={handleCloseBag}
             onContinueShopping={() => {
               setBagState((prev) => ({ ...prev, open: false }));
               handleOpenCatalog({ category: 'Todos' });
@@ -193,7 +204,7 @@ export default function App() {
           <ReserveDrawer
             open={drawerOpen}
             initialModel={presetModel}
-            onClose={() => setDrawerOpen(false)}
+            onClose={handleCloseDrawer}
           />
         </Suspense>
       )}

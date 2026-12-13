@@ -205,29 +205,36 @@ export function AppleCatalogModal({
     scrollContainerRef.current?.scrollTo({ top: 0 });
   }, [open, initialCategory, initialQuery, initialProductUid]);
 
-  // Trava scroll da página de fundo + Escape inteligente
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Trava scroll da página de fundo estritamente enquanto `open` estiver true (zero churn)
   useEffect(() => {
     if (!open) return;
     lockPageScroll();
+    return () => {
+      unlockPageScroll();
+    };
+  }, [open]);
 
+  // Escape inteligente separado do lockPageScroll
+  useEffect(() => {
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       if (compareOpen) {
         setCompareOpen(false);
       } else if (activeProductUid) {
+        setProductViewMode('buy');
         setActiveProductUid(null);
       } else {
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      unlockPageScroll();
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, compareOpen, activeProductUid, onClose]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, compareOpen, activeProductUid]);
 
   // Integração com botão Voltar do celular/navegador (popstate): volta Produto -> Catálogo -> Site
   const historyPushedRef = useRef(false);
@@ -249,18 +256,19 @@ export function AppleCatalogModal({
         setCompareOpen(false);
         window.history.pushState({ ipleaseCatalog: true }, '');
       } else if (stateRef.current.activeProductUid) {
+        setProductViewMode('buy');
         setActiveProductUid(null);
         scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
         window.history.pushState({ ipleaseCatalog: true }, '');
       } else {
         historyPushedRef.current = false;
-        onClose();
+        onCloseRef.current();
       }
     };
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [open, onClose]);
+  }, [open]);
 
   const activeProduct: FlatCatalogItem | null = useMemo(() => {
     if (!activeProductUid) return null;
@@ -382,7 +390,7 @@ export function AppleCatalogModal({
           initial={{ opacity: 0, y: 20, scale: 0.992 }}
           animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.36, ease: APPLE_EASE } }}
           exit={{ opacity: 0, y: 16, scale: 0.992, transition: { duration: 0.24, ease: APPLE_EASE } }}
-          className="fixed inset-0 z-[70] bg-[#FBFBFD] text-[#1D1D1F] flex flex-col relative will-change-transform"
+          className="fixed inset-0 z-[70] bg-[#FBFBFD] text-[#1D1D1F] flex flex-col will-change-transform"
         >
           {/* Sticky Top Bar Apple Store (oculta no modo Explorar escuro, que possui sua própria sub-barra sticky estilo Apple) */}
           {!(activeProduct && productViewMode === 'explore' && !compareOpen) && (
@@ -1732,7 +1740,6 @@ export function AppleCatalogModal({
                               src={activeColor.image}
                               alt={item.variant.title}
                               accentHex={activeColor.hex}
-                              preloadUrls={colors.map((c) => c.image)}
                               imgClassName="max-h-[168px] sm:max-h-[180px] group-hover:scale-[1.03] transition-transform duration-500"
                             />
                           </div>
