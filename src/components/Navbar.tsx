@@ -10,6 +10,7 @@ interface NavbarProps {
   onOpenDrawer: (presetModel?: string) => void;
   onOpenSearch: () => void;
   onOpenCatalog: (params?: { category?: string }) => void;
+  onPreloadCatalog?: () => void;
   onOpenBag?: () => void;
   searchOpen?: boolean;
 }
@@ -30,6 +31,7 @@ export function Navbar({
   onOpenDrawer,
   onOpenSearch,
   onOpenCatalog,
+  onPreloadCatalog,
   onOpenBag,
   searchOpen = false,
 }: NavbarProps) {
@@ -157,11 +159,8 @@ export function Navbar({
     setMobileMenuOpen(false);
 
     if (isCatalog) {
-      if (wasOpen) {
-        window.setTimeout(() => onOpenCatalog({ category: 'Todos' }), 120);
-      } else {
-        onOpenCatalog({ category: 'Todos' });
-      }
+      onPreloadCatalog?.();
+      onOpenCatalog({ category: 'Todos' });
       return;
     }
 
@@ -287,10 +286,14 @@ export function Navbar({
                 <a
                   key={link.id}
                   href={link.href}
+                  onMouseEnter={link.isCatalog ? onPreloadCatalog : undefined}
+                  onFocus={link.isCatalog ? onPreloadCatalog : undefined}
                   onClick={(e) => handleNavClick(e, link.href, link.label, link.isCatalog)}
                   className={`relative py-2.5 whitespace-nowrap shrink-0 transition-colors duration-200 ${
                     isActive
                       ? 'text-[#1D1D1F] font-medium'
+                      : link.isCatalog
+                      ? 'text-[#1D1D1F] font-medium hover:text-[#0071E3]'
                       : 'hover:text-[#1D1D1F]'
                   }`}
                 >
@@ -442,9 +445,9 @@ export function Navbar({
             }}
             exit={{
               opacity: 0,
-              transition: { duration: 0.18, ease: APPLE_EASE },
+              transition: { duration: 0.12, ease: APPLE_EASE },
             }}
-            className="md:hidden fixed inset-0 z-[55]"
+            className="md:hidden fixed inset-0 z-[55] pointer-events-auto"
           >
             {/* Vedação sólida além da viewport para cobrir a barra flutuante do Safari iOS */}
             <div

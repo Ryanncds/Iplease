@@ -8,8 +8,9 @@ import {
   PAYMENT_TERMS,
   TRADE_IN_SUGGESTIONS,
   getCapacityPrice,
-  getStartingPrice,
+  getDefaultPricedStorage,
   getTradeInEstimate,
+  resolveProductStartingPrice,
   type PricingCondition,
 } from '../data/pricing';
 import {
@@ -218,7 +219,6 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setFamily(explicit ? resolved.family : 'iphone');
     setSelectedLabel(resolved.label);
     setColorIdx(0);
-    setStorage(resolved.storages[0]);
     setPickerOpen(false);
     setPickerSearch('');
     const rawLower = (initialModel ?? '').toLowerCase();
@@ -229,16 +229,25 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     if (rawLower.includes('envio segurado') || rawLower.includes('envio brasil')) {
       setLocationId('brasil');
     }
+    const wantsSeminovo =
+      resolved.tier === 'Seminovo' ||
+      (rawLower.includes('seminovo') && !rawLower.includes('lacrado'));
     if (rawLower.includes('troca') || rawLower.includes('upgrade')) {
       setConditionId('troca');
-    } else if (
-      resolved.tier === 'Seminovo' ||
-      rawLower.includes('seminovo')
-    ) {
+    } else if (wantsSeminovo) {
       setConditionId('seminovo');
     } else {
       setConditionId('lacrado');
     }
+    const resolvedPriceInfo = resolveProductStartingPrice(
+      resolved.label,
+      wantsSeminovo ? 'seminovo' : 'lacrado'
+    );
+    const finalCond = resolvedPriceInfo?.condicao ?? (wantsSeminovo ? 'seminovo' : 'lacrado');
+    if (resolved.tier === 'Lacrado · Seminovo' && !rawLower.includes('troca') && !rawLower.includes('upgrade')) {
+      setConditionId(finalCond);
+    }
+    setStorage(getDefaultPricedStorage(resolved.label, resolved.storages, finalCond));
   }, [initialModel, open]);
 
   useEffect(() => {
@@ -308,9 +317,12 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setPickerSearch('');
     setPickerOpen(false);
     const first = QUOTE_MODELS.find((m) => m.family === nextFamily) ?? QUOTE_MODELS[0];
+    const nextCond: PricingCondition = first.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
+    const resolvedNext = resolveProductStartingPrice(first.label, nextCond);
+    const effectiveNextCond = resolvedNext?.condicao ?? nextCond;
     setSelectedLabel(first.label);
     setColorIdx(0);
-    setStorage(first.storages[0]);
+    setStorage(getDefaultPricedStorage(first.label, first.storages, effectiveNextCond));
     if (first.tier === 'Seminovo' && conditionId === 'lacrado') {
       setConditionId('seminovo');
     } else if (first.tier === 'Lacrado' && conditionId === 'seminovo') {
@@ -319,13 +331,16 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   };
 
   const handleModelSelect = (opt: QuoteModelOption) => {
+    const nextCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
+    const resolvedNext = resolveProductStartingPrice(opt.label, nextCond);
+    const effectiveNextCond = resolvedNext?.condicao ?? nextCond;
     setFamily(opt.family);
     setSelectedLabel(opt.label);
     setColorIdx(0);
-    setStorage(opt.storages[0]);
-    if (opt.tier === 'Seminovo' && conditionId === 'lacrado') {
+    setStorage(getDefaultPricedStorage(opt.label, opt.storages, effectiveNextCond));
+    if (effectiveNextCond === 'seminovo' && opt.tier !== 'Lacrado') {
       setConditionId('seminovo');
-    } else if (opt.tier === 'Lacrado' && conditionId === 'seminovo') {
+    } else if (effectiveNextCond === 'lacrado' && opt.tier !== 'Seminovo') {
       setConditionId('lacrado');
     }
     setPickerOpen(false);
@@ -346,7 +361,8 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   );
   const currentCapPrice =
     getCapacityPrice(currentModel.label, storage, activePricingCond) ??
-    getStartingPrice(currentModel.label, activePricingCond);
+    resolveProductStartingPrice(currentModel.label, activePricingCond)?.price ??
+    null;
   const tradeInEstimate =
     conditionId === 'troca' && tradeInDevice.trim()
       ? getTradeInEstimate(tradeInDevice)
@@ -500,7 +516,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5">
                     {familyModels.map((opt) => {
                       const tileCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
-                      const tileStart = getStartingPrice(opt.label, tileCond);
+                      const tileStart = resolveProductStartingPrice(opt.label, tileCond)?.price ?? null;
                       return (
                       <button
                         key={`tile-${opt.label}`}

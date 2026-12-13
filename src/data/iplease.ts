@@ -1747,7 +1747,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
           'Design aberto ultraconfortável agora com Cancelamento Ativo de Ruído, Áudio Adaptativo e estojo compacto USB-C.',
         image: APPLE_IMG.airpods4,
         blendMultiply: false,
-        options: ['Com ANC · USB-C', 'Padrão · USB-C'],
+        options: ['Padrão · USB-C', 'Com ANC · USB-C'],
         colors: [
           {
             name: 'Branco',

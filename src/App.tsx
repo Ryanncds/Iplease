@@ -42,6 +42,9 @@ const AppleSearchOverlay = lazy(() =>
 const AppleCatalogModal = lazy(() =>
   import('./components/AppleCatalogModal').then((m) => ({ default: m.AppleCatalogModal }))
 );
+const preloadCatalogModal = () => {
+  void import('./components/AppleCatalogModal');
+};
 const AppleBagDrawer = lazy(() =>
   import('./components/AppleBagDrawer').then((m) => ({ default: m.AppleBagDrawer }))
 );
@@ -131,6 +134,8 @@ export default function App() {
   );
   const [hasOpenedBag, setHasOpenedBag] = useState(() => boot.urlState.view === 'bag');
 
+  const [catalogPortalMounted, setCatalogPortalMounted] = useState(false);
+
   const catalogNavTickRef = useRef(0);
   const catalogOpenRef = useRef(catalogState.open);
   catalogOpenRef.current = catalogState.open;
@@ -159,7 +164,7 @@ export default function App() {
       open: true,
       query: params?.query,
       category: params?.category ?? 'Todos',
-      condition: 'todos',
+      condition: params?.condition ?? 'todos',
       productUid: params?.productUid,
       viewMode,
       compareOpen: false,
@@ -334,6 +339,12 @@ export default function App() {
     };
   }, [boot]);
 
+  // Pré-carrega o chunk do Catálogo em idle para abrir instantaneamente ao clicar
+  useEffect(() => {
+    const timer = window.setTimeout(preloadCatalogModal, 2200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Atalho global Cmd+K / Ctrl+K para abrir a Busca Apple no Desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -360,6 +371,7 @@ export default function App() {
         onOpenDrawer={handleOpenDrawer}
         onOpenSearch={handleToggleSearch}
         onOpenCatalog={handleOpenCatalog}
+        onPreloadCatalog={preloadCatalogModal}
         onOpenBag={() => handleOpenBag('bag')}
         searchOpen={searchOpen}
       />
@@ -367,13 +379,14 @@ export default function App() {
       <main
         id="conteudo-principal"
         className="overflow-x-clip"
-        style={catalogState.open ? { visibility: 'hidden' } : undefined}
+        style={catalogState.open && catalogPortalMounted ? { visibility: 'hidden' } : undefined}
       >
         <HeroCinema onOpenDrawer={handleOpenDrawer} />
         <BrandSignatureStrip />
         <AppleBentoPortal
           onOpenDrawer={handleOpenDrawer}
           onOpenCatalog={handleOpenCatalog}
+          onPreloadCatalog={preloadCatalogModal}
         />
         <Suspense fallback={null}>
           <EcosystemCinema onOpenDrawer={handleOpenDrawer} />
@@ -383,7 +396,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <div style={catalogState.open ? { visibility: 'hidden' } : undefined}>
+      <div style={catalogState.open && catalogPortalMounted ? { visibility: 'hidden' } : undefined}>
         <Suspense fallback={null}>
           <AppleStoreFooter onOpenDrawer={handleOpenDrawer} />
         </Suspense>
@@ -401,7 +414,13 @@ export default function App() {
       )}
 
       {hasOpenedCatalog && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            catalogState.open ? (
+              <div className="fixed inset-0 z-[900] bg-[#FBFBFD]" aria-busy="true" />
+            ) : null
+          }
+        >
           <AppleCatalogModal
             open={catalogState.open}
             initialQuery={catalogState.query}
@@ -418,6 +437,7 @@ export default function App() {
             onOpenDrawer={handleOpenDrawer}
             onOpenBag={handleOpenBag}
             hasUpperOverlayOpen={bagState.open || drawerOpen || searchOpen}
+            onMountedChange={setCatalogPortalMounted}
           />
         </Suspense>
       )}

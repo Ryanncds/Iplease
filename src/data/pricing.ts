@@ -782,6 +782,49 @@ export function getSeminovoMeta(modelo: string): SeminovoMeta | null {
 }
 
 /**
+ * Resolve o preço inicial respeitando a condição preferida e fazendo fallback
+ * para a condição alternativa (lacrado <-> seminovo) quando uma delas estiver sem cotação.
+ */
+export function resolveProductStartingPrice(
+  modelo: string,
+  preferredCond: PricingCondition = 'lacrado'
+): { condicao: PricingCondition; price: CapacityPrice } | null {
+  const primary = getStartingPrice(modelo, preferredCond);
+  if (primary) {
+    return { condicao: preferredCond, price: primary };
+  }
+  const fallbackCond: PricingCondition = preferredCond === 'lacrado' ? 'seminovo' : 'lacrado';
+  const fallback = getStartingPrice(modelo, fallbackCond);
+  if (fallback) {
+    return { condicao: fallbackCond, price: fallback };
+  }
+  return null;
+}
+
+/**
+ * Retorna a primeira opção de armazenamento em `options` que possui preço cotado
+ * (priorizando a capacidade do menor preço inicial), evitando iniciar em opção sem preço.
+ */
+export function getDefaultPricedStorage(
+  modelo: string,
+  options: string[],
+  condicao: PricingCondition
+): string {
+  if (options.length === 0) return '';
+  const start = getStartingPrice(modelo, condicao);
+  if (start) {
+    const target = normText(start.gb);
+    const matchingStart = options.find((opt) => normText(opt) === target);
+    if (matchingStart) return matchingStart;
+  }
+  const firstPriced = options.find((opt) => {
+    const cap = getCapacityPrice(modelo, opt, condicao);
+    return typeof cap?.precoPix === 'number' && cap.precoPix > 0;
+  });
+  return firstPriced ?? options[0];
+}
+
+/**
  * Faixas estimadas conservadoras para abatimento de aparelho usado na troca.
  * Baseadas em 55%–70% do valor médio de revenda seminovo (sujeito a avaliação presencial).
  */

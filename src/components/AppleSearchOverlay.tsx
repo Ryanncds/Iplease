@@ -14,6 +14,7 @@ import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 export interface CatalogOpenParams {
   query?: string;
   category?: string;
+  condition?: 'todos' | 'lacrado' | 'seminovo';
   productUid?: string;
   viewMode?: 'buy' | 'explore';
 }

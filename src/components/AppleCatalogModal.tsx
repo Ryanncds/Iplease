@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -52,6 +52,7 @@ import {
   getCapacityPrice,
   getStartingPrice,
   getTradeInEstimate,
+  resolveProductStartingPrice,
   type PricingCondition,
 } from '../data/pricing';
 import {
@@ -73,6 +74,7 @@ interface AppleCatalogModalProps {
   initialRestoreScrollTop?: number | null;
   initialNavTick?: number;
   hasUpperOverlayOpen?: boolean;
+  onMountedChange?: (mounted: boolean) => void;
   onSyncNavState?: (state: UrlNavState, mode?: 'push' | 'replace') => void;
   onClose: () => void;
   onOpenDrawer: (presetModel?: string) => void;
@@ -198,6 +200,7 @@ export function AppleCatalogModal({
   initialRestoreScrollTop,
   initialNavTick,
   hasUpperOverlayOpen = false,
+  onMountedChange,
   onSyncNavState,
   onClose,
   onOpenDrawer,
@@ -230,6 +233,8 @@ export function AppleCatalogModal({
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [showStickyBuyBar, setShowStickyBuyBar] = useState<boolean>(false);
   const [highlightedStep, setHighlightedStep] = useState<'color' | 'storage' | 'condition' | 'tradein' | null>(null);
+
+  const [visibleGridCount, setVisibleGridCount] = useState<number>(12);
 
   const prevFamilyRef = useRef<string | null>(null);
   const lastSelectionRef = useRef<{
@@ -314,6 +319,12 @@ export function AppleCatalogModal({
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  // Notifica o App quando o portal do catálogo está realmente montado na DOM
+  useEffect(() => {
+    onMountedChange?.(open);
+    return () => onMountedChange?.(false);
+  }, [open, onMountedChange]);
 
   // Trava scroll da página de fundo estritamente enquanto `open` estiver true (zero churn)
   useEffect(() => {
@@ -436,7 +447,21 @@ export function AppleCatalogModal({
     } else {
       const initColor = colors.length === 1 ? 0 : null;
       const initOption = options.length <= 1 ? 0 : null;
-      const initCondition = hasBoth ? null : lbl.includes('lacrado') ? 'Lacrado' : 'Seminovo';
+      const resolvedInit = resolveProductStartingPrice(
+        activeProduct.variant.title,
+        conditionFilter === 'seminovo' && activeProduct.supportsSeminovo ? 'seminovo' : 'lacrado'
+      );
+      const initCondition: 'Lacrado' | 'Seminovo' | null = !hasBoth
+        ? lbl.includes('lacrado')
+          ? 'Lacrado'
+          : 'Seminovo'
+        : conditionFilter === 'seminovo'
+        ? 'Seminovo'
+        : conditionFilter === 'lacrado'
+        ? 'Lacrado'
+        : resolvedInit?.condicao === 'seminovo'
+        ? 'Seminovo'
+        : null;
 
       setDetailColorIdx(initColor);
       setDetailOptionIdx(initOption);
@@ -637,6 +662,27 @@ export function AppleCatalogModal({
     });
   }, [query, selectedCategory, conditionFilter]);
 
+  // Renderiza primeiros 12 cards imediatamente ao abrir/filtrar e expande o restante após o primeiro paint (zero freeze)
+  useEffect(() => {
+    if (!open || activeProductUid || compareOpen) return;
+    if (filteredItems.length <= 12) {
+      setVisibleGridCount(filteredItems.length);
+      return;
+    }
+    setVisibleGridCount(12);
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      startTransition(() => {
+        setVisibleGridCount(filteredItems.length);
+      });
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [open, activeProductUid, compareOpen, filteredItems.length]);
+
   useEffect(() => {
     if (!open || activeProductUid || compareOpen) return;
     onSyncNavState?.(
@@ -744,25 +790,16 @@ export function AppleCatalogModal({
 
   const isExploreSurface = Boolean(activeProduct && productViewMode === 'explore' && !compareOpen);
 
-  const modalContent = (
-    <AnimatePresence>
-      {open && (
-        <motion.div
+  const modalContent = open ? (
+        <div
           role="dialog"
           aria-modal="true"
           aria-label="Catálogo Oficial iPlease"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.16, ease: APPLE_EASE } }}
           className={`fixed inset-0 z-[900] isolate overflow-hidden flex flex-col ${
             isExploreSurface ? 'bg-[#000000] text-[#F5F5F7]' : 'bg-[#FBFBFD] text-[#1D1D1F]'
           }`}
         >
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: APPLE_EASE } }}
-            className="flex-1 min-h-0 flex flex-col relative"
-          >
+          <div className="flex-1 min-h-0 flex flex-col relative">
           {/* Sticky Top Bar Apple Store (oculta no modo Explorar escuro, que possui sua própria sub-barra sticky estilo Apple) */}
           {!(activeProduct && productViewMode === 'explore' && !compareOpen) && (
           <header
@@ -927,7 +964,7 @@ export function AppleCatalogModal({
                   : 'lacrado';
               const stickyPrice = chosenOption
                 ? getCapacityPrice(activeProduct.variant.title, chosenOption, stickyCond)
-                : getStartingPrice(activeProduct.variant.title, stickyCond);
+                : resolveProductStartingPrice(activeProduct.variant.title, stickyCond)?.price ?? null;
 
               return (
                 <motion.div
@@ -1010,7 +1047,7 @@ export function AppleCatalogModal({
                     const thumb = item.variant.colors[0]?.image ?? item.variant.image;
                     const itemCond: PricingCondition =
                       item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
-                    const startPrice = getStartingPrice(item.variant.title, itemCond);
+                    const startPrice = resolveProductStartingPrice(item.variant.title, itemCond)?.price ?? null;
                     return (
                       <div
                         key={item.uid}
@@ -1158,9 +1195,11 @@ export function AppleCatalogModal({
                     : activeProduct.condition === 'seminovo'
                     ? 'seminovo'
                     : 'lacrado';
-                const startPriceForCond = getStartingPrice(activeProduct.variant.title, activePricingCond);
+                const resolvedStart = resolveProductStartingPrice(activeProduct.variant.title, activePricingCond);
+                const startPriceForCond = resolvedStart?.price ?? null;
+                const effectiveCondForPrice = resolvedStart?.condicao ?? activePricingCond;
                 const selectedCapPrice = chosenOption
-                  ? getCapacityPrice(activeProduct.variant.title, chosenOption, activePricingCond)
+                  ? getCapacityPrice(activeProduct.variant.title, chosenOption, effectiveCondForPrice)
                   : null;
                 const displayPrice =
                   selectedCapPrice?.precoPix !== undefined && selectedCapPrice !== null
@@ -1169,7 +1208,7 @@ export function AppleCatalogModal({
                 const baseCapPrice = getCapacityPrice(
                   activeProduct.variant.title,
                   activeProduct.variant.options[0] ?? '',
-                  activePricingCond
+                  effectiveCondForPrice
                 );
                 const tradeInEstimate =
                   includeTradeIn && tradeInDevice.trim()
@@ -1380,10 +1419,10 @@ export function AppleCatalogModal({
                             <div className="space-y-2.5">
                               {familySiblings.map((sibling) => {
                                 const isCurrent = sibling.uid === activeProduct.uid;
-                                const sibStart = getStartingPrice(
+                                const sibStart = resolveProductStartingPrice(
                                   sibling.variant.title,
                                   activePricingCond
-                                );
+                                )?.price ?? null;
                                 const badgeText = getDevicePhysicalScale(
                                   sibling.variant.title,
                                   sibling.variant.specLine
@@ -2202,10 +2241,10 @@ export function AppleCatalogModal({
                           className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 -mx-5 px-5 sm:mx-0 sm:px-0"
                         >
                           {ecosystemCarouselItems.map((rel) => {
-                            const relStart = getStartingPrice(
+                            const relStart = resolveProductStartingPrice(
                               rel.variant.title,
                               rel.condition === 'seminovo' ? 'seminovo' : 'lacrado'
-                            );
+                            )?.price;
                             return (
                             <button
                               key={rel.uid}
@@ -2359,13 +2398,8 @@ export function AppleCatalogModal({
 
                 {/* Grade de Produtos Apple Store com transição orgânica ao filtrar */}
                 {filteredItems.length > 0 ? (
-                  <motion.div
-                    key={`${selectedCategory}-${conditionFilter}-${query.trim()}`}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0, transition: { duration: 0.26, ease: APPLE_EASE } }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-                  >
-                    {filteredItems.map((item) => {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {filteredItems.slice(0, visibleGridCount).map((item) => {
                       const colors = item.variant.colors;
                       const colorIdx = Math.min(
                         cardColorByUid[item.uid] ?? 0,
@@ -2378,18 +2412,19 @@ export function AppleCatalogModal({
                         aura: 'rgba(29,29,31,0.12)',
                       };
                       const isCompared = compareUids.includes(item.uid);
-                      const cardCond: PricingCondition =
+                      const preferredCardCond: PricingCondition =
                         conditionFilter === 'seminovo' && item.supportsSeminovo
                           ? 'seminovo'
                           : item.condition === 'seminovo'
                           ? 'seminovo'
                           : 'lacrado';
-                      const cardStartPrice = getStartingPrice(item.variant.title, cardCond);
+                      const resolvedCardPrice = resolveProductStartingPrice(item.variant.title, preferredCardCond);
+                      const cardCond: PricingCondition = resolvedCardPrice?.condicao ?? preferredCardCond;
+                      const cardStartPrice = resolvedCardPrice?.price ?? null;
 
                       return (
                         <article
                           key={item.uid}
-                          style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}
                           className="group rounded-[24px] bg-white border border-black/[0.06] hover:border-black/[0.14] hover:shadow-[0_18px_44px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-hidden"
                         >
                           {/* Cabeçalho limpo acima da foto (zero sobreposição sobre o aparelho) */}
@@ -2437,11 +2472,13 @@ export function AppleCatalogModal({
                               }}
                             />
 
-                            <AppleColorMorphImage
+                            <img
                               src={activeColor.image}
                               alt={item.variant.title}
-                              accentHex={activeColor.hex}
-                              imgClassName="max-h-[162px] sm:max-h-[176px] group-hover:scale-[1.03] transition-transform duration-500"
+                              loading="lazy"
+                              decoding="async"
+                              draggable={false}
+                              className="max-h-[162px] sm:max-h-[176px] max-w-full w-auto h-auto object-contain group-hover:scale-[1.03] transition-transform duration-300"
                             />
                           </div>
 
@@ -2568,7 +2605,7 @@ export function AppleCatalogModal({
                         </article>
                       );
                     })}
-                  </motion.div>
+                  </div>
                 ) : (
                   <div className="py-20 text-center space-y-4">
                     <div className="text-[20px] font-semibold tracking-[-0.02em]">
@@ -2670,11 +2707,9 @@ export function AppleCatalogModal({
               </motion.div>
             )}
           </AnimatePresence>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+          </div>
+        </div>
+  ) : null;
 
   return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

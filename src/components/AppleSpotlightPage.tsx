@@ -23,7 +23,7 @@ import type { FlatCatalogItem } from '../lib/catalogSearch';
 import { getProductEditorialSlides } from '../lib/storeState';
 import { isPageReload, patchSessionSnapshot, readSessionSnapshot } from '../lib/navigationState';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
-import { PAYMENT_TERMS, getProductPricing, getStartingPrice } from '../data/pricing';
+import { PAYMENT_TERMS, getProductPricing, resolveProductStartingPrice } from '../data/pricing';
 import { formatBRL, formatInstallment } from '../lib/pricingFormat';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -1106,8 +1106,13 @@ export function AppleSpotlightPage({
           </p>
 
           {(() => {
-            const spStart = getStartingPrice(item.variant.title, 'lacrado');
-            const spPricing = getProductPricing(item.variant.title, 'lacrado');
+            const spCond = item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
+            const resolved = resolveProductStartingPrice(item.variant.title, spCond);
+            const spStart = resolved?.price;
+            const spPricing = getProductPricing(
+              item.variant.title,
+              resolved?.condicao ?? spCond
+            );
             if (!spStart?.precoPix) return null;
             const capsLine = (spPricing?.capacidades ?? [])
               .filter((c) => typeof c.precoPix === 'number')
@@ -1733,7 +1738,8 @@ export function AppleSpotlightPage({
               </h3>
               <p className="text-[13.5px] text-[#A1A1A6] mt-1">
                 {(() => {
-                  const spStart = getStartingPrice(item.variant.title, 'lacrado');
+                  const spCond = item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
+                  const spStart = resolveProductStartingPrice(item.variant.title, spCond)?.price;
                   if (spStart?.precoPix) {
                     return `A partir de ${formatBRL(spStart.precoPix)} no Pix${
                       spStart.precoCartao
