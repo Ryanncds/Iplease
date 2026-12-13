@@ -138,7 +138,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       key: 'iPhone',
       label: 'iPhone',
       shortLabel: 'iPhone',
-      subtitle: 'Do iPhone 18 Pro Max e Duo Fold aos modelos seminovos revisados em 34 pontos.',
+      subtitle: 'Do iPhone 18 Pro Max e Duo Fold aos modelos seminovos revisados em 30 pontos.',
       image: '/catalog/iphone-18-pro-bordo.webp',
       count: counts.get('iPhone') ?? 0,
     },

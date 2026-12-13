@@ -856,15 +856,10 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                               imgClassName="drop-shadow-[0_12px_20px_rgba(17,17,20,0.10)] transition-transform duration-300 group-hover:scale-[1.035]"
                             />
                           </div>
-                          {scaleInfo.sizeBadge && item.variants.length > 1 && (
-                            <span className="absolute top-3.5 right-3.5 z-20 px-2.5 py-1 rounded-full bg-[#111114]/88 text-white text-[10px] font-semibold tracking-[0.04em] tabular-nums shadow-[0_2px_8px_rgba(17,17,20,0.12)]">
-                              {scaleInfo.sizeBadge}
-                            </span>
-                          )}
                         </>
                       );
                     })()}
-                    <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-white/92 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
+                    <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-white/95 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
                       {item.conditionLabel}
                     </span>
                   </div>
@@ -952,7 +947,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                           e.stopPropagation();
                           openInAppleBuyPage(item);
                         }}
-                        className="h-9 px-3 rounded-xl border border-black/14 text-[#111114] hover:border-[#111114] text-xs font-medium transition-colors cursor-pointer"
+                        className="h-9 px-3 rounded-xl border border-black/[0.14] text-[#111114] hover:border-[#111114] text-xs font-medium transition-colors cursor-pointer"
                       >
                         Configurar
                       </button>
@@ -972,7 +967,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 type="button"
                 onClick={() => stepCarousel(-1)}
                 aria-label="Modelo anterior"
-                className="absolute left-2.5 sm:left-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/92 md:backdrop-blur-md border border-black/12 shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#111114] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute left-2.5 sm:left-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#111114] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -980,7 +975,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 type="button"
                 onClick={() => stepCarousel(1)}
                 aria-label="Próximo modelo"
-                className="absolute right-2.5 sm:right-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/92 md:backdrop-blur-md border border-black/12 shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#111114] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute right-2.5 sm:right-8 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.12] shadow-[0_10px_28px_rgba(17,17,20,0.12)] text-[#1D1D1F] hover:bg-[#111114] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -1175,16 +1170,11 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                                 }
                               />
                             </div>
-                            {scaleInfo.sizeBadge && item.variants.length > 1 && (
-                              <span className="absolute top-4 right-4 z-20 px-2.5 py-1 rounded-full bg-[#111114]/88 text-white text-[10.5px] font-semibold tracking-[0.04em] tabular-nums shadow-[0_2px_8px_rgba(17,17,20,0.14)]">
-                                {scaleInfo.sizeBadge}
-                              </span>
-                            )}
                           </>
                         );
                       })()}
 
-                      <span className="absolute top-4 left-4 z-20 px-2.5 py-1 rounded-full bg-white/92 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
+                      <span className="absolute top-4 left-4 z-20 px-2.5 py-1 rounded-full bg-white/95 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
                         {item.conditionLabel}
                       </span>
                     </div>
@@ -1300,7 +1290,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                                 e.stopPropagation();
                                 openInAppleBuyPage(item);
                               }}
-                              className="h-10 px-3.5 rounded-xl border border-black/14 text-[#111114] hover:border-[#111114] text-xs font-medium transition-colors cursor-pointer"
+                              className="h-10 px-3.5 rounded-xl border border-black/[0.14] text-[#111114] hover:border-[#111114] text-xs font-medium transition-colors cursor-pointer"
                             >
                               Configurar
                             </button>
@@ -1649,7 +1639,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                             className={`h-9 px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                               idxVar === vIdx
                                 ? 'bg-[#111114] text-white border-[#111114]'
-                                : 'bg-white text-[#111114] border-black/14 hover:border-[#111114]'
+                                : 'bg-white text-[#111114] border-black/[0.14] hover:border-[#111114]'
                             }`}
                           >
                             {v.label}
@@ -1696,7 +1686,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                             className={`h-9 px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                               selectedStorage === opt
                                 ? 'bg-[#111114] text-white border-[#111114]'
-                                : 'bg-white text-[#111114] border-black/14 hover:border-[#111114]'
+                                : 'bg-white text-[#111114] border-black/[0.14] hover:border-[#111114]'
                             }`}
                           >
                             {opt}

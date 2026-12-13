@@ -208,7 +208,7 @@ export function AppleDotNavPill({
         ref={pillRef}
         role="tablist"
         aria-label="Navegação de itens"
-        className="h-11 px-3 sm:px-4 max-w-[calc(100vw-88px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full bg-[#E8E8ED]/95 md:bg-[#E8E8ED]/88 md:backdrop-blur-xl border border-black/[0.06] shadow-[0_10px_26px_-14px_rgba(15,23,42,0.22)] inline-flex items-center gap-1.5 sm:gap-2 origin-center will-change-transform"
+        className="h-11 px-3 sm:px-4 max-w-[calc(100vw-88px)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full bg-[#E8E8ED]/95 md:bg-[#E8E8ED]/90 md:backdrop-blur-xl border border-black/[0.06] shadow-[0_10px_26px_-14px_rgba(15,23,42,0.22)] inline-flex items-center gap-1.5 sm:gap-2 origin-center will-change-transform"
       >
         {items.map((item, idx) => {
           const isActive = idx === activeIndex;
@@ -262,7 +262,7 @@ export function AppleDotNavPill({
         }}
         aria-label={isPlaying ? 'Pausar apresentação automática' : 'Reproduzir apresentação automática'}
         title={isPlaying ? 'Pausar' : 'Reproduzir'}
-        className="w-11 h-11 rounded-full bg-[#E8E8ED]/95 md:bg-[#E8E8ED]/88 hover:bg-[#DCDCE3] active:scale-95 md:backdrop-blur-xl border border-black/[0.06] shadow-[0_10px_26px_-14px_rgba(15,23,42,0.22)] text-[#1D1D1F] inline-flex items-center justify-center transition-all cursor-pointer shrink-0 will-change-transform"
+        className="w-11 h-11 rounded-full bg-[#E8E8ED]/95 md:bg-[#E8E8ED]/90 hover:bg-[#DCDCE3] active:scale-95 md:backdrop-blur-xl border border-black/[0.06] shadow-[0_10px_26px_-14px_rgba(15,23,42,0.22)] text-[#1D1D1F] inline-flex items-center justify-center transition-all cursor-pointer shrink-0 will-change-transform"
       >
         {isPlaying ? (
           <Pause className="w-4 h-4 fill-[#1D1D1F] stroke-[#1D1D1F]" />

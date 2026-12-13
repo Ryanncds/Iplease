@@ -303,7 +303,7 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     storages: ['64 GB', '256 GB', '512 GB'],
     subtitle: '5,8" ou 6,5" OLED · Tripla 12 MP · Revisado 30 pontos',
     colors: [
-      { name: 'Cinza-Espacial', hex: '#4D4E52', image: '/catalog/iphone-11-pro-cinza.webp' },
+      { name: 'Cinza-espacial', hex: '#4D4E52', image: '/catalog/iphone-11-pro-cinza.webp' },
       { name: 'Dourado', hex: '#DFCEB4', image: '/catalog/iphone-11-pro-dourado.webp' },
       { name: 'Prateado', hex: '#E8E8E6', image: '/catalog/iphone-11-pro-prateado.webp' },
       { name: 'Verde Meia-Noite', hex: '#4E5851', image: '/catalog/iphone-11-pro-verde.webp' },
@@ -772,6 +772,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                             src={opt.colors[0].image}
                             alt={opt.label}
                             loading="lazy"
+                            decoding="async"
                             className="max-h-full max-w-[85%] object-contain drop-shadow-[0_12px_18px_rgba(15,23,42,0.14)] transition-transform duration-300 group-hover:scale-[1.06]"
                           />
                         </div>
@@ -817,57 +818,68 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             ) : (
             <>
             {/* ==================== MOBILE COMPACT HEADER (< md: apenas) ==================== */}
-            <div className="md:hidden shrink-0 bg-[#FBFBFD] border-b border-black/[0.06]">
-              <div className="flex justify-center pt-2 pb-1"><span aria-hidden="true" className="w-9 h-1 rounded-full bg-black/15" /></div>
-              <div className="px-4 pb-3 pt-1 flex items-center gap-3">
-              <div className="w-14 h-14 shrink-0 rounded-2xl bg-white border border-black/[0.05] p-1.5 flex items-center justify-center">
-                <img
-                  src={activeColor.image}
-                  alt={`${currentModel.label} ${activeColor.name}`}
-                  className="max-h-full max-w-full object-contain"
-                />
+            <div className="md:hidden shrink-0 bg-white border-b border-black/[0.06]">
+              <div className="flex justify-center pt-2 pb-1">
+                <span aria-hidden="true" className="w-9 h-1 rounded-full bg-black/15" />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#6E6E73]">
-                  <span className="font-semibold text-[#1D1D1F]">
-                    <span className="text-[#00A82D]">i</span>Please
-                  </span>
-                  <span>·</span>
-                  <span className="truncate">{currentModel.tier}</span>
+              <div className="px-5 pb-4 pt-1.5 flex items-center gap-3.5">
+                <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#F5F5F7] p-1.5 flex items-center justify-center">
+                  <img
+                    src={activeColor.image}
+                    alt={`${currentModel.label} ${activeColor.name}`}
+                    decoding="async"
+                    className="max-h-full max-w-full object-contain"
+                  />
                 </div>
-                <p className="text-[14px] font-semibold tracking-[-0.02em] text-[#1D1D1F] truncate mt-0.5">
-                  {activeColor.name}
-                </p>
-                {currentModel.colors.length > 0 && (
-                  <div className="mt-2 flex items-center gap-3 pl-0.5">
-                    {currentModel.colors.map((c, idx) => {
-                      const picked = idx === colorIdx;
-                      return (
-                        <button
-                          key={`mob-${c.name}`}
-                          type="button"
-                          onClick={() => setColorIdx(idx)}
-                          aria-label={`Acabamento ${c.name}`}
-                          className={`relative before:content-[''] before:absolute before:-inset-1.5 w-[18px] h-[18px] rounded-full transition-all cursor-pointer ${
-                            picked
-                              ? 'ring-[2px] ring-offset-[2px] ring-offset-[#F5F5F7] ring-[#1D1D1F]'
-                              : 'ring-1 ring-black/15 opacity-90'
-                          }`}
-                          style={{ backgroundColor: c.hex }}
-                        />
-                      );
-                    })}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[17px] font-semibold tracking-[-0.025em] text-[#1D1D1F] truncate leading-tight">
+                      {currentModel.label}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerOpen(false);
+                        setStep('choose');
+                      }}
+                      className="text-[12.5px] font-medium text-[#0071E3] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Trocar
+                    </button>
                   </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Fechar configurador"
-                className="w-8 h-8 shrink-0 rounded-full bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4 stroke-[2.2]" />
-              </button>
+                  <p className="text-[12px] text-[#6E6E73] truncate mt-0.5">
+                    {activeColor.name}
+                  </p>
+                  {currentModel.colors.length > 0 && (
+                    <div className="mt-2 flex items-center gap-2.5 pl-0.5">
+                      {currentModel.colors.map((c, idx) => {
+                        const picked = idx === colorIdx;
+                        return (
+                          <button
+                            key={`mob-${c.name}`}
+                            type="button"
+                            onClick={() => setColorIdx(idx)}
+                            aria-label={`Acabamento ${c.name}`}
+                            className={`relative before:content-[''] before:absolute before:-inset-1.5 w-[18px] h-[18px] rounded-full transition-all cursor-pointer ${
+                              picked
+                                ? 'ring-[2px] ring-offset-[2px] ring-offset-white ring-[#1D1D1F]'
+                                : 'ring-1 ring-black/15 opacity-90'
+                            }`}
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar configurador"
+                  className="w-8 h-8 shrink-0 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4 stroke-[2.2]" />
+                </button>
               </div>
             </div>
 
@@ -990,7 +1002,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             {/* ==================== COLUNA DIREITA: CONFIGURADOR EDITORIAL ==================== */}
             <div className="md:col-span-7 flex-1 min-h-0 flex flex-col bg-white">
               {/* Topo: abas de família estilo segmented Apple + fechar desktop */}
-              <div className="px-4 sm:px-6 md:px-8 pt-3 md:pt-6 pb-2.5 md:pb-3.5 border-b border-black/[0.06] flex items-center justify-between gap-3 shrink-0">
+              <div className="hidden md:flex px-4 sm:px-6 md:px-8 pt-3 md:pt-6 pb-2.5 md:pb-3.5 border-b border-black/[0.06] items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-1 p-1 rounded-full bg-[#F5F5F7] overflow-x-auto no-scrollbar">
                   {FAMILY_TABS.map((tab) => {
                     const active = tab.key === family;
@@ -1027,9 +1039,9 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
               </div>
 
               {/* Corpo editorial com respiro real */}
-              <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 md:px-8 py-3.5 sm:py-5 md:py-6 space-y-4 sm:space-y-6">
-                {/* MODELO — Headline editorial + trocador inline elegante */}
-                <div ref={pickerRef} className="relative">
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 space-y-5 sm:space-y-6">
+                {/* MODELO — Headline editorial + trocador inline elegante (Desktop; no Mobile fica no cabeçalho) */}
+                <div ref={pickerRef} className="hidden md:block relative">
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <span className="text-[11px] font-medium text-[#6E6E73] block">
@@ -1146,16 +1158,13 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   </AnimatePresence>
                 </div>
 
-                {/* ARMAZENAMENTO — Grid tátil Apple Store */}
+                {/* ARMAZENAMENTO — Controle segmentado iOS/Apple */}
                 <div>
-                  <div className="flex items-baseline justify-between mb-2.5">
-                    <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
-                      Armazenamento
-                    </span>
-                    <span className="text-[11px] text-[#6E6E73]">Capacidade oficial</span>
-                  </div>
+                  <span className="block text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F] mb-2">
+                    Armazenamento
+                  </span>
                   <div
-                    className="grid gap-2"
+                    className="p-1 rounded-[12px] bg-[#F2F2F7] grid gap-1"
                     style={{
                       gridTemplateColumns: `repeat(${Math.min(currentModel.storages.length, 3)}, minmax(0, 1fr))`,
                     }}
@@ -1167,10 +1176,10 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           key={cap}
                           type="button"
                           onClick={() => setStorage(cap)}
-                          className={`h-11 rounded-2xl text-[13px] font-semibold tracking-[-0.01em] transition-all cursor-pointer ${
+                          className={`h-9 rounded-[9px] text-[13px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
                             active
-                              ? 'bg-[#1D1D1F] text-white md:shadow-[0_6px_16px_-8px_rgba(29,29,31,0.35)]'
-                              : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#ECECF0]'
+                              ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                              : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                           }`}
                         >
                           {cap}
@@ -1180,15 +1189,15 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   </div>
                 </div>
 
-                {/* MODALIDADE — 3 tiles editoriais horizontais (zero radio button Stripe) */}
+                {/* MODALIDADE — Controle segmentado iOS/Apple */}
                 <div>
-                  <div className="flex items-baseline justify-between mb-2.5">
-                    <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
+                  <div className="flex items-baseline justify-between mb-2 gap-2">
+                    <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
                       Condição
                     </span>
-                    <span className="text-[11px] text-[#6E6E73]">{selectedCondition.desc}</span>
+                    <span className="text-[11px] text-[#86868B] truncate">{selectedCondition.desc}</span>
                   </div>
-                  <div className={`grid gap-2 ${availableConditions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                  <div className={`p-1 rounded-[12px] bg-[#F2F2F7] grid gap-1 ${availableConditions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                     {availableConditions.map((item) => {
                       const active = item.id === conditionId;
                       const shortLabel =
@@ -1202,10 +1211,10 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           key={item.id}
                           type="button"
                           onClick={() => setConditionId(item.id)}
-                          className={`h-11 px-2.5 rounded-2xl border text-[12.5px] font-semibold tracking-[-0.01em] transition-all cursor-pointer ${
+                          className={`h-9 px-2 rounded-[9px] text-[12.5px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
                             active
-                              ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white md:shadow-[0_6px_16px_-8px_rgba(29,29,31,0.35)]'
-                              : 'border-black/[0.08] bg-white text-[#424245] hover:border-black/20 hover:text-[#1D1D1F]'
+                              ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                              : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                           }`}
                         >
                           {shortLabel}
@@ -1223,44 +1232,32 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                       >
-                        <div className="pt-3 space-y-2">
+                        <div className="pt-2.5">
                           <input
                             type="text"
                             aria-label="Modelo e estado do seu aparelho para troca"
                             value={tradeInDevice}
                             onChange={(e) => setTradeInDevice(e.target.value)}
-                            placeholder="Qual aparelho entra na troca? (ex: iPhone 14 Pro 256 GB)"
-                            className="w-full h-11 px-3.5 rounded-xl bg-[#F5F5F7] border border-black/[0.08] text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#6E6E73] focus:outline-none focus:bg-white focus:border-[#1D1D1F]/35 transition-colors"
+                            placeholder="Seu aparelho atual (ex: iPhone 15 Pro)"
+                            className="w-full h-11 px-3.5 rounded-[12px] bg-[#F5F5F7] border border-transparent text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:bg-white focus:border-[#0071E3]/45 transition-colors"
                           />
-                          <div className="flex flex-wrap gap-1.5">
-                            {['iPhone 13', 'iPhone 14 Pro', 'iPhone 15 Pro', 'iPhone 16'].map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => setTradeInDevice(preset)}
-                                className="h-8 px-3 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[11.5px] font-medium text-[#515154] transition-colors cursor-pointer"
-                              >
-                                {preset}
-                              </button>
-                            ))}
-                          </div>
                         </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
 
-                {/* ATENDIMENTO — 3 tiles limpos com detalhe contextual */}
+                {/* ATENDIMENTO — Controle segmentado iOS/Apple */}
                 <div>
-                  <div className="flex items-baseline justify-between mb-2.5 gap-2">
-                    <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
+                  <div className="flex items-baseline justify-between mb-2 gap-2">
+                    <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
                       Recebimento
                     </span>
-                    <span className="text-[11px] text-[#6E6E73] truncate">
+                    <span className="text-[11px] text-[#86868B] truncate">
                       {selectedLocation.desc}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="p-1 rounded-[12px] bg-[#F2F2F7] grid grid-cols-3 gap-1">
                     {LOCATIONS.map((loc) => {
                       const active = loc.id === locationId;
                       const Icon = loc.icon;
@@ -1275,10 +1272,10 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           key={loc.id}
                           type="button"
                           onClick={() => setLocationId(loc.id)}
-                          className={`h-11 px-2 sm:px-2.5 rounded-2xl border flex items-center justify-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[12px] font-semibold tracking-[-0.01em] transition-all cursor-pointer ${
+                          className={`h-9 px-2 rounded-[9px] flex items-center justify-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[12px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
                             active
-                              ? 'border-[#1D1D1F] bg-[#F5F5F7] text-[#1D1D1F] ring-1 ring-[#1D1D1F]'
-                              : 'border-black/[0.08] bg-white text-[#515154] hover:border-black/20 hover:text-[#1D1D1F]'
+                              ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
+                              : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -1291,7 +1288,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
               </div>
 
               {/* Rodapé Fixo */}
-              <div className="px-4 sm:px-6 md:px-8 pt-3 md:pt-4 pb-[max(24px,env(safe-area-inset-bottom))] md:pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.06] bg-[#FBFBFD] shrink-0">
+              <div className="px-5 sm:px-6 md:px-8 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.06] bg-white shrink-0">
                 <div className="hidden md:flex items-center justify-between text-[12px] mb-3 gap-3">
                   <span className="font-medium text-[#1D1D1F] truncate">
                     {currentModel.label} · {activeColor.name} · {storage}
@@ -1304,9 +1301,9 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  className="w-full h-12 rounded-full bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[14px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_8px_20px_-10px_rgba(29,29,31,0.35)]"
+                  className="w-full h-12 rounded-[12px] bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[14.5px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
-                  <span>Cotar no WhatsApp com especialista</span>
+                  <span>Cotar no WhatsApp</span>
                   <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
                 </button>
 

@@ -184,23 +184,32 @@ export function AppleSearchOverlay({
             animate={{ opacity: 1, transition: { duration: 0.28, ease: APPLE_EASE } }}
             exit={{ opacity: 0, transition: { duration: 0.22, ease: APPLE_EASE } }}
             onClick={onClose}
-            className="hidden md:block fixed inset-0 top-11 bg-black/32 backdrop-blur-md"
+            className="hidden md:block fixed inset-0 top-11 bg-black/[0.32] backdrop-blur-md"
           />
 
-          {/* Cortina Apple Search Flyout (Desktop: drop-down elegante; Mobile: full-screen) */}
+          {/* Vedação sólida mobile contra a barra flutuante do Safari iOS */}
           <motion.div
-            initial={{ clipPath: 'inset(0% 0% 100% 0%)', opacity: 0.96 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.2, ease: APPLE_EASE } }}
+            exit={{ opacity: 0, transition: { duration: 0.16, ease: APPLE_EASE } }}
+            aria-hidden="true"
+            className="md:hidden fixed inset-x-0 -top-12 -bottom-28 bg-[#FBFBFD] pointer-events-none"
+          />
+
+          {/* Cortina Apple Search Flyout (Desktop: drop-down elegante; Mobile: full-screen sem clip-path) */}
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
             animate={{
-              clipPath: 'inset(0% 0% 0% 0%)',
               opacity: 1,
-              transition: { duration: 0.42, ease: APPLE_EASE },
+              y: 0,
+              transition: { duration: 0.22, ease: APPLE_EASE },
             }}
             exit={{
-              clipPath: 'inset(0% 0% 100% 0%)',
-              opacity: 0.96,
-              transition: { duration: 0.3, ease: APPLE_EASE },
+              opacity: 0,
+              y: -6,
+              transition: { duration: 0.16, ease: APPLE_EASE },
             }}
-            className="fixed inset-0 md:inset-x-0 md:top-11 md:bottom-auto md:max-h-[calc(100dvh-2.75rem)] bg-[#FBFBFD] text-[#1D1D1F] md:shadow-[0_28px_70px_rgba(0,0,0,0.16)] md:border-b md:border-black/[0.08] flex flex-col overflow-y-auto overscroll-contain will-change-[clip-path,opacity]"
+            className="fixed inset-0 md:inset-x-0 md:top-11 md:bottom-auto md:max-h-[calc(100dvh-2.75rem)] bg-[#FBFBFD] text-[#1D1D1F] md:shadow-[0_28px_70px_rgba(0,0,0,0.16)] md:border-b md:border-black/[0.08] flex flex-col overflow-y-auto overscroll-contain will-change-[transform,opacity]"
           >
             {/* Topo mobile com botão fechar alinhado ao padrão Apple */}
             <div className="md:hidden h-12 px-4 flex items-center justify-end shrink-0">

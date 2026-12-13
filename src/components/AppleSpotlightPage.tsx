@@ -787,6 +787,8 @@ export function AppleSpotlightPage({
                           <img
                             src={activeColor.image}
                             alt={config.hasTwoSizes.smallLabel}
+                            loading="lazy"
+                            decoding="async"
                             className="h-[88.5%] w-auto object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.75)]"
                           />
                         </div>
@@ -806,6 +808,8 @@ export function AppleSpotlightPage({
                           <img
                             src={activeColor.image}
                             alt={config.hasTwoSizes.largeLabel}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-auto object-contain drop-shadow-[0_24px_44px_rgba(0,0,0,0.85)]"
                           />
                         </div>
@@ -828,6 +832,7 @@ export function AppleSpotlightPage({
                   <img
                     src={activeFeature.editorialImage}
                     alt={activeFeature.title}
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 ) : (

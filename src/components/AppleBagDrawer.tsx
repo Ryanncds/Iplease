@@ -119,7 +119,7 @@ export function AppleBagDrawer({
             animate={{ opacity: 1, transition: { duration: 0.26, ease: APPLE_EASE } }}
             exit={{ opacity: 0, transition: { duration: 0.2, ease: APPLE_EASE } }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/35 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/40 md:bg-black/35 md:backdrop-blur-sm"
           />
 
           <motion.aside
@@ -188,6 +188,8 @@ export function AppleBagDrawer({
                             <img
                               src={item.image}
                               alt={item.title}
+                              loading="lazy"
+                              decoding="async"
                               className="max-h-full max-w-full object-contain"
                             />
                           </div>
@@ -357,6 +359,8 @@ export function AppleBagDrawer({
                         <img
                           src={item.image}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

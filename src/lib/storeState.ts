@@ -232,7 +232,7 @@ const EDITORIAL_GALLERIES: Record<string, EditorialSlide[]> = {
   ],
   'iphone-14': [
     { src: '/editorial/iphone-14-gal-1.webp', caption: 'iPhone 14 e 14 Plus lado a lado em uso real', darkBg: false },
-    { src: '/editorial/iphone-14-gal-2.webp', caption: 'Geração iPhone 14 revisada em 34 pontos iPlease®', darkBg: false },
+    { src: '/editorial/iphone-14-gal-2.webp', caption: 'Geração iPhone 14 revisada em 30 pontos iPlease®', darkBg: false },
     { src: '/editorial/iphone-14-gal-3.webp', caption: 'Câmera dupla avançada com Photonic Engine', darkBg: false },
   ],
   'iphone-13-pro': [

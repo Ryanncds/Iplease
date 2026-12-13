@@ -243,7 +243,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
     <footer
       id="rodape"
       aria-label="Rodapé iPlease"
-      className="relative z-10 bg-[#F5F5F7] text-[#1D1D1F]/56 border-t border-black/[0.08]"
+      className="relative z-10 bg-[#F5F5F7] text-[#1D1D1F]/[0.56] border-t border-black/[0.08]"
     >
       <style>{`
         @keyframes ipleaseAppleFooterFade {
@@ -496,7 +496,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
             </span>
             <sup className="text-[0.24em] font-normal text-[#1D1D1F]/35 ml-2">®</sup>
           </button>
-          <span className="mt-2 sm:mt-3 text-[11px] sm:text-[13px] font-medium uppercase tracking-[0.34em] text-[#1D1D1F]/68 select-none">
+          <span className="mt-2 sm:mt-3 text-[11px] sm:text-[13px] font-medium uppercase tracking-[0.34em] text-[#1D1D1F]/[0.68] select-none">
             APPLE PRODUCTS &amp; MORE
           </span>
         </div>

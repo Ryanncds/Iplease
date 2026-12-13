@@ -239,7 +239,7 @@ export function Navbar({
                 WebkitBackdropFilter: 'saturate(180%) blur(20px)',
               }
         }
-        className={`fixed top-0 left-0 right-0 z-[66] h-12 md:h-11 px-4 sm:px-6 flex items-center transition-[background-color,border-color] duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-[66] h-12 md:h-11 px-4 sm:px-6 flex items-center transition-[background-color,border-color] duration-150 ${
           isSolidSurface
             ? 'border-b border-transparent'
             : scrolled
@@ -430,114 +430,116 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Cortina Full-Screen Mobile estilo Apple GlobalNav */}
+      {/* Cortina Full-Screen Mobile estilo Apple GlobalNav (opacity GPU pura — zero clip-path tear no Safari iOS) */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            id="iplease-mobile-nav"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu de navegação"
-            initial={{ clipPath: 'inset(0% 0% 100% 0%)', opacity: 0.96 }}
+            key="mobile-nav-shell"
+            initial={{ opacity: 0 }}
             animate={{
-              clipPath: 'inset(0% 0% 0% 0%)',
               opacity: 1,
-              transition: { duration: 0.44, ease: APPLE_EASE },
+              transition: { duration: 0.22, ease: APPLE_EASE },
             }}
             exit={{
-              clipPath: 'inset(0% 0% 100% 0%)',
-              opacity: 0.96,
-              transition: { duration: 0.34, delay: 0.05, ease: APPLE_EASE },
+              opacity: 0,
+              transition: { duration: 0.18, ease: APPLE_EASE },
             }}
-            className="md:hidden fixed inset-0 z-[55] bg-[#FBFBFD] text-[#1D1D1F] pt-[68px] px-10 pb-[max(28px,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto overscroll-contain will-change-[clip-path,opacity]"
+            className="md:hidden fixed inset-0 z-[55]"
           >
-            <nav aria-label="Navegação mobile" className="flex flex-col space-y-1.5">
-              {NAV_LINKS.map((link, index) => {
-                const isActive = activeId === link.id;
-                return (
-                  <motion.a
-                    key={link.id}
-                    href={link.href}
-                    onClick={(e) => handleNavClick(e, link.href, link.label, link.isCatalog)}
-                    initial={{ opacity: 0, y: -12 }}
-                    animate={{
-                      opacity: 1,
-                      y: 0,
-                      transition: {
-                        duration: 0.36,
-                        delay: 0.08 + index * 0.032,
-                        ease: APPLE_EASE,
-                      },
-                    }}
-                    exit={{
-                      opacity: 0,
-                      y: -8,
-                      transition: {
-                        duration: 0.16,
-                        delay: (NAV_LINKS.length - 1 - index) * 0.015,
-                        ease: [0.4, 0, 1, 1],
-                      },
-                    }}
-                    className={`group py-1.5 text-[28px] leading-[1.2] font-semibold tracking-[-0.025em] flex items-center justify-between active:opacity-50 transition-opacity ${
-                      isActive ? 'text-[#1D1D1F]' : 'text-[#1D1D1F]/90'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      {link.label}
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="w-1.5 h-1.5 rounded-full bg-[#00A82D]"
-                        />
-                      )}
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="w-5 h-5 text-[#6E6E73]/50 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-active:opacity-100 transition-all duration-200"
-                    />
-                  </motion.a>
-                );
-              })}
-            </nav>
-
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                transition: { duration: 0.36, delay: 0.28, ease: APPLE_EASE },
-              }}
-              exit={{
-                opacity: 0,
-                y: 6,
-                transition: { duration: 0.14, ease: [0.4, 0, 1, 1] },
-              }}
-              className="pt-8 mt-6 border-t border-black/[0.06] space-y-4"
+            {/* Vedação sólida além da viewport para cobrir a barra flutuante do Safari iOS */}
+            <div
+              aria-hidden="true"
+              className="fixed inset-x-0 -top-12 -bottom-28 bg-[#FBFBFD] pointer-events-none"
+            />
+            <div
+              id="iplease-mobile-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu de navegação"
+              className="relative h-full bg-[#FBFBFD] text-[#1D1D1F] pt-[68px] px-10 pb-[max(28px,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto overscroll-contain"
             >
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <button
-                  type="button"
-                  onClick={handleBagClick}
-                  className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#0071E3] hover:underline cursor-pointer"
-                >
-                  <span>{bagCount > 0 ? `Sacola (${bagCount})` : 'Abrir sacola'}</span>
-                  <ChevronRight className="w-4 h-4 stroke-[2]" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSearchClick}
-                  className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#1D1D1F]/75 hover:text-[#1D1D1F] cursor-pointer"
-                >
-                  <span>Buscar modelo</span>
-                  <ChevronRight className="w-4 h-4 stroke-[2]" />
-                </button>
-              </div>
+              <nav aria-label="Navegação mobile" className="flex flex-col space-y-1.5">
+                {NAV_LINKS.map((link, index) => {
+                  const isActive = activeId === link.id;
+                  return (
+                    <motion.a
+                      key={link.id}
+                      href={link.href}
+                      onClick={(e) => handleNavClick(e, link.href, link.label, link.isCatalog)}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        transition: {
+                          duration: 0.24,
+                          delay: 0.02 + index * 0.02,
+                          ease: APPLE_EASE,
+                        },
+                      }}
+                      exit={{
+                        opacity: 0,
+                        transition: { duration: 0.12 },
+                      }}
+                      className={`group py-1.5 text-[28px] leading-[1.2] font-semibold tracking-[-0.025em] flex items-center justify-between active:opacity-50 transition-opacity ${
+                        isActive ? 'text-[#1D1D1F]' : 'text-[#1D1D1F]/90'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        {link.label}
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 rounded-full bg-[#00A82D]"
+                          />
+                        )}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="w-5 h-5 text-[#6E6E73]/50 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-active:opacity-100 transition-all duration-200"
+                      />
+                    </motion.a>
+                  );
+                })}
+              </nav>
 
-              <div className="text-[12px] text-[#6E6E73] leading-relaxed">
-                <div className="font-medium text-[#1D1D1F]/80">Atendimento das 09h às 20h</div>
-                <div>Golden Office Jundiaí · Campo Limpo Paulista · Envio Brasil</div>
-              </div>
-            </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: 0.24, delay: 0.14, ease: APPLE_EASE },
+                }}
+                exit={{
+                  opacity: 0,
+                  transition: { duration: 0.12 },
+                }}
+                className="pt-8 mt-6 border-t border-black/[0.06] space-y-4"
+              >
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <button
+                    type="button"
+                    onClick={handleBagClick}
+                    className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                  >
+                    <span>{bagCount > 0 ? `Sacola (${bagCount})` : 'Abrir sacola'}</span>
+                    <ChevronRight className="w-4 h-4 stroke-[2]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSearchClick}
+                    className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#1D1D1F]/75 hover:text-[#1D1D1F] cursor-pointer"
+                  >
+                    <span>Buscar modelo</span>
+                    <ChevronRight className="w-4 h-4 stroke-[2]" />
+                  </button>
+                </div>
+
+                <div className="text-[12px] text-[#6E6E73] leading-relaxed">
+                  <div className="font-medium text-[#1D1D1F]/80">Atendimento das 09h às 20h</div>
+                  <div>Golden Office Jundiaí · Campo Limpo Paulista · Envio Brasil</div>
+                </div>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

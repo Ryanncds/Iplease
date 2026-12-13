@@ -2050,7 +2050,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.22 }}
                 onClick={() => setActiveCard(null)}
-                className="fixed inset-0 z-[1000] bg-black/55 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
+                className="fixed inset-0 z-[1000] bg-black/55 md:backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
               >
                 <motion.div
                   key={activeCard.id}
@@ -2059,7 +2059,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                   exit={{ opacity: 0, scale: 0.94, y: 18 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 32, mass: 0.9 }}
                   onClick={(e) => e.stopPropagation()}
-                  className={`relative w-full max-w-[680px] max-h-[90dvh] overflow-y-auto overscroll-contain rounded-[28px] overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] ${
+                  className={`relative w-full max-w-[680px] max-h-[90dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.55)] ${
                     activeCard.surface === 'dark' ? 'bg-[#111114]' : 'bg-[#F5F5F7]'
                   }`}
                 >

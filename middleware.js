@@ -29,7 +29,7 @@ const HOMEPAGE_MARKDOWN = `# iPlease® — Loja Apple Especializada em iPhone La
   - Troca de tela e vidro preservando True Tone e brilho original.
   - Substituição de bateria de alta densidade com calibração limpa.
   - Reparo de câmeras, foco, estabilização óptica e cristal de safira.
-  - Diagnóstico eletrônico de placa lógica, micro-soldagem e Face ID.
+  - Diagnóstico eletrônico de placa lógica, microssoldagem e Face ID.
 
 ## Unidades, Horários e Contato Oficial
 - **Unidades presenciais**: Campo Limpo Paulista (SP) e Golden Office Jundiaí (SP).

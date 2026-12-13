@@ -2805,10 +2805,10 @@ function ModelWheelSelector({
                       isMajor
                         ? 'w-[1.5px] h-[10px] opacity-55'
                         : isMid
-                          ? 'w-[1px] h-[7px] opacity-28'
+                          ? 'w-[1px] h-[7px] opacity-[0.28]'
                           : inRange
-                            ? 'w-[1px] h-[5px] opacity-18'
-                            : 'w-[1px] h-[4.5px] opacity-12'
+                            ? 'w-[1px] h-[5px] opacity-[0.18]'
+                            : 'w-[1px] h-[4.5px] opacity-[0.12]'
                     }`}
                   />
                 );
@@ -3857,7 +3857,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                className="group inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[42px] rounded-full border border-black/15 bg-white/88 md:backdrop-blur-md px-4 sm:px-6 py-2.5 sm:py-3 text-[12px] sm:text-[13.5px] font-semibold text-[#111114] hover:border-black/35 shadow-[0_6px_18px_rgba(17,17,20,0.06)] transition-colors whitespace-nowrap"
+                className="group inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[42px] rounded-full border border-black/15 bg-white/90 md:backdrop-blur-md px-4 sm:px-6 py-2.5 sm:py-3 text-[12px] sm:text-[13.5px] font-semibold text-[#111114] hover:border-black/35 shadow-[0_6px_18px_rgba(17,17,20,0.06)] transition-colors whitespace-nowrap"
               >
                 <span>{isMobile ? 'WhatsApp' : 'Falar no WhatsApp'}</span>
                 <RedrawnArrowIcon />

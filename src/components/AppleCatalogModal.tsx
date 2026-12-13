@@ -140,7 +140,7 @@ function getBoxAccessory(category: string, title = ''): { title: string; subtitl
 const BUY_FAQ_ITEMS = [
   {
     q: 'Qual a diferença entre Lacrado e Seminovo na iPlease®?',
-    a: 'Os aparelhos lacrados vêm na caixa selada de fábrica com 1 ano de garantia mundial Apple ativada no primeiro uso. Os seminovos passam pela auditoria presencial de 34 pontos no nosso laboratório (saúde de bateria, peças 100% originais, Face ID/Touch ID, câmeras e procedência IMEI) e acompanham garantia iPlease®.',
+    a: 'Os aparelhos lacrados vêm na caixa selada de fábrica com 1 ano de garantia mundial Apple ativada no primeiro uso. Os seminovos passam pela auditoria presencial de 30 pontos no nosso laboratório (saúde de bateria, peças 100% originais, Face ID/Touch ID, câmeras e procedência IMEI) e acompanham garantia iPlease®.',
   },
   {
     q: 'É fácil transferir meus dados e configurar o aparelho novo?',
@@ -834,6 +834,8 @@ export function AppleCatalogModal({
                             <img
                               src={thumb}
                               alt={item.variant.title}
+                              loading="lazy"
+                              decoding="async"
                               className="max-h-full max-w-full object-contain"
                             />
                           </div>
@@ -1018,7 +1020,7 @@ export function AppleCatalogModal({
                                       />
                                     </div>
                                     {scaleInfo.sizeBadge && familySiblings.length > 1 && (
-                                      <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/92 backdrop-blur-md border border-black/[0.07] shadow-sm">
+                                      <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 md:backdrop-blur-md border border-black/[0.07] shadow-sm">
                                         <span className="text-[12px] font-semibold text-[#1D1D1F] tabular-nums">
                                           {scaleInfo.sizeBadge}
                                         </span>
@@ -1038,6 +1040,7 @@ export function AppleCatalogModal({
                             <img
                               src={activeEditorial?.src}
                               alt={activeEditorial?.caption ?? activeProduct.variant.title}
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           )}
@@ -1378,7 +1381,7 @@ export function AppleCatalogModal({
                                     <div className="text-[11px] text-[#6E6E73] mt-0.5 leading-snug">
                                       {mode === 'Lacrado'
                                         ? 'Caixa selada · Garantia Apple 1 ano'
-                                        : 'Auditado em 34 pontos · Garantia iPlease'}
+                                        : 'Auditado em 30 pontos · Garantia iPlease'}
                                     </div>
                                   </button>
                                 );
@@ -1482,6 +1485,8 @@ export function AppleCatalogModal({
                             <img
                               src={editorialSlides[0]?.src ?? previewColor.image}
                               alt={activeProduct.variant.title}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           </div>
@@ -1701,6 +1706,8 @@ export function AppleCatalogModal({
                             <img
                               src={previewColor.image}
                               alt={activeProduct.variant.title}
+                              loading="lazy"
+                              decoding="async"
                               className="max-h-full max-w-full object-contain"
                             />
                           </div>
@@ -1717,6 +1724,8 @@ export function AppleCatalogModal({
                             <img
                               src={boxAccessory.image}
                               alt={boxAccessory.title}
+                              loading="lazy"
+                              decoding="async"
                               className="max-h-full max-w-[220px] object-contain rounded-xl mix-blend-multiply"
                             />
                           </div>
@@ -1743,7 +1752,7 @@ export function AppleCatalogModal({
                               <button
                                 type="button"
                                 onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                                className="w-full py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                                className="w-full py-[18px] flex items-center justify-between gap-4 text-left cursor-pointer"
                               >
                                 <span className="text-[15px] sm:text-[16px] font-semibold tracking-[-0.015em] text-[#1D1D1F]">
                                   {faq.q}
@@ -1843,7 +1852,7 @@ export function AppleCatalogModal({
                   </h1>
                   <p className="text-[13px] sm:text-[14px] text-[#6E6E73] max-w-sm leading-relaxed">
                     {CATALOG_CATEGORIES.find((c) => c.key === selectedCategory)?.subtitle ??
-                      'Lacrados com garantia Apple de 1 ano, seminovos auditados em 34 pontos e parcelamento em até 18×.'}
+                      'Lacrados com garantia Apple de 1 ano, seminovos auditados em 30 pontos e parcelamento em até 18×.'}
                   </p>
                 </div>
 
@@ -2045,7 +2054,7 @@ export function AppleCatalogModal({
                                           }
                                           className={`w-4 h-4 rounded-full p-[1.5px] transition-transform cursor-pointer ${
                                             active
-                                              ? 'ring-1.5 ring-[#1D1D1F] ring-offset-1 scale-110'
+                                              ? 'ring-[1.5px] ring-[#1D1D1F] ring-offset-1 scale-110'
                                               : 'hover:scale-110'
                                           }`}
                                         >
@@ -2164,7 +2173,7 @@ export function AppleCatalogModal({
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: APPLE_EASE } }}
                 exit={{ opacity: 0, y: 24, transition: { duration: 0.2, ease: APPLE_EASE } }}
-                className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-[540px] rounded-full bg-[#1D1D1F]/95 backdrop-blur-xl text-white px-4 py-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] border border-white/10 flex items-center justify-between gap-3"
+                className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-[540px] rounded-full bg-[#1D1D1F]/95 md:backdrop-blur-xl text-white px-4 py-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] border border-white/10 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="flex -space-x-1.5 shrink-0">
@@ -2176,6 +2185,8 @@ export function AppleCatalogModal({
                         <img
                           src={c.variant.colors[0]?.image ?? c.variant.image}
                           alt={c.variant.title}
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

@@ -21,7 +21,7 @@ const SERVICES = [
   },
   {
     title: 'Placa Lógica e Face ID',
-    description: 'Diagnóstico eletrônico e micro-soldagem para aparelhos molhados ou sem sinal.',
+    description: 'Diagnóstico eletrônico e microssoldagem para aparelhos molhados ou sem sinal.',
   },
 ] as const;
 
