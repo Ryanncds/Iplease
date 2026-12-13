@@ -25,6 +25,7 @@ import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 import { AppleDotNavPill } from './AppleDotNavPill';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
 import { FLAT_CATALOG_ITEMS, findCatalogItemByTitle } from '../lib/catalogSearch';
+import { getDevicePhysicalScale } from '../lib/deviceScale';
 
 interface AppleBentoPortalProps {
   onOpenDrawer: (presetModel?: string) => void;
@@ -401,11 +402,11 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
         setActiveFilter(detail.vitrineFilter);
         setActiveIndex(0);
       }
-      if (detail.vitrineQuery !== undefined) {
-        setSearchQuery(detail.vitrineQuery);
+      if (detail.vitrineVariantQuery !== undefined) {
+        setSearchQuery(detail.vitrineVariantQuery);
       }
-      if (detail.productId) {
-        const targetIdx = CATALOG_PRODUCTS.findIndex((p) => p.id === detail.productId);
+      if (detail.vitrineProductId) {
+        const targetIdx = CATALOG_PRODUCTS.findIndex((p) => p.id === detail.vitrineProductId);
         if (targetIdx >= 0) {
           setActiveFilter('todos');
           setSearchQuery('');
@@ -838,14 +839,31 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                         background: 'radial-gradient(ellipse at center, rgba(17,17,20,0.18) 0%, transparent 72%)',
                       }}
                     />
-                    <AppleColorMorphImage
-                      src={resolvedImage}
-                      alt={`${activeVariant.title} — ${activeColor.name}`}
-                      accentHex={activeColor.hex}
-                      preloadUrls={activeVariant.colors.map((c) => c.image || activeVariant.image)}
-                      blendMultiply={resolvedBlend}
-                      imgClassName="drop-shadow-[0_12px_20px_rgba(17,17,20,0.10)] transition-transform duration-300 group-hover:scale-[1.035]"
-                    />
+                    {(() => {
+                      const scaleInfo = getDevicePhysicalScale(activeVariant.title, activeVariant.specLine);
+                      return (
+                        <>
+                          <div
+                            className="w-full h-full flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                            style={{ transform: `scale(${scaleInfo.scale})`, transformOrigin: 'center bottom' }}
+                          >
+                            <AppleColorMorphImage
+                              src={resolvedImage}
+                              alt={`${activeVariant.title} — ${activeColor.name}`}
+                              accentHex={activeColor.hex}
+                              preloadUrls={activeVariant.colors.map((c) => c.image || activeVariant.image)}
+                              blendMultiply={resolvedBlend}
+                              imgClassName="drop-shadow-[0_12px_20px_rgba(17,17,20,0.10)] transition-transform duration-300 group-hover:scale-[1.035]"
+                            />
+                          </div>
+                          {scaleInfo.sizeBadge && item.variants.length > 1 && (
+                            <span className="absolute top-3.5 right-3.5 z-20 px-2.5 py-1 rounded-full bg-[#111114]/88 text-white text-[10px] font-semibold tracking-[0.04em] tabular-nums shadow-[0_2px_8px_rgba(17,17,20,0.12)]">
+                              {scaleInfo.sizeBadge}
+                            </span>
+                          )}
+                        </>
+                      );
+                    })()}
                     <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-white/92 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
                       {item.conditionLabel}
                     </span>
@@ -1136,18 +1154,35 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                         }}
                       />
 
-                      <AppleColorMorphImage
-                        src={resolvedImage}
-                        alt={`${activeVariant.title} — ${activeColor.name}`}
-                        accentHex={activeColor.hex}
-                        preloadUrls={activeVariant.colors.map((c) => c.image || activeVariant.image)}
-                        blendMultiply={resolvedBlend}
-                        imgClassName={
-                          !isMobile && isCenter && !isDragging
-                            ? 'hover:-translate-y-1 transition-transform duration-300'
-                            : ''
-                        }
-                      />
+                      {(() => {
+                        const scaleInfo = getDevicePhysicalScale(activeVariant.title, activeVariant.specLine);
+                        return (
+                          <>
+                            <div
+                              className="w-full h-full flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                              style={{ transform: `scale(${scaleInfo.scale})`, transformOrigin: 'center bottom' }}
+                            >
+                              <AppleColorMorphImage
+                                src={resolvedImage}
+                                alt={`${activeVariant.title} — ${activeColor.name}`}
+                                accentHex={activeColor.hex}
+                                preloadUrls={activeVariant.colors.map((c) => c.image || activeVariant.image)}
+                                blendMultiply={resolvedBlend}
+                                imgClassName={
+                                  !isMobile && isCenter && !isDragging
+                                    ? 'hover:-translate-y-1 transition-transform duration-300'
+                                    : ''
+                                }
+                              />
+                            </div>
+                            {scaleInfo.sizeBadge && item.variants.length > 1 && (
+                              <span className="absolute top-4 right-4 z-20 px-2.5 py-1 rounded-full bg-[#111114]/88 text-white text-[10.5px] font-semibold tracking-[0.04em] tabular-nums shadow-[0_2px_8px_rgba(17,17,20,0.14)]">
+                                {scaleInfo.sizeBadge}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
 
                       <span className="absolute top-4 left-4 z-20 px-2.5 py-1 rounded-full bg-white/92 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
                         {item.conditionLabel}

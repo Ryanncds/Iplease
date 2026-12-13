@@ -107,6 +107,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     subtitle: '5,64 mm em Titânio · 6,5" 120 Hz',
     colors: [
       { name: 'Azul-Céu', hex: '#B9CCE0', image: '/catalog/iphone-17-air-azul.webp' },
+      { name: 'Branco-Nuvem', hex: '#F3F3F1', image: '/catalog/iphone-17-air-branco.webp' },
+      { name: 'Dourado-Claro', hex: '#EFE6D5', image: '/catalog/iphone-17-air-dourado.webp' },
       { name: 'Preto Espacial', hex: '#282B30', image: '/catalog/iphone-17-air-preto.webp' },
     ],
   },
@@ -119,6 +121,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Azul-Névoa', hex: '#A8BFD6', image: '/catalog/iphone-17-azul-nevoa.webp' },
       { name: 'Lavanda', hex: '#D4C7E0', image: '/catalog/iphone-17-lavanda.webp' },
+      { name: 'Sálvia', hex: '#B8C4B4', image: '/catalog/iphone-17-salvia.webp' },
+      { name: 'Branco', hex: '#F2F3F5', image: '/catalog/iphone-17-branco.webp' },
       { name: 'Preto', hex: '#27292E', image: '/catalog/iphone-17-preto.webp' },
     ],
   },
@@ -195,6 +199,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Titânio Natural', hex: '#B7B2A8', image: '/catalog/iphone-15-pro-natural.webp' },
       { name: 'Titânio Azul', hex: '#3D4858', image: '/catalog/iphone-15-pro-azul.webp' },
+      { name: 'Titânio Branco', hex: '#ECECE8', image: '/catalog/iphone-15-pro-branco.webp' },
+      { name: 'Titânio Preto', hex: '#28292D', image: '/catalog/iphone-15-pro-preto.webp' },
     ],
   },
   {
@@ -207,6 +213,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
       { name: 'Preto', hex: '#2D2E32', image: '/catalog/iphone-15-preto.webp' },
       { name: 'Azul', hex: '#D5E1EC', image: '/catalog/iphone-15-plus-azul.webp' },
       { name: 'Rosa', hex: '#E8C6D0', image: '/catalog/iphone-15-rosa.webp' },
+      { name: 'Amarelo', hex: '#F3E8C8', image: '/catalog/iphone-15-amarelo.webp' },
+      { name: 'Verde', hex: '#D4E4D4', image: '/catalog/iphone-15-verde.webp' },
     ],
   },
   {
@@ -217,8 +225,9 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     subtitle: 'ProMotion 120 Hz · Dynamic Island · 48 MP',
     colors: [
       { name: 'Roxo-Profundo', hex: '#594F63', image: '/catalog/iphone-14-pro-roxo.webp' },
-      { name: 'Preto Espacial', hex: '#2B2B2F', image: '/catalog/iphone-14-pro-preto.webp' },
       { name: 'Dourado', hex: '#DFCFAF', image: '/catalog/iphone-14-pro-dourado.webp' },
+      { name: 'Prateado', hex: '#E6E7E9', image: '/catalog/iphone-14-pro-prateado.webp' },
+      { name: 'Preto Espacial', hex: '#2B2B2F', image: '/catalog/iphone-14-pro-preto.webp' },
     ],
   },
   {
@@ -242,6 +251,10 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     subtitle: 'ProMotion 120 Hz · Tripla 12 MP + Macro',
     colors: [
       { name: 'Azul-Sierra', hex: '#9BB5CE', image: '/catalog/iphone-13-pro-azul.webp' },
+      { name: 'Grafite', hex: '#4C4B49', image: '/catalog/iphone-13-pro-grafite.webp' },
+      { name: 'Prateado', hex: '#E4E5E2', image: '/catalog/iphone-13-pro-prateado.webp' },
+      { name: 'Dourado', hex: '#E6D6BC', image: '/catalog/iphone-13-pro-dourado.webp' },
+      { name: 'Verde-Alpino', hex: '#576856', image: '/catalog/iphone-13-pro-verde.webp' },
     ],
   },
   {
@@ -266,6 +279,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Azul-Pacífico', hex: '#2D4D5E', image: '/catalog/iphone-12-pro-azul.webp' },
       { name: 'Grafite', hex: '#4B4B4E', image: '/catalog/iphone-12-pro-grafite.webp' },
+      { name: 'Prateado', hex: '#E5E6E4', image: '/catalog/iphone-12-pro-prateado.webp' },
+      { name: 'Dourado', hex: '#E7D4B5', image: '/catalog/iphone-12-pro-dourado.webp' },
     ],
   },
   {
@@ -290,6 +305,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Cinza-Espacial', hex: '#4D4E52', image: '/catalog/iphone-11-pro-cinza.webp' },
       { name: 'Dourado', hex: '#DFCEB4', image: '/catalog/iphone-11-pro-dourado.webp' },
+      { name: 'Prateado', hex: '#E8E8E6', image: '/catalog/iphone-11-pro-prateado.webp' },
+      { name: 'Verde Meia-Noite', hex: '#4E5851', image: '/catalog/iphone-11-pro-verde.webp' },
     ],
   },
   {
@@ -323,7 +340,10 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     storages: ['256 GB', '512 GB', '1 TB'],
     subtitle: '13" ou 15" · Ultrafino · Silencioso',
     colors: [
+      { name: 'Azul-Céu', hex: '#C4D4E4', image: '/catalog/macbook-air-azul.webp' },
       { name: 'Prateado', hex: '#CFD3DA', image: '/catalog/macbook-air-prateado.webp' },
+      { name: 'Estelar', hex: '#E6DFD3', image: '/catalog/macbook-air-estelar.webp' },
+      { name: 'Meia-Noite', hex: '#28303D', image: '/catalog/macbook-air-meianoite.webp' },
     ],
   },
   // ================= IPADS =================

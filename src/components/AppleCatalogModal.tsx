@@ -36,6 +36,8 @@ import {
   toggleSavedItem,
 } from '../lib/storeState';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
+import { AppleSpotlightPage, hasSpotlightPage } from './AppleSpotlightPage';
+import { getDevicePhysicalScale } from '../lib/deviceScale';
 import { HolidaySantaHat } from './HolidayAccent';
 import type { BagDrawerTab } from './AppleBagDrawer';
 
@@ -133,6 +135,7 @@ export function AppleCatalogModal({
   const [conditionFilter, setConditionFilter] = useState<ConditionFilter>('todos');
   const [query, setQuery] = useState<string>(initialQuery ?? '');
   const [activeProductUid, setActiveProductUid] = useState<string | null>(initialProductUid ?? null);
+  const [productViewMode, setProductViewMode] = useState<'buy' | 'explore'>('buy');
 
   // Cor visualizada nos cards da grade
   const [cardColorByUid, setCardColorByUid] = useState<Record<string, number>>({});
@@ -195,6 +198,7 @@ export function AppleCatalogModal({
     setQuery(initialQuery ?? '');
     setConditionFilter('todos');
     setActiveProductUid(initialProductUid ?? null);
+    setProductViewMode('buy');
     setCompareOpen(false);
     setShowStickyBuyBar(false);
     setJustAddedToBag(false);
@@ -348,10 +352,18 @@ export function AppleCatalogModal({
 
   const openProductStudio = (item: FlatCatalogItem, scrollTop = true) => {
     setCompareOpen(false);
+    setProductViewMode('buy');
     setActiveProductUid(item.uid);
     if (scrollTop) {
       scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const openProductSpotlight = (item: FlatCatalogItem) => {
+    setCompareOpen(false);
+    setProductViewMode('explore');
+    setActiveProductUid(item.uid);
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const scrollEcoCarousel = (dir: -1 | 1) => {
@@ -372,7 +384,8 @@ export function AppleCatalogModal({
           exit={{ opacity: 0, y: 16, scale: 0.992, transition: { duration: 0.24, ease: APPLE_EASE } }}
           className="fixed inset-0 z-[70] bg-[#FBFBFD] text-[#1D1D1F] flex flex-col relative will-change-transform"
         >
-          {/* Sticky Top Bar Apple Store (Saída clara no celular e PC: ‹ Voltar ao site / ‹ Catálogo | Salvos | Sacola | Fechar) */}
+          {/* Sticky Top Bar Apple Store (oculta no modo Explorar escuro, que possui sua própria sub-barra sticky estilo Apple) */}
+          {!(activeProduct && productViewMode === 'explore' && !compareOpen) && (
           <header
             style={{
               backgroundColor: 'rgba(251, 251, 253, 0.92)',
@@ -506,10 +519,11 @@ export function AppleCatalogModal({
               </button>
             </div>
           </header>
+          )}
 
           {/* Sticky Mini Summary Bar POSICIONADA EM ABSOLUTE (ZERO PULO DE SCROLL!) */}
           <AnimatePresence>
-            {activeProduct && !compareOpen && showStickyBuyBar && (() => {
+            {activeProduct && !compareOpen && productViewMode === 'buy' && showStickyBuyBar && (() => {
               const colors = activeProduct.variant.colors;
               const chosenColor = detailColorIdx !== null ? colors[detailColorIdx] : null;
               const chosenOption =
@@ -694,6 +708,24 @@ export function AppleCatalogModal({
                   })}
                 </div>
               </div>
+            ) : activeProduct && productViewMode === 'explore' ? (
+              /* ==================== PÁGINA EXPLORAR CINEMATOGRÁFICA (SOMENTE DESTAQUES APPLE) ==================== */
+              <AppleSpotlightPage
+                item={activeProduct}
+                onBackToCatalog={() => {
+                  setProductViewMode('buy');
+                  setActiveProductUid(null);
+                  scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onSwitchToBuy={(preferredColorIdx) => {
+                  setProductViewMode('buy');
+                  if (typeof preferredColorIdx === 'number' && activeProduct.variant.colors[preferredColorIdx]) {
+                    setDetailColorIdx(preferredColorIdx);
+                  }
+                  scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onCloseModal={onClose}
+              />
             ) : activeProduct ? (
               /* ==================== PÁGINA DE COMPRA NÍVEL APPLE ==================== */
               (() => {
@@ -783,6 +815,16 @@ export function AppleCatalogModal({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {hasSpotlightPage(activeProduct) && (
+                          <button
+                            type="button"
+                            onClick={() => openProductSpotlight(activeProduct)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-[#333338] text-white text-[12px] font-medium transition-colors cursor-pointer"
+                          >
+                            <span>Explorar {activeProduct.variant.title}</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F5F7] text-[12px] font-medium text-[#1D1D1F]">
                           <ShieldCheck className="w-3.5 h-3.5 text-[#00A82D]" />
                           <span>Procedência verificada</span>
@@ -812,13 +854,44 @@ export function AppleCatalogModal({
                                   background: `radial-gradient(circle at 50% 52%, ${previewColor.aura} 0%, transparent 66%)`,
                                 }}
                               />
-                              <AppleColorMorphImage
-                                src={previewColor.image}
-                                alt={`${activeProduct.variant.title} — ${previewColor.name}`}
-                                accentHex={previewColor.hex}
-                                preloadUrls={colors.map((c) => c.image)}
-                                imgClassName="max-h-[250px] sm:max-h-[370px] drop-shadow-[0_24px_40px_rgba(0,0,0,0.12)]"
-                              />
+                              {(() => {
+                                const scaleInfo = getDevicePhysicalScale(
+                                  activeProduct.variant.title,
+                                  activeProduct.variant.specLine
+                                );
+                                return (
+                                  <>
+                                    <div
+                                      className="w-full h-full flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                      style={{
+                                        transform: `scale(${scaleInfo.scale})`,
+                                        transformOrigin: 'center bottom',
+                                      }}
+                                    >
+                                      <AppleColorMorphImage
+                                        src={previewColor.image}
+                                        alt={`${activeProduct.variant.title} — ${previewColor.name}`}
+                                        accentHex={previewColor.hex}
+                                        preloadUrls={colors.map((c) => c.image)}
+                                        imgClassName="max-h-[250px] sm:max-h-[370px] drop-shadow-[0_24px_40px_rgba(0,0,0,0.12)]"
+                                      />
+                                    </div>
+                                    {scaleInfo.sizeBadge && familySiblings.length > 1 && (
+                                      <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/92 backdrop-blur-md border border-black/[0.07] shadow-sm">
+                                        <span className="text-[12px] font-semibold text-[#1D1D1F] tabular-nums">
+                                          {scaleInfo.sizeBadge}
+                                        </span>
+                                        {scaleInfo.ergonomicsLabel && (
+                                          <span className="text-[11px] text-[#6E6E73] hidden sm:inline">
+                                            · {scaleInfo.ergonomicsLabel}
+                                            {scaleInfo.heightMm ? ` (${scaleInfo.heightMm} mm)` : ''}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                           ) : (
                             <img
@@ -1739,17 +1812,28 @@ export function AppleCatalogModal({
                                 Comprar
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onClose();
-                                  onOpenDrawer(item.variant.title);
-                                }}
-                                className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#0071E3] hover:underline cursor-pointer"
-                              >
-                                <span>Consultar</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
+                              {hasSpotlightPage(item) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openProductSpotlight(item)}
+                                  className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                                >
+                                  <span>Explorar</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onClose();
+                                    onOpenDrawer(item.variant.title);
+                                  }}
+                                  className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                                >
+                                  <span>Consultar</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         </article>

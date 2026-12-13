@@ -29,10 +29,14 @@ const APPLE_IMG = {
   // iPhone 17 Air (ultrafino 5,64 mm — presente no Hero 3D e agora em destaque na vitrine!)
   iphone17AirAzul: '/catalog/iphone-17-air-azul.webp',
   iphone17AirPreto: '/catalog/iphone-17-air-preto.webp',
+  iphone17AirBranco: '/catalog/iphone-17-air-branco.webp',
+  iphone17AirDourado: '/catalog/iphone-17-air-dourado.webp',
 
   // iPhone 17 (3 cores) & iPhone 17e (3 cores oficiais Apple)
   iphone17AzulNevoa: '/catalog/iphone-17-azul-nevoa.webp',
   iphone17Lavanda: '/catalog/iphone-17-lavanda.webp',
+  iphone17Salvia: '/catalog/iphone-17-salvia.webp',
+  iphone17Branco: '/catalog/iphone-17-branco.webp',
   iphone17Preto: '/catalog/iphone-17-preto.webp',
   iphone17ePreto: '/catalog/iphone-17e-preto.webp',
   iphone17eBranco: '/catalog/iphone-17e-branco.webp',
@@ -58,8 +62,12 @@ const APPLE_IMG = {
   // iPhone 15 Pro (2 cores), iPhone 15 (2 cores) & iPhone 15 Plus (3 cores oficiais Apple)
   iphone15ProNatural: '/catalog/iphone-15-pro-natural.webp',
   iphone15ProAzul: '/catalog/iphone-15-pro-azul.webp',
+  iphone15ProBranco: '/catalog/iphone-15-pro-branco.webp',
+  iphone15ProPreto: '/catalog/iphone-15-pro-preto.webp',
   iphone15Preto: '/catalog/iphone-15-preto.webp',
   iphone15Rosa: '/catalog/iphone-15-rosa.webp',
+  iphone15Amarelo: '/catalog/iphone-15-amarelo.webp',
+  iphone15Verde: '/catalog/iphone-15-verde.webp',
   iphone15PlusPreto: '/catalog/iphone-15-plus-preto.webp',
   iphone15PlusAzul: '/catalog/iphone-15-plus-azul.webp',
   iphone15PlusRosa: '/catalog/iphone-15-plus-rosa.webp',
@@ -67,6 +75,7 @@ const APPLE_IMG = {
   // iPhone 14 Pro (3 cores), iPhone 14 (4 cores) & iPhone 14 Plus (4 cores oficiais Apple)
   iphone14ProRoxo: '/catalog/iphone-14-pro-roxo.webp',
   iphone14ProDourado: '/catalog/iphone-14-pro-dourado.webp',
+  iphone14ProPrateado: '/catalog/iphone-14-pro-prateado.webp',
   iphone14ProPreto: '/catalog/iphone-14-pro-preto.webp',
   iphone14MeiaNoite: '/catalog/iphone-14-meianoite.webp',
   iphone14Estelar: '/catalog/iphone-14-estelar.webp',
@@ -86,10 +95,16 @@ const APPLE_IMG = {
   iphone13MiniAzul: '/catalog/iphone-13-mini-azul.webp',
   iphone13MiniRosa: '/catalog/iphone-13-mini-rosa.webp',
   iphone13ProAzul: '/catalog/iphone-13-pro-azul.webp',
+  iphone13ProGrafite: '/catalog/iphone-13-pro-grafite.webp',
+  iphone13ProPrateado: '/catalog/iphone-13-pro-prateado.webp',
+  iphone13ProDourado: '/catalog/iphone-13-pro-dourado.webp',
+  iphone13ProVerde: '/catalog/iphone-13-pro-verde.webp',
 
   // iPhone 12 Pro (2 cores), iPhone 12 (4 cores) & iPhone 12 mini (3 cores oficiais Apple)
   iphone12ProAzulPacifico: '/catalog/iphone-12-pro-azul.webp',
   iphone12ProGrafite: '/catalog/iphone-12-pro-grafite.webp',
+  iphone12ProPrateado: '/catalog/iphone-12-pro-prateado.webp',
+  iphone12ProDourado: '/catalog/iphone-12-pro-dourado.webp',
   iphone12Preto: '/catalog/iphone-12-preto.webp',
   iphone12Branco: '/catalog/iphone-12-branco.webp',
   iphone12Azul: '/catalog/iphone-12-azul.webp',
@@ -101,6 +116,8 @@ const APPLE_IMG = {
   // iPhone 11 Pro (2 cores) & iPhone 11 (3 cores oficiais Apple)
   iphone11ProCinzaEspacial: '/catalog/iphone-11-pro-cinza.webp',
   iphone11ProDourado: '/catalog/iphone-11-pro-dourado.webp',
+  iphone11ProPrateado: '/catalog/iphone-11-pro-prateado.webp',
+  iphone11ProVerde: '/catalog/iphone-11-pro-verde.webp',
   iphone11Preto: '/catalog/iphone-11-preto.webp',
   iphone11Branco: '/catalog/iphone-11-branco.webp',
   iphone11Roxo: '/catalog/iphone-11-roxo.webp',
@@ -109,6 +126,9 @@ const APPLE_IMG = {
   macbookProPreto: '/catalog/macbook-pro-preto.webp',
   macbookProPrateado: '/catalog/macbook-pro-prateado.webp',
   macbookAirPrateado: '/catalog/macbook-air-prateado.webp',
+  macbookAirAzul: '/catalog/macbook-air-azul.webp',
+  macbookAirEstelar: '/catalog/macbook-air-estelar.webp',
+  macbookAirMeiaNoite: '/catalog/macbook-air-meianoite.webp',
   ipadProPreto: '/catalog/ipad-pro-preto.webp',
   ipadProPrateado: '/catalog/ipad-pro-prateado.webp',
   watchS12Titanio: '/catalog/watch-s12-titanio.webp',
@@ -353,6 +373,20 @@ const IPHONE_15_PRO_COLORS: ProductColorOption[] = [
     blendMultiply: false,
     aura: 'rgba(57, 68, 84, 0.20)',
   },
+  {
+    name: 'Titânio Branco',
+    hex: '#ECECE8',
+    image: APPLE_IMG.iphone15ProBranco,
+    blendMultiply: false,
+    aura: 'rgba(224, 226, 230, 0.24)',
+  },
+  {
+    name: 'Titânio Preto',
+    hex: '#28292D',
+    image: APPLE_IMG.iphone15ProPreto,
+    blendMultiply: false,
+    aura: 'rgba(40, 41, 45, 0.16)',
+  },
 ];
 
 const IPHONE_14_PRO_COLORS: ProductColorOption[] = [
@@ -371,6 +405,13 @@ const IPHONE_14_PRO_COLORS: ProductColorOption[] = [
     aura: 'rgba(223, 207, 175, 0.22)',
   },
   {
+    name: 'Prateado',
+    hex: '#E6E7E9',
+    image: APPLE_IMG.iphone14ProPrateado,
+    blendMultiply: false,
+    aura: 'rgba(220, 222, 228, 0.24)',
+  },
+  {
     name: 'Preto-espacial',
     hex: '#2C2C2E',
     image: APPLE_IMG.iphone14ProPreto,
@@ -386,6 +427,34 @@ const IPHONE_13_PRO_COLORS: ProductColorOption[] = [
     image: APPLE_IMG.iphone13ProAzul,
     blendMultiply: false,
     aura: 'rgba(155, 181, 206, 0.22)',
+  },
+  {
+    name: 'Grafite',
+    hex: '#4C4B49',
+    image: APPLE_IMG.iphone13ProGrafite,
+    blendMultiply: false,
+    aura: 'rgba(76, 75, 73, 0.18)',
+  },
+  {
+    name: 'Prateado',
+    hex: '#E4E5E2',
+    image: APPLE_IMG.iphone13ProPrateado,
+    blendMultiply: false,
+    aura: 'rgba(220, 222, 226, 0.24)',
+  },
+  {
+    name: 'Dourado',
+    hex: '#E6D6BC',
+    image: APPLE_IMG.iphone13ProDourado,
+    blendMultiply: false,
+    aura: 'rgba(230, 214, 188, 0.22)',
+  },
+  {
+    name: 'Verde-alpino',
+    hex: '#576856',
+    image: APPLE_IMG.iphone13ProVerde,
+    blendMultiply: false,
+    aura: 'rgba(87, 104, 86, 0.22)',
   },
 ];
 
@@ -404,6 +473,20 @@ const IPHONE_12_PRO_COLORS: ProductColorOption[] = [
     blendMultiply: false,
     aura: 'rgba(78, 77, 74, 0.18)',
   },
+  {
+    name: 'Prateado',
+    hex: '#E5E6E4',
+    image: APPLE_IMG.iphone12ProPrateado,
+    blendMultiply: false,
+    aura: 'rgba(220, 222, 226, 0.24)',
+  },
+  {
+    name: 'Dourado',
+    hex: '#E7D4B5',
+    image: APPLE_IMG.iphone12ProDourado,
+    blendMultiply: false,
+    aura: 'rgba(231, 212, 181, 0.22)',
+  },
 ];
 
 const IPHONE_11_PRO_COLORS: ProductColorOption[] = [
@@ -420,6 +503,20 @@ const IPHONE_11_PRO_COLORS: ProductColorOption[] = [
     image: APPLE_IMG.iphone11ProDourado,
     blendMultiply: false,
     aura: 'rgba(231, 212, 186, 0.22)',
+  },
+  {
+    name: 'Prateado',
+    hex: '#E8E8E6',
+    image: APPLE_IMG.iphone11ProPrateado,
+    blendMultiply: false,
+    aura: 'rgba(222, 224, 228, 0.24)',
+  },
+  {
+    name: 'Verde meia-noite',
+    hex: '#4E5851',
+    image: APPLE_IMG.iphone11ProVerde,
+    blendMultiply: false,
+    aura: 'rgba(78, 88, 81, 0.22)',
   },
 ];
 
@@ -519,6 +616,20 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
             aura: 'rgba(182, 204, 226, 0.28)',
           },
           {
+            name: 'Branco-nuvem',
+            hex: '#F3F3F1',
+            image: APPLE_IMG.iphone17AirBranco,
+            blendMultiply: false,
+            aura: 'rgba(226, 228, 232, 0.26)',
+          },
+          {
+            name: 'Dourado-claro',
+            hex: '#EFE6D5',
+            image: APPLE_IMG.iphone17AirDourado,
+            blendMultiply: false,
+            aura: 'rgba(239, 230, 213, 0.26)',
+          },
+          {
             name: 'Preto-espacial',
             hex: '#222428',
             image: APPLE_IMG.iphone17AirPreto,
@@ -582,6 +693,20 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
             image: APPLE_IMG.iphone17Lavanda,
             blendMultiply: false,
             aura: 'rgba(212, 203, 224, 0.24)',
+          },
+          {
+            name: 'Sálvia',
+            hex: '#B8C4B4',
+            image: APPLE_IMG.iphone17Salvia,
+            blendMultiply: false,
+            aura: 'rgba(184, 196, 180, 0.24)',
+          },
+          {
+            name: 'Branco',
+            hex: '#F2F3F5',
+            image: APPLE_IMG.iphone17Branco,
+            blendMultiply: false,
+            aura: 'rgba(220, 222, 228, 0.24)',
           },
           {
             name: 'Preto',
@@ -694,6 +819,13 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
             image: APPLE_IMG.iphone16PlusRosa,
             blendMultiply: false,
             aura: 'rgba(242, 169, 200, 0.24)',
+          },
+          {
+            name: 'Verde-acinzentado',
+            hex: '#89B7B5',
+            image: APPLE_IMG.iphone16Verde,
+            blendMultiply: false,
+            aura: 'rgba(137, 183, 181, 0.24)',
           },
         ],
       },
@@ -835,6 +967,20 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
             blendMultiply: false,
             aura: 'rgba(238, 213, 221, 0.24)',
           },
+          {
+            name: 'Amarelo',
+            hex: '#F3E8C8',
+            image: APPLE_IMG.iphone15Amarelo,
+            blendMultiply: false,
+            aura: 'rgba(243, 232, 200, 0.24)',
+          },
+          {
+            name: 'Verde',
+            hex: '#D4E4D4',
+            image: APPLE_IMG.iphone15Verde,
+            blendMultiply: false,
+            aura: 'rgba(212, 228, 212, 0.24)',
+          },
         ],
       },
       {
@@ -855,11 +1001,32 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
             aura: 'rgba(44, 46, 50, 0.16)',
           },
           {
+            name: 'Azul',
+            hex: '#D5E1EC',
+            image: APPLE_IMG.iphone15PlusAzul,
+            blendMultiply: false,
+            aura: 'rgba(186, 206, 224, 0.26)',
+          },
+          {
             name: 'Rosa',
             hex: '#EED5DD',
             image: APPLE_IMG.iphone15Rosa,
             blendMultiply: false,
             aura: 'rgba(238, 213, 221, 0.24)',
+          },
+          {
+            name: 'Amarelo',
+            hex: '#F3E8C8',
+            image: APPLE_IMG.iphone15Amarelo,
+            blendMultiply: false,
+            aura: 'rgba(243, 232, 200, 0.24)',
+          },
+          {
+            name: 'Verde',
+            hex: '#D4E4D4',
+            image: APPLE_IMG.iphone15Verde,
+            blendMultiply: false,
+            aura: 'rgba(212, 228, 212, 0.24)',
           },
         ],
       },
@@ -1299,11 +1466,32 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
         options: ['16 GB · 256 GB', '16 GB · 512 GB', '24 GB · 512 GB'],
         colors: [
           {
+            name: 'Azul-céu',
+            hex: '#C4D4E4',
+            image: APPLE_IMG.macbookAirAzul,
+            blendMultiply: false,
+            aura: 'rgba(196, 212, 228, 0.26)',
+          },
+          {
             name: 'Prateado',
             hex: '#DCDEE2',
             image: APPLE_IMG.macbookAirPrateado,
             blendMultiply: false,
             aura: 'rgba(210, 213, 220, 0.24)',
+          },
+          {
+            name: 'Estelar',
+            hex: '#E6DFD3',
+            image: APPLE_IMG.macbookAirEstelar,
+            blendMultiply: false,
+            aura: 'rgba(230, 223, 211, 0.24)',
+          },
+          {
+            name: 'Meia-noite',
+            hex: '#28303D',
+            image: APPLE_IMG.macbookAirMeiaNoite,
+            blendMultiply: false,
+            aura: 'rgba(40, 48, 61, 0.20)',
           },
         ],
       },
