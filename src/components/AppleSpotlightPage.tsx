@@ -1410,6 +1410,7 @@ export function AppleSpotlightPage({
                     <AnimatePresence initial={false}>
                       {isActive && (
                         <motion.div
+                          key={`spotlight-feat-${feat.title}`}
                           initial={{ height: 0, opacity: 0 }}
                           animate={{
                             height: 'auto',

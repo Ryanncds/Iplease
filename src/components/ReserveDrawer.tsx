@@ -416,41 +416,37 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <AnimatePresence>
-      {open && (
+    open ? (
+      <motion.div
+        key="reserve-drawer-root"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: 0.2 } }}
+        style={{ pointerEvents: 'auto' }}
+        className="fixed inset-0 z-[1100] flex items-end md:items-center justify-center md:p-6"
+      >
+        {/* Backdrop cinematográfico */}
         <motion.div
-          key="reserve-drawer-root"
+          key="reserve-backdrop"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.2 } }}
-          exit={{ opacity: 0, transition: { duration: 0.18 } }}
-          style={{ pointerEvents: 'auto' }}
-          className="fixed inset-0 z-[1100] flex items-end md:items-center justify-center md:p-6"
-        >
-          {/* Backdrop cinematográfico */}
-          <motion.div
-            key="reserve-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            onClick={onClose}
-            className="fixed inset-0 bg-[#0B0C10]/45 md:backdrop-blur-md"
-          />
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          onClick={onClose}
+          className="fixed inset-0 bg-[#0B0C10]/45 md:backdrop-blur-md"
+        />
 
-          {/* Apple Atelier Split-Stage Configurator (sem cara de checkout Stripe) */}
-          <motion.section
-            key="reserve-atelier"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Configurar orçamento iPlease"
-            initial={{ opacity: 0, y: 28, scale: 0.975 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-            className={`relative z-10 w-full max-w-[940px] max-h-[92dvh] md:max-h-[680px] md:h-[660px] bg-white rounded-t-[28px] md:rounded-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.18)] md:shadow-[0_40px_120px_-24px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[#1D1D1F] ${
-              step === 'configure' ? 'md:grid md:grid-cols-12' : ''
-            }`}
-          >
+        {/* Apple Atelier Split-Stage Configurator (sem cara de checkout Stripe) */}
+        <motion.section
+          key="reserve-atelier"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Configurar orçamento iPlease"
+          initial={{ opacity: 0, y: 28, scale: 0.975 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+          className={`relative z-10 w-full max-w-[940px] max-h-[92dvh] md:max-h-[680px] md:h-[660px] bg-white rounded-t-[28px] md:rounded-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.18)] md:shadow-[0_40px_120px_-24px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-[#1D1D1F] ${
+            step === 'configure' ? 'md:grid md:grid-cols-12' : ''
+          }`}
+        >
             {step === 'choose' ? (
               /* ==================== ETAPA 1: SELETOR VISUAL APPLE STORE ==================== */
               <div className="flex-1 min-h-0 flex flex-col bg-white">
@@ -869,6 +865,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   <AnimatePresence>
                     {pickerOpen && (
                       <motion.div
+                        key="reserve-model-picker"
                         initial={{ opacity: 0, y: -6, scale: 0.985 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.985 }}
@@ -1073,6 +1070,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   <AnimatePresence>
                     {includeTradeIn && (
                       <motion.div
+                        key="reserve-tradein-panel"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
@@ -1258,10 +1256,9 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
             </div>
             </>
             )}
-          </motion.section>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+        </motion.section>
+      </motion.div>
+    ) : null,
     document.body
   );
 }

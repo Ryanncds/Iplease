@@ -1210,17 +1210,13 @@ export function AppleCatalogModal({
                   activeProduct.variant.options[0] ?? '',
                   effectiveCondForPrice
                 );
-                const tradeInEval = useMemo(
-                  () =>
-                    evaluateTradeIn({
-                      targetModel: activeProduct.variant.title,
-                      targetCondition: effectiveCondForPrice,
-                      targetPix: displayPrice?.precoPix ?? null,
-                      targetCartao: displayPrice?.precoCartao ?? null,
-                      rawTradeInDevice: includeTradeIn ? tradeInDevice : '',
-                    }),
-                  [activeProduct.variant.title, effectiveCondForPrice, displayPrice, includeTradeIn, tradeInDevice]
-                );
+                const tradeInEval = evaluateTradeIn({
+                  targetModel: activeProduct.variant.title,
+                  targetCondition: effectiveCondForPrice,
+                  targetPix: displayPrice?.precoPix ?? null,
+                  targetCartao: displayPrice?.precoCartao ?? null,
+                  rawTradeInDevice: includeTradeIn ? tradeInDevice : '',
+                });
 
                 // Galeria diversificada com fotos oficiais Apple (recorte + fotos editoriais reais!)
                 const editorialSlides = getProductEditorialSlides(
@@ -2667,6 +2663,7 @@ export function AppleCatalogModal({
           <AnimatePresence>
             {!activeProduct && !compareOpen && compareItems.length > 0 && (
               <motion.div
+                key="catalog-compare-bar"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: APPLE_EASE } }}
                 exit={{ opacity: 0, y: 24, transition: { duration: 0.2, ease: APPLE_EASE } }}

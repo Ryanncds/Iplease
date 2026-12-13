@@ -447,7 +447,8 @@ export function Navbar({
               opacity: 0,
               transition: { duration: 0.12, ease: APPLE_EASE },
             }}
-            className="md:hidden fixed inset-0 z-[55] pointer-events-auto"
+            style={{ pointerEvents: mobileMenuOpen ? 'auto' : 'none' }}
+            className="md:hidden fixed inset-0 z-[55]"
           >
             {/* Vedação sólida além da viewport para cobrir a barra flutuante do Safari iOS */}
             <div

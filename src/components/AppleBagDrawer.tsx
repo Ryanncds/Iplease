@@ -152,6 +152,7 @@ export function AppleBagDrawer({
           role="dialog"
           aria-modal="true"
           aria-label="Sua Sacola e Itens Salvos"
+          style={{ pointerEvents: open ? 'auto' : 'none' }}
           className="fixed inset-0 z-[1050] flex justify-end"
         >
           <motion.div

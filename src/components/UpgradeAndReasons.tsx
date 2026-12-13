@@ -2790,30 +2790,27 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
 
         {/* Bottom Sheet iOS para Mobile (< sm) no Comparador */}
         {typeof document !== 'undefined' &&
+          (currentPopoverOpen || targetPopoverOpen) &&
           createPortal(
-            <AnimatePresence>
-              {(currentPopoverOpen || targetPopoverOpen) && (
-                <div className="fixed inset-0 z-[1060] sm:hidden flex items-end">
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-                    onClick={() => {
-                      setCurrentPopoverOpen(false);
-                      setTargetPopoverOpen(false);
-                    }}
-                    className="fixed inset-0 bg-black/45"
-                  />
-                  <motion.div
-                    ref={mobileSheetRef}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={currentPopoverOpen ? 'Escolher seu iPhone atual' : 'Escolher modelo que você quer'}
-                    initial={{ y: '100%' }}
-                    animate={{ y: 0 }}
-                    exit={{ y: '100%' }}
-                    transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+            <div key="upgrade-mobile-sheet" className="fixed inset-0 z-[1060] sm:hidden flex items-end">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                onClick={() => {
+                  setCurrentPopoverOpen(false);
+                  setTargetPopoverOpen(false);
+                }}
+                className="fixed inset-0 bg-black/45"
+              />
+              <motion.div
+                ref={mobileSheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={currentPopoverOpen ? 'Escolher seu iPhone atual' : 'Escolher modelo que você quer'}
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
                     className="relative z-10 w-full max-h-[76dvh] rounded-t-[26px] bg-white text-[#1D1D1F] shadow-[0_-18px_50px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden pb-[max(16px,env(safe-area-inset-bottom))]"
                   >
                     <div className="w-9 h-1 rounded-full bg-black/15 mx-auto mt-2.5 mb-1 shrink-0" />
@@ -2947,9 +2944,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       })}
                     </div>
                   </motion.div>
-                </div>
-              )}
-            </AnimatePresence>,
+                </div>,
             document.body
           )}
       </section>

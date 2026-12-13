@@ -184,7 +184,7 @@ export function AppleSearchOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.18, ease: APPLE_EASE } }}
           exit={{ opacity: 0, transition: { duration: 0.16, ease: APPLE_EASE } }}
-          style={{ pointerEvents: 'auto' }}
+          style={{ pointerEvents: open ? 'auto' : 'none' }}
           className="fixed inset-0 z-[65]"
         >
           {/* Backdrop blur Apple sobre o site (desktop) */}

@@ -1,4 +1,14 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import { useLenis } from './hooks/useLenis';
 import { Navbar } from './components/Navbar';
 import { HeroCinema } from './components/HeroCinema';
@@ -90,6 +100,69 @@ function getInitialNavBootstrap() {
     isCatalogUrl,
     restoreScrollTop,
   };
+}
+
+interface ModalErrorBoundaryProps {
+  children: ReactNode;
+  resetKey: string | number;
+  onReset: () => void;
+}
+
+interface ModalErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ModalErrorBoundary extends Component<ModalErrorBoundaryProps, ModalErrorBoundaryState> {
+  state: ModalErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ModalErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('[iPlease ModalErrorBoundary]', error, info.componentStack);
+  }
+
+  componentDidUpdate(prevProps: ModalErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  private handleRecover = () => {
+    this.setState({ hasError: false });
+    this.props.onReset();
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Recuperar visualização"
+          className="fixed inset-0 z-[950] bg-[#FBFBFD]/95 backdrop-blur-md flex items-center justify-center p-6"
+        >
+          <div className="max-w-sm w-full rounded-[24px] bg-white border border-black/[0.08] p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.14)]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.025em] text-[#1D1D1F]">
+              Não foi possível abrir esta tela agora.
+            </h2>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-[#6E6E73]">
+              Recarregamos a navegação com segurança para você continuar explorando normalmente.
+            </p>
+            <button
+              type="button"
+              onClick={this.handleRecover}
+              className="mt-5 h-11 px-6 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[14px] font-medium transition-colors cursor-pointer"
+            >
+              Voltar ao início
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export default function App() {
@@ -339,12 +412,6 @@ export default function App() {
     };
   }, [boot]);
 
-  // Pré-carrega o chunk do Catálogo em idle para abrir instantaneamente ao clicar
-  useEffect(() => {
-    const timer = window.setTimeout(preloadCatalogModal, 2200);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   // Atalho global Cmd+K / Ctrl+K para abrir a Busca Apple no Desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -403,75 +470,98 @@ export default function App() {
       </div>
 
       {hasOpenedSearch && (
-        <Suspense fallback={null}>
-          <AppleSearchOverlay
-            open={searchOpen}
-            onClose={handleCloseSearch}
-            onOpenCatalog={handleOpenCatalog}
-            onOpenDrawer={handleOpenDrawer}
-          />
-        </Suspense>
+        <ModalErrorBoundary
+          resetKey={`search-${String(searchOpen)}`}
+          onReset={handleCloseSearch}
+        >
+          <Suspense fallback={null}>
+            <AppleSearchOverlay
+              open={searchOpen}
+              onClose={handleCloseSearch}
+              onOpenCatalog={handleOpenCatalog}
+              onOpenDrawer={handleOpenDrawer}
+            />
+          </Suspense>
+        </ModalErrorBoundary>
       )}
 
       {hasOpenedCatalog && (
-        <Suspense
-          fallback={
-            catalogState.open ? (
-              <div className="fixed inset-0 z-[900] bg-[#FBFBFD]" aria-busy="true" />
-            ) : null
-          }
+        <ModalErrorBoundary
+          resetKey={`cat-${String(catalogState.open)}-${catalogState.productUid ?? ''}-${catalogState.navTick ?? 0}`}
+          onReset={() => {
+            setCatalogPortalMounted(false);
+            handleCloseCatalog();
+          }}
         >
-          <AppleCatalogModal
-            open={catalogState.open}
-            initialQuery={catalogState.query}
-            initialCategory={catalogState.category}
-            initialConditionFilter={catalogState.condition}
-            initialProductUid={catalogState.productUid}
-            initialViewMode={catalogState.viewMode}
-            initialCompareUids={catalogState.compareUids}
-            initialCompareOpen={catalogState.compareOpen}
-            initialRestoreScrollTop={catalogState.restoreScrollTop}
-            initialNavTick={catalogState.navTick}
-            onSyncNavState={handleSyncModalNavState}
-            onClose={handleCloseCatalog}
-            onOpenDrawer={handleOpenDrawer}
-            onOpenBag={handleOpenBag}
-            hasUpperOverlayOpen={bagState.open || drawerOpen || searchOpen}
-            onMountedChange={setCatalogPortalMounted}
-          />
-        </Suspense>
+          <Suspense
+            fallback={
+              catalogState.open ? (
+                <div className="fixed inset-0 z-[900] bg-[#FBFBFD]" aria-busy="true" />
+              ) : null
+            }
+          >
+            <AppleCatalogModal
+              open={catalogState.open}
+              initialQuery={catalogState.query}
+              initialCategory={catalogState.category}
+              initialConditionFilter={catalogState.condition}
+              initialProductUid={catalogState.productUid}
+              initialViewMode={catalogState.viewMode}
+              initialCompareUids={catalogState.compareUids}
+              initialCompareOpen={catalogState.compareOpen}
+              initialRestoreScrollTop={catalogState.restoreScrollTop}
+              initialNavTick={catalogState.navTick}
+              onSyncNavState={handleSyncModalNavState}
+              onClose={handleCloseCatalog}
+              onOpenDrawer={handleOpenDrawer}
+              onOpenBag={handleOpenBag}
+              hasUpperOverlayOpen={bagState.open || drawerOpen || searchOpen}
+              onMountedChange={setCatalogPortalMounted}
+            />
+          </Suspense>
+        </ModalErrorBoundary>
       )}
 
       {hasOpenedBag && (
-        <Suspense fallback={null}>
-          <AppleBagDrawer
-            open={bagState.open}
-            initialTab={bagState.tab}
-            onClose={handleCloseBag}
-            onContinueShopping={() => {
-              setBagState((prev) => ({ ...prev, open: false }));
-              handleOpenCatalog({ category: 'Todos' });
-            }}
-            onOpenProduct={(productUid) => {
-              setBagState((prev) => ({ ...prev, open: false }));
-              handleOpenCatalog({ productUid });
-            }}
-            onOpenReserveDrawer={(preset) => {
-              setBagState((prev) => ({ ...prev, open: false }));
-              handleOpenDrawer(preset);
-            }}
-          />
-        </Suspense>
+        <ModalErrorBoundary
+          resetKey={`bag-${String(bagState.open)}-${bagState.tab}`}
+          onReset={handleCloseBag}
+        >
+          <Suspense fallback={null}>
+            <AppleBagDrawer
+              open={bagState.open}
+              initialTab={bagState.tab}
+              onClose={handleCloseBag}
+              onContinueShopping={() => {
+                setBagState((prev) => ({ ...prev, open: false }));
+                handleOpenCatalog({ category: 'Todos' });
+              }}
+              onOpenProduct={(productUid) => {
+                setBagState((prev) => ({ ...prev, open: false }));
+                handleOpenCatalog({ productUid });
+              }}
+              onOpenReserveDrawer={(preset) => {
+                setBagState((prev) => ({ ...prev, open: false }));
+                handleOpenDrawer(preset);
+              }}
+            />
+          </Suspense>
+        </ModalErrorBoundary>
       )}
 
       {hasOpenedDrawer && (
-        <Suspense fallback={null}>
-          <ReserveDrawer
-            open={drawerOpen}
-            initialModel={presetModel}
-            onClose={handleCloseDrawer}
-          />
-        </Suspense>
+        <ModalErrorBoundary
+          resetKey={`drawer-${String(drawerOpen)}-${presetModel ?? ''}`}
+          onReset={handleCloseDrawer}
+        >
+          <Suspense fallback={null}>
+            <ReserveDrawer
+              open={drawerOpen}
+              initialModel={presetModel}
+              onClose={handleCloseDrawer}
+            />
+          </Suspense>
+        </ModalErrorBoundary>
       )}
     </div>
   );
