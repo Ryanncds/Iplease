@@ -100,7 +100,7 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     ],
   },
   {
-    label: 'iPhone 17 Air',
+    label: 'iPhone Air',
     family: 'iphone',
     tier: 'Lacrado · Seminovo',
     storages: ['256 GB', '512 GB'],
@@ -480,7 +480,7 @@ function resolveExplicitOption(raw?: string): QuoteModelOption | null {
   if (lower.includes('duo')) return QUOTE_MODELS.find((m) => m.label.includes('Duo')) ?? null;
   if (lower.includes('18 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 18 Pro Max') ?? null;
   if (lower.includes('18 pro') || lower.includes('iphone 18')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 18 Pro') ?? null;
-  if (lower.includes('17 air')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 17 Air') ?? null;
+  if (lower.includes('iphone air') || lower.includes('17 air')) return QUOTE_MODELS.find((m) => m.label === 'iPhone Air') ?? null;
   if (lower.includes('17e')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 17e') ?? null;
   if (lower.includes('17 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 17 Pro Max') ?? null;
   if (lower.includes('17 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 17 Pro') ?? null;

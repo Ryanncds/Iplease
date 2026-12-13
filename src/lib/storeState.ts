@@ -212,7 +212,7 @@ const EDITORIAL_GALLERIES: Record<string, EditorialSlide[]> = {
     { src: '/editorial/iphone-duo-gal-3.webp', caption: 'Tela externa de 5,4" para uso com uma mão', darkBg: false },
   ],
   'iphone-17-air': [
-    { src: '/editorial/iphone-17-air-gal-1.webp', caption: 'Linha completa iPhone 17 Air em titânio polido', darkBg: false },
+    { src: '/editorial/iphone-17-air-gal-1.webp', caption: 'Linha completa iPhone Air em titânio polido', darkBg: false },
     { src: '/editorial/iphone-17-air-gal-2.webp', caption: 'Perfil ultrafino de apenas 5,64 mm', darkBg: false },
     { src: '/editorial/iphone-17-air-gal-3.webp', caption: 'Leveza extrema de 165 g na palma da mão', darkBg: false },
   ],
@@ -377,7 +377,7 @@ function resolveEditorialKey(title: string, category: string): string {
   const low = title.toLowerCase();
   if (low.includes('iphone 18')) return 'iphone-18-pro';
   if (low.includes('duo')) return 'iphone-duo';
-  if (low.includes('17 air')) return 'iphone-17-air';
+  if (low.includes('iphone air') || low.includes('17 air')) return 'iphone-17-air';
   if (low.includes('17 pro')) return 'iphone-17-pro';
   if (low.includes('17e')) return 'iphone-17e';
   if (low.includes('iphone 17')) return 'iphone-17';

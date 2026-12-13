@@ -364,7 +364,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
   'iphone-17-air': {
     eyebrow: 'Destaque Apple · Ultrafino',
     heroBackdropWord: 'AIR',
-    headline: 'iPhone 17 Air.',
+    headline: 'iPhone Air.',
     subheadline:
       'O iPhone mais fino já criado: 5,64 mm e apenas 165 g em titânio polido, com tela ProMotion 120 Hz de 6,5".',
     manifesto:
@@ -560,7 +560,7 @@ export function resolveSpotlightKey(item: FlatCatalogItem): string | null {
   if (title.includes('iphone 18 pro')) return 'iphone-18-pro';
   if (title.includes('iphone duo')) return 'iphone-duo';
   if (title.includes('iphone 17 pro')) return 'iphone-17-pro';
-  if (title.includes('iphone 17 air')) return 'iphone-17-air';
+  if (title.includes('iphone air') || title.includes('iphone 17 air')) return 'iphone-17-air';
   if (title === 'macbook pro') return 'macbook-pro';
   if (title.includes('watch ultra')) return 'watch-ultra';
   return null;

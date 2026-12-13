@@ -37,7 +37,7 @@ const DIRECTORY_COLUMNS: DirectoryGroup[][] = [
       items: [
         { label: 'iPhone 18 Pro Max', scrollTo: '#topo', footnotePreview: 'iPhone 18 Pro Max lacrado com 1 ano de garantia mundial Apple e opção de troca inteligente.' },
         { label: 'iPhone 17 Pro', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17', vitrineVariantQuery: 'iPhone 17 Pro' }, footnotePreview: 'iPhone 17 Pro com Chip A19 Pro e sistema triplo de 48 MP disponível sob consulta.' },
-        { label: 'iPhone 17 Air', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17-air' }, footnotePreview: 'iPhone 17 Air ultrafino em titânio (5,64 mm) com tela ProMotion 120 Hz.' },
+        { label: 'iPhone Air', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17-air' }, footnotePreview: 'iPhone Air ultrafino em titânio (5,64 mm) com tela ProMotion 120 Hz.' },
         { label: 'iPhone 17', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17', vitrineVariantQuery: 'iPhone 17' }, footnotePreview: 'iPhone 17 com tela 120 Hz, 256 GB base e Chip A19.' },
         { label: 'MacBook Pro M5 Max', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'macbook' }, footnotePreview: 'MacBook Pro M5 Max em Preto Espacial, Prateado ou Meia-Noite com tela Liquid Retina XDR.' },
         { label: 'iPad Pro OLED', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'ipad' }, footnotePreview: 'iPad Pro com tela Ultra Retina XDR e compatibilidade com Apple Pencil Pro.' },

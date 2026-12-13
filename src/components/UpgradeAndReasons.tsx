@@ -521,7 +521,7 @@ const CURRENT_MODELS: ComparePhoneSpec[] = [
   },
   {
     id: 'iphone-17-air-cur',
-    label: 'iPhone 17 Air',
+    label: 'iPhone Air',
     year: 2025,
     image: '/catalog/iphone-17-air-azul.webp',
     screenSize: '6,5"',
@@ -735,7 +735,7 @@ const TARGET_MODELS: ComparePhoneSpec[] = [
   },
   {
     id: 'iphone-17-air',
-    label: 'iPhone 17 Air',
+    label: 'iPhone Air',
     year: 2025,
     image: '/catalog/iphone-17-air-azul.webp',
     screenSize: '6,5"',
@@ -934,7 +934,7 @@ const TARGET_MODELS: ComparePhoneSpec[] = [
   },
   {
     id: 'semi-iphone-17-air',
-    label: 'iPhone 17 Air (Seminovo)',
+    label: 'iPhone Air (Seminovo)',
     year: 2025,
     image: '/catalog/iphone-17-air-azul.webp',
     screenSize: '6,5"',

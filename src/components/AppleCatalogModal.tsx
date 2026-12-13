@@ -66,7 +66,7 @@ interface AppleCatalogModalProps {
 type ConditionFilter = 'todos' | 'lacrado' | 'seminovo';
 
 const APPLE_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
-const NEW_RELEASE_MARKERS = ['18', 'duo', '17', 'airpods pro 3', 'series 12', 'm4', 'ultra 2'];
+const NEW_RELEASE_MARKERS = ['18', 'duo', '17', 'iphone air', 'airpods pro 3', 'series 12', 'm4', 'ultra 2'];
 
 function isNewRelease(title: string): boolean {
   const low = title.toLowerCase();

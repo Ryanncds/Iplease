@@ -26,7 +26,7 @@ const APPLE_IMG = {
   iphone17ProAzul: '/catalog/iphone-17-pro-azul.webp',
   iphone17ProPrateado: '/catalog/iphone-17-pro-prateado.webp',
 
-  // iPhone 17 Air (ultrafino 5,64 mm — presente no Hero 3D e agora em destaque na vitrine!)
+  // iPhone Air (ultrafino 5,64 mm — presente no Hero 3D e agora em destaque na vitrine!)
   iphone17AirAzul: '/catalog/iphone-17-air-azul.webp',
   iphone17AirPreto: '/catalog/iphone-17-air-preto.webp',
   iphone17AirBranco: '/catalog/iphone-17-air-branco.webp',
@@ -595,12 +595,12 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     category: 'iPhone',
     condition: 'lacrado',
     conditionLabel: 'Lacrado · Pronta Entrega',
-    familyTitle: 'iPhone 17 Air',
-    keywords: 'iphone 17 air ultrafino 5.64mm titanio pronta entrega lacrado',
+    familyTitle: 'iPhone Air',
+    keywords: 'iphone air iphone 17 air ultrafino 5.64mm titanio pronta entrega lacrado',
     variants: [
       {
-        label: '17 Air · 6,5"',
-        title: 'iPhone 17 Air',
+        label: 'Air · 6,5"',
+        title: 'iPhone Air',
         specLine: '5,64 mm em Titânio · 6,5" 120 Hz · Fusion 48 MP',
         description:
           'O iPhone mais fino já criado pela Apple: apenas 5,64 mm e 165 g em estrutura de titânio, tela Super Retina XDR de 6,5" ProMotion 120 Hz e câmera Fusion de 48 MP.',
@@ -1970,7 +1970,7 @@ export const FAQ_ITEMS = [
 export const DRAWER_MODELS = [
   'iPhone 18 Pro / Pro Max',
   'iPhone Duo',
-  'iPhone 17 / 17 Air / 17 Pro / Pro Max',
+  'iPhone 17 / iPhone Air / 17 Pro / Pro Max',
   'iPhone 16 / 16 Pro / Pro Max / 16e',
   'iPhone 15 / 15 Pro / Pro Max',
   'iPhone 14 / 13 / 12 / 11 (Seminovos)',

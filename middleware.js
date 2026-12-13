@@ -7,7 +7,7 @@ const HOMEPAGE_MARKDOWN = `# iPlease® — Loja Apple Especializada em iPhone La
 ### iPhones Lacrados (1 ano de garantia mundial Apple)
 - **iPhone 18 Pro Max e iPhone 18 Pro** — Tela Super Retina XDR 120 Hz, Chip A20 Pro, acabamentos Bordô, Glacial, Prateado e Preto.
 - **iPhone Duo Fold** — Tela dobrável 7,6" + tela externa 5,4", titânio grau 5, Branco-estrela e Céu Noturno.
-- **iPhone 17 Pro Max, iPhone 17 Pro, iPhone 17 Air, iPhone 17 e iPhone 17e** — Linha completa lacrada com disponibilidade imediata ou sob encomenda.
+- **iPhone 17 Pro Max, iPhone 17 Pro, iPhone Air, iPhone 17 e iPhone 17e** — Linha completa lacrada com disponibilidade imediata ou sob encomenda.
 - **iPhone 16 Pro Max, iPhone 16 Pro, iPhone 16 Plus, iPhone 16 e iPhone 16e** — Modelos lacrados com garantia oficial Apple.
 
 ### iPhones Seminovos Selecionados
