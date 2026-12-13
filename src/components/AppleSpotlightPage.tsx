@@ -1,19 +1,30 @@
-import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowLeft,
   BatteryCharging,
   Camera,
   Check,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Cpu,
+  Pause,
+  Play,
   RefreshCw,
   ShieldCheck,
   Truck,
   X,
 } from 'lucide-react';
 import type { FlatCatalogItem } from '../lib/catalogSearch';
+import { getProductEditorialSlides } from '../lib/storeState';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
+
+gsap.registerPlugin(ScrollTrigger);
+const APPLE_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
 interface SpotlightFeatureItem {
   id: string;
@@ -547,13 +558,24 @@ export function hasSpotlightPage(item: FlatCatalogItem): boolean {
 
 interface AppleSpotlightPageProps {
   item: FlatCatalogItem;
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
   onBackToCatalog: () => void;
   onSwitchToBuy: (preferredColorIdx?: number) => void;
   onCloseModal: () => void;
 }
 
+type SpotlightSectionId = 'highlights' | 'closer' | 'engineering' | 'upgrade';
+
+const SUBNAV_ANCHORS: Array<{ id: SpotlightSectionId; domId: string; label: string }> = [
+  { id: 'highlights', domId: 'spotlight-highlights', label: 'Destaques' },
+  { id: 'closer', domId: 'spotlight-closer-look', label: 'Conhecer' },
+  { id: 'engineering', domId: 'spotlight-engineering', label: 'Engenharia' },
+  { id: 'upgrade', domId: 'spotlight-upgrade', label: 'Troca' },
+];
+
 export function AppleSpotlightPage({
   item,
+  scrollContainerRef,
   onBackToCatalog,
   onSwitchToBuy,
   onCloseModal,
@@ -564,6 +586,30 @@ export function AppleSpotlightPage({
   const [colorIdx, setColorIdx] = useState(0);
   const [activeFeatureId, setActiveFeatureId] = useState(config.features[0]?.id ?? 'colors');
   const [upgradeIdx, setUpgradeIdx] = useState(0);
+  const [activeSection, setActiveSection] = useState<SpotlightSectionId>('highlights');
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [isHighlightPlaying, setIsHighlightPlaying] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : true
+  );
+  const [isHighlightsInView, setIsHighlightsInView] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const progressLineRef = useRef<HTMLDivElement | null>(null);
+  const heroWordRef = useRef<HTMLDivElement | null>(null);
+  const heroRenderRef = useRef<HTMLDivElement | null>(null);
+  const highlightsSectionRef = useRef<HTMLElement | null>(null);
+  const highlightsTrackRef = useRef<HTMLDivElement | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const syncTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setColorIdx(0);
+    setActiveFeatureId(config.features[0]?.id ?? 'colors');
+    setUpgradeIdx(0);
+    setHighlightIdx(0);
+  }, [key, config.features]);
 
   const colors = item.variant.colors;
   const activeColor = colors[colorIdx] ?? {
@@ -573,24 +619,295 @@ export function AppleSpotlightPage({
     aura: config.glowColor,
   };
 
-  const activeFeature = useMemo(
-    () => config.features.find((f) => f.id === activeFeatureId) ?? config.features[0],
-    [config.features, activeFeatureId]
+  const activeFeatureIdx = Math.max(
+    0,
+    config.features.findIndex((f) => f.id === activeFeatureId)
   );
-
+  const activeFeature = config.features[activeFeatureIdx] ?? config.features[0];
   const activeUpgrade = config.upgrades[upgradeIdx] ?? config.upgrades[0];
 
+  const highlightSlides = useMemo(() => {
+    const editorialSlides = getProductEditorialSlides(item.variant.title, item.category);
+    return config.bento.map((b, idx) => {
+      const slide = editorialSlides[idx % editorialSlides.length];
+      return {
+        id: `${key}-hl-${idx}`,
+        eyebrow: b.eyebrow,
+        title: b.title,
+        description: b.description,
+        metric: b.metric,
+        image: slide?.src ?? item.variant.image,
+        caption: slide?.caption ?? b.title,
+      };
+    });
+  }, [config.bento, item.category, item.variant.image, item.variant.title, key]);
+
+  const scrollToSpotlightSection = useCallback(
+    (domId: string) => {
+      const target = document.getElementById(domId);
+      const scroller = scrollContainerRef?.current;
+      if (!target) return;
+      if (scroller) {
+        const scrollerRect = scroller.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const top = scroller.scrollTop + (targetRect.top - scrollerRect.top) - 48;
+        scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [scrollContainerRef]
+  );
+
+  const goToHighlight = useCallback(
+    (nextIdx: number) => {
+      const count = highlightSlides.length;
+      if (count === 0) return;
+      const wrapped = ((nextIdx % count) + count) % count;
+      setHighlightIdx(wrapped);
+
+      const track = highlightsTrackRef.current;
+      const cardEl = track?.children[wrapped] as HTMLElement | undefined;
+      if (track && cardEl) {
+        isProgrammaticScrollRef.current = true;
+        if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+        const targetLeft = cardEl.offsetLeft - (track.clientWidth - cardEl.clientWidth) * 0.5;
+        track.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+        syncTimerRef.current = window.setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+        }, 520);
+      }
+    },
+    [highlightSlides.length]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    };
+  }, []);
+
+  // Pausa auto-play do carrossel Destaques quando sai da viewport
+  useEffect(() => {
+    const el = highlightsSectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsHighlightsInView(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.25 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Auto-avanço 5s apenas quando visível e ativo
+  useEffect(() => {
+    if (!isHighlightPlaying || !isHighlightsInView || highlightSlides.length <= 1) return;
+    const timer = window.setInterval(() => {
+      goToHighlight(highlightIdx + 1);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [goToHighlight, highlightIdx, highlightSlides.length, isHighlightPlaying, isHighlightsInView]);
+
+  // GSAP ScrollTrigger no scroller real do modal (AppleCatalogModal)
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof window === 'undefined') return;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      if (progressLineRef.current) {
+        progressLineRef.current.style.transform = 'scaleX(1)';
+      }
+      return;
+    }
+
+    const scroller = scrollContainerRef?.current ?? undefined;
+    let refreshRaf = 0;
+
+    const ctx = gsap.context(() => {
+      // 1. Barra de progresso contínua na sub-barra sticky
+      if (progressLineRef.current) {
+        gsap.to(progressLineRef.current, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: root,
+            scroller,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        });
+      }
+
+      // 2. Hero 3-Layer Z-Interleaving Parallax
+      const heroSection = root.querySelector<HTMLElement>('[data-sp-hero]');
+      if (heroSection && heroWordRef.current && heroRenderRef.current) {
+        gsap.to(heroWordRef.current, {
+          y: 68,
+          scale: 1.15,
+          opacity: 0.22,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSection,
+            scroller,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.6,
+          },
+        });
+        gsap.to(heroRenderRef.current, {
+          y: -26,
+          scale: 0.96,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSection,
+            scroller,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.6,
+          },
+        });
+      }
+
+      // 3. Manifesto com opacidade progressiva no scroll (padrão apple.com/br/iphone-18-pro)
+      gsap.utils.toArray<HTMLElement>('[data-sp-manifesto-line]', root).forEach((line) => {
+        gsap.fromTo(
+          line,
+          { opacity: 0.24, y: 12 },
+          {
+            opacity: 1,
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: line,
+              scroller,
+              start: 'top 84%',
+              end: 'top 46%',
+              scrub: 0.4,
+            },
+          }
+        );
+      });
+
+      // 4. Linhas hairline desenhadas no scroll
+      gsap.utils.toArray<HTMLElement>('[data-sp-hairline]', root).forEach((rule) => {
+        gsap.fromTo(
+          rule,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: rule,
+              scroller,
+              start: 'top 88%',
+              once: true,
+              fastScrollEnd: true,
+            },
+          }
+        );
+      });
+
+      // 5. Reveals de seções e cards (once + fastScrollEnd + clearProps)
+      gsap.utils.toArray<HTMLElement>('[data-sp-reveal]', root).forEach((el, idx) => {
+        const delayAttr = Number(el.dataset.spDelay ?? '0');
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 20 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.68,
+            delay: delayAttr || (idx % 3) * 0.05,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: el,
+              scroller,
+              start: 'top 86%',
+              once: true,
+              fastScrollEnd: true,
+            },
+          }
+        );
+      });
+
+      // 6. Barras de acento colorido dos cards de Engenharia
+      gsap.utils.toArray<HTMLElement>('[data-sp-accent-bar]', root).forEach((bar, idx) => {
+        gsap.fromTo(
+          bar,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.65,
+            delay: idx * 0.09,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: bar,
+              scroller,
+              start: 'top 88%',
+              once: true,
+              fastScrollEnd: true,
+            },
+          }
+        );
+      });
+
+      // 7. Sincronização de âncora ativa na sub-barra sticky
+      SUBNAV_ANCHORS.forEach((anchor) => {
+        const secEl = root.querySelector<HTMLElement>(`#${anchor.domId}`);
+        if (!secEl) return;
+        ScrollTrigger.create({
+          trigger: secEl,
+          scroller,
+          start: 'top 42%',
+          end: 'bottom 42%',
+          onEnter: () => setActiveSection(anchor.id),
+          onEnterBack: () => setActiveSection(anchor.id),
+        });
+      });
+    }, root);
+
+    refreshRaf = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(refreshRaf);
+      ctx.revert();
+    };
+  }, [key, scrollContainerRef]);
+
+  const handleTrackScroll = () => {
+    if (isProgrammaticScrollRef.current) return;
+    const track = highlightsTrackRef.current;
+    if (!track || track.children.length === 0) return;
+    const centerX = track.scrollLeft + track.clientWidth * 0.5;
+    let closest = highlightIdx;
+    let bestDist = Infinity;
+    for (let i = 0; i < track.children.length; i++) {
+      const child = track.children[i] as HTMLElement;
+      const childCenter = child.offsetLeft + child.clientWidth * 0.5;
+      const dist = Math.abs(childCenter - centerX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = i;
+      }
+    }
+    if (closest !== highlightIdx) {
+      setHighlightIdx(closest);
+    }
+  };
+
   return (
-    <div className="min-h-full bg-[#000000] text-[#F5F5F7] selection:bg-[#0071E3] selection:text-white">
-      {/* Sub-barra sticky estilo Apple.com/br/iphone-18-pro/ (Explorar | Comprar) */}
-      <div
-        style={{
-          backgroundColor: 'rgba(18, 18, 20, 0.86)',
-          backdropFilter: 'saturate(180%) blur(20px)',
-          WebkitBackdropFilter: 'saturate(180%) blur(20px)',
-        }}
-        className="sticky top-0 z-30 border-b border-white/[0.1] px-4 sm:px-6"
-      >
+    <div ref={rootRef} className="min-h-full bg-[#000000] text-[#F5F5F7] selection:bg-[#0071E3] selection:text-white">
+      {/* Sub-barra sticky estilo Apple.com/br/iphone-18-pro/ (Explorar | Âncoras | Comprar) */}
+      <div className="sticky top-0 z-30 bg-[#121214]/95 md:bg-[#121214]/[0.84] md:backdrop-blur-xl border-b border-white/[0.1] px-4 sm:px-6">
         <div className="max-w-[1160px] mx-auto h-12 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -607,8 +924,26 @@ export function AppleSpotlightPage({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-            <span className="hidden sm:inline text-[12px] font-medium text-white border-b-2 border-white py-3.5">
+          <nav aria-label="Seções do modelo" className="hidden lg:flex items-center gap-6">
+            {SUBNAV_ANCHORS.map((anchor) => {
+              const active = activeSection === anchor.id;
+              return (
+                <button
+                  key={anchor.id}
+                  type="button"
+                  onClick={() => scrollToSpotlightSection(anchor.domId)}
+                  className={`text-[12px] font-medium transition-colors cursor-pointer ${
+                    active ? 'text-white' : 'text-white/55 hover:text-white/90'
+                  }`}
+                >
+                  {anchor.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <span className="hidden sm:inline lg:hidden text-[12px] font-medium text-white border-b-2 border-white py-3.5">
               Explorar
             </span>
             <button
@@ -628,10 +963,17 @@ export function AppleSpotlightPage({
             </button>
           </div>
         </div>
+
+        {/* Linha de progresso de leitura via ScrollTrigger */}
+        <div
+          ref={progressLineRef}
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#2997FF] origin-left scale-x-0 pointer-events-none"
+        />
       </div>
 
-      {/* SEÇÃO 1: HERO CINEMATOGRÁFICO COM TIPOGRAFIA MONUMENTAL ATRÁS DO APARELHO */}
-      <section className="relative overflow-hidden pt-12 sm:pt-20 pb-16 sm:pb-24 px-5 sm:px-8">
+      {/* SEÇÃO 1: HERO CINEMATOGRÁFICO COM PARALLAX 3-LAYER Z-INTERLEAVED */}
+      <section data-sp-hero className="relative overflow-hidden bg-[#000000] pt-12 sm:pt-20 pb-16 sm:pb-24 px-5 sm:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -641,33 +983,45 @@ export function AppleSpotlightPage({
         />
 
         <div className="max-w-[1120px] mx-auto text-center relative z-10">
-          <h1 className="text-[40px] sm:text-[64px] font-semibold tracking-[-0.04em] leading-[1.03] text-white">
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, ease: APPLE_EASE }}
+            className="text-[40px] sm:text-[64px] font-semibold tracking-[-0.04em] leading-[1.03] text-white"
+          >
             {config.headline}
-          </h1>
+          </motion.h1>
 
-          {/* Palco com Wordmark Gigante (ex: PRO) atrás do render oficial transparente */}
+          {/* Palco com Wordmark Gigante (parallax atrás do hardware) */}
           <div className="relative mt-6 sm:mt-8 h-[300px] sm:h-[430px] flex items-center justify-center">
             <div
+              ref={heroWordRef}
               aria-hidden="true"
-              className={`pointer-events-none select-none absolute inset-0 flex items-center justify-center text-[116px] sm:text-[230px] md:text-[270px] font-bold tracking-[-0.06em] leading-none bg-gradient-to-b ${config.accentGradient} bg-clip-text text-transparent opacity-85`}
+              className={`pointer-events-none select-none absolute inset-0 flex items-center justify-center ${
+                config.heroBackdropWord.length >= 5
+                  ? 'text-[clamp(62px,18.5vw,240px)]'
+                  : 'text-[clamp(96px,25vw,270px)]'
+              } font-bold tracking-[-0.06em] leading-none bg-gradient-to-b ${config.accentGradient} bg-clip-text text-transparent opacity-85 will-change-transform`}
             >
               {config.heroBackdropWord}
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 18, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 h-[250px] sm:h-[380px] flex items-center justify-center"
-            >
-              <AppleColorMorphImage
-                src={activeColor.image}
-                alt={`${item.variant.title} — ${activeColor.name}`}
-                accentHex={activeColor.hex}
-                preloadUrls={colors.map((c) => c.image)}
-                imgClassName="max-h-[250px] sm:max-h-[380px] drop-shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
-              />
-            </motion.div>
+            <div ref={heroRenderRef} className="relative z-10 h-[250px] sm:h-[380px] flex items-center justify-center will-change-transform">
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.7, ease: APPLE_EASE }}
+                className="h-full flex items-center justify-center"
+              >
+                <AppleColorMorphImage
+                  src={activeColor.image}
+                  alt={`${item.variant.title} — ${activeColor.name}`}
+                  accentHex={activeColor.hex}
+                  preloadUrls={colors.map((c) => c.image)}
+                  imgClassName="max-h-[250px] sm:max-h-[380px] drop-shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
+                />
+              </motion.div>
+            </div>
           </div>
 
           {/* Seletor rápido de cores logo abaixo do Hero */}
@@ -713,10 +1067,7 @@ export function AppleSpotlightPage({
             </button>
             <button
               type="button"
-              onClick={() => {
-                const el = document.getElementById('spotlight-closer-look');
-                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
+              onClick={() => scrollToSpotlightSection('spotlight-highlights')}
               className="h-11 px-6 rounded-full bg-white/[0.09] hover:bg-white/[0.15] border border-white/[0.12] text-white text-[14px] font-medium transition-colors cursor-pointer"
             >
               Conhecer melhor
@@ -725,18 +1076,231 @@ export function AppleSpotlightPage({
         </div>
       </section>
 
-      {/* SEÇÃO 2: "CONHECER MELHOR." (ACCORDION DE PÍLULAS À ESQUERDA + PALCO AO VIVO À DIREITA) */}
+      {/* SEÇÃO 2: MANIFESTO SCROLL-SCRUBBED + 3 KPIS HAIRLINE */}
+      <section className="bg-[#101012] border-t border-white/[0.08] py-16 sm:py-24 px-5 sm:px-8">
+        <div className="max-w-[920px] mx-auto text-center">
+          <p
+            data-sp-manifesto-line
+            className="text-[24px] sm:text-[38px] lg:text-[44px] font-semibold tracking-[-0.036em] leading-[1.12] text-white"
+          >
+            {config.subheadline}
+          </p>
+          {config.features[2] && (
+            <p
+              data-sp-manifesto-line
+              className="mt-5 text-[18px] sm:text-[26px] font-medium tracking-[-0.025em] leading-[1.28] text-[#A1A1A6]"
+            >
+              {config.features[2].body}
+            </p>
+          )}
+
+          <div
+            data-sp-hairline
+            aria-hidden="true"
+            className="h-px bg-white/[0.12] origin-left my-10 sm:my-14"
+          />
+
+          <div className="grid grid-cols-3 gap-4 sm:gap-8 text-center">
+            {config.bento.map((stat, idx) => (
+              <div
+                key={stat.eyebrow}
+                data-sp-reveal
+                data-sp-delay={String(idx * 0.08)}
+              >
+                <div className="text-[10.5px] sm:text-[12px] font-medium text-[#A1A1A6] tracking-[0.02em]">
+                  {stat.eyebrow}
+                </div>
+                <div className="mt-2 text-[22px] sm:text-[38px] lg:text-[42px] font-semibold tracking-[-0.04em] leading-none text-white">
+                  {stat.metric}
+                </div>
+                <div className="mt-2 text-[11px] sm:text-[13.5px] font-medium text-white/75 leading-snug">
+                  {stat.title}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SEÇÃO 3: CARROSSEL HORIZONTAL "DESTAQUES." COM PEEK LATERAL E CÁPSULA PLAY/PAUSE */}
+      <section
+        ref={highlightsSectionRef}
+        id="spotlight-highlights"
+        className="scroll-mt-14 bg-[#000000] border-t border-white/[0.08] py-16 sm:py-24 overflow-hidden"
+      >
+        <div className="max-w-[1140px] mx-auto px-5 sm:px-8 flex items-end justify-between gap-4 mb-8 sm:mb-10">
+          <div data-sp-reveal>
+            <h2 className="text-[32px] sm:text-[50px] font-semibold tracking-[-0.038em] leading-[1.05] text-white">
+              Destaques.
+            </h2>
+            <p className="text-[14px] sm:text-[16px] text-[#A1A1A6] mt-2">
+              Os avanços reais de hardware do {item.variant.title}.
+            </p>
+          </div>
+
+          {highlightSlides.length > 1 && (
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsHighlightPlaying(false);
+                  goToHighlight(highlightIdx - 1);
+                }}
+                aria-label="Destaque anterior"
+                className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsHighlightPlaying(false);
+                  goToHighlight(highlightIdx + 1);
+                }}
+                aria-label="Próximo destaque"
+                className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          ref={highlightsTrackRef}
+          onScroll={handleTrackScroll}
+          className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 sm:px-[max(2rem,calc((100vw-1140px)/2+2rem))]"
+        >
+          {highlightSlides.map((slide, idx) => (
+            <div
+              key={slide.id}
+              onClick={() => {
+                if (idx !== highlightIdx) {
+                  setIsHighlightPlaying(false);
+                  goToHighlight(idx);
+                }
+              }}
+              className="relative w-[88%] sm:w-[78%] lg:w-[74%] max-w-[860px] aspect-[16/10] sm:aspect-[16/9] shrink-0 snap-center rounded-[28px] overflow-hidden bg-[#141416] border border-white/[0.08] cursor-pointer"
+            >
+              <img
+                src={slide.image}
+                alt={slide.caption}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.18) 44%, rgba(0,0,0,0.68) 100%)',
+                }}
+              />
+              <div className="absolute inset-x-0 top-0 p-6 sm:p-9 max-w-xl">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
+                  {slide.eyebrow}
+                </div>
+                <h3 className="mt-1.5 text-[22px] sm:text-[32px] font-semibold tracking-[-0.03em] leading-[1.1] text-white">
+                  {slide.title}
+                </h3>
+              </div>
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 flex items-end justify-between gap-4">
+                <p className="text-[12.5px] sm:text-[14px] text-white/80 max-w-md line-clamp-2">
+                  {slide.description}
+                </p>
+                <span className="hidden sm:inline-block text-[18px] font-semibold tracking-[-0.02em] text-white shrink-0">
+                  {slide.metric}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Cápsula estilo Apple Play/Pause + dots */}
+        {highlightSlides.length > 1 && (
+          <div className="mt-7 flex items-center justify-center gap-2.5 px-5">
+            <div className="h-10 px-4 rounded-full bg-[#1C1C1E] border border-white/[0.1] inline-flex items-center gap-2">
+              {highlightSlides.map((slide, idx) => {
+                const active = idx === highlightIdx;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-label={`Ver destaque ${idx + 1}`}
+                    onClick={() => {
+                      setIsHighlightPlaying(false);
+                      goToHighlight(idx);
+                    }}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      active ? 'w-7 bg-white' : 'w-2 bg-white/35 hover:bg-white/60'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              aria-label={isHighlightPlaying ? 'Pausar destaques' : 'Reproduzir destaques'}
+              onClick={() => setIsHighlightPlaying((prev) => !prev)}
+              className="w-10 h-10 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.1] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {isHighlightPlaying ? (
+                <Pause className="w-3.5 h-3.5 fill-white" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+              )}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* SEÇÃO 4: "CONHECER MELHOR." (ACORDEÃO ANIMADO + CONTROLES VERTICAIS + PALCO AO VIVO) */}
       <section
         id="spotlight-closer-look"
-        className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08]"
+        className="scroll-mt-14 bg-[#101012] py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08]"
       >
         <div className="max-w-[1140px] mx-auto">
-          <h2 className="text-[32px] sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.06] text-white mb-10">
-            Conhecer melhor.
-          </h2>
+          <div data-sp-reveal className="flex items-end justify-between gap-4 mb-10">
+            <h2 className="text-[32px] sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
+              Conhecer melhor.
+            </h2>
 
-          <div className="rounded-[32px] bg-[#141416] border border-white/[0.08] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Coluna Esquerda: Pílulas interativas estilo Apple */}
+            {config.features.length > 1 && (
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Tópico anterior"
+                  onClick={() => {
+                    const prev =
+                      (activeFeatureIdx - 1 + config.features.length) % config.features.length;
+                    setActiveFeatureId(config.features[prev].id);
+                  }}
+                  className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronUp className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próximo tópico"
+                  onClick={() => {
+                    const next = (activeFeatureIdx + 1) % config.features.length;
+                    setActiveFeatureId(config.features[next].id);
+                  }}
+                  className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div
+            data-sp-reveal
+            className="rounded-[32px] bg-[#141416] border border-white/[0.08] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            {/* Coluna Esquerda: Acordeão expansível fluido */}
             <div className="lg:col-span-5 space-y-2.5">
               {config.features.map((feat) => {
                 const isActive = feat.id === activeFeature.id;
@@ -745,7 +1309,7 @@ export function AppleSpotlightPage({
                     key={feat.id}
                     type="button"
                     onClick={() => setActiveFeatureId(feat.id)}
-                    className={`w-full text-left rounded-[22px] p-4 sm:p-5 border transition-all cursor-pointer ${
+                    className={`w-full text-left rounded-[22px] p-4 sm:p-5 border transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[#1F1F23] border-white/[0.2] shadow-[0_12px_32px_rgba(0,0,0,0.4)]'
                         : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.06]'
@@ -764,161 +1328,239 @@ export function AppleSpotlightPage({
                       </span>
                     </div>
 
-                    {isActive && (
-                      <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-1.5">
-                        <div className="text-[15px] font-semibold text-white">{feat.title}</div>
-                        <p className="text-[13px] text-[#A1A1A6] leading-relaxed">{feat.body}</p>
-                      </div>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isActive && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{
+                            height: 'auto',
+                            opacity: 1,
+                            transition: { duration: 0.28, ease: APPLE_EASE },
+                          }}
+                          exit={{
+                            height: 0,
+                            opacity: 0,
+                            transition: { duration: 0.2, ease: APPLE_EASE },
+                          }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-1.5">
+                            <div className="text-[15px] font-semibold text-white">{feat.title}</div>
+                            <p className="text-[13px] text-[#A1A1A6] leading-relaxed">{feat.body}</p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </button>
                 );
               })}
             </div>
 
-            {/* Coluna Direita: Palco Dinâmico (Cores ao vivo / Comparação real de 2 tamanhos / Foto Editorial Apple) */}
+            {/* Coluna Direita: Palco Dinâmico com crossfade e zoom óptico */}
             <div className="lg:col-span-7">
               <div className="relative rounded-[26px] bg-[#09090B] border border-white/[0.07] min-h-[340px] sm:min-h-[430px] flex flex-col items-center justify-center overflow-hidden p-6 sm:p-10">
-                {activeFeature.mode === 'sizes' && config.hasTwoSizes ? (
-                  <div className="w-full flex flex-col items-center justify-center gap-6">
-                    <div className="flex items-end justify-center gap-6 sm:gap-12 w-full pt-4">
-                      {/* Modelo Pro (6,3") em escala física real menor */}
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
-                          <img
-                            src={activeColor.image}
-                            alt={config.hasTwoSizes.smallLabel}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-[88.5%] w-auto object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.75)]"
-                          />
-                        </div>
-                        <div className="text-center">
-                          <div className="text-[15px] font-semibold text-white">
-                            {config.hasTwoSizes.smallInch}
-                          </div>
-                          <div className="text-[11px] text-[#A1A1A6]">
-                            {config.hasTwoSizes.smallLabel} · {config.hasTwoSizes.smallMm}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Modelo Pro Max (6,9") em escala física real 100% */}
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
-                          <img
-                            src={activeColor.image}
-                            alt={config.hasTwoSizes.largeLabel}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-auto object-contain drop-shadow-[0_24px_44px_rgba(0,0,0,0.85)]"
-                          />
-                        </div>
-                        <div className="text-center">
-                          <div className="text-[15px] font-semibold text-white">
-                            {config.hasTwoSizes.largeInch}
-                          </div>
-                          <div className="text-[11px] text-[#A1A1A6]">
-                            {config.hasTwoSizes.largeLabel} · {config.hasTwoSizes.largeMm}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/[0.1] text-[11px] text-white/80">
-                      Proporção real lado a lado · mesmo chip e câmeras Pro nos dois tamanhos
-                    </div>
-                  </div>
-                ) : activeFeature.mode === 'editorial' && activeFeature.editorialImage ? (
-                  <img
-                    src={activeFeature.editorialImage}
-                    alt={activeFeature.title}
-                    decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full flex flex-col items-center justify-center gap-6">
-                    <div className="h-[230px] sm:h-[290px] flex items-center justify-center">
-                      <AppleColorMorphImage
-                        src={activeColor.image}
-                        alt={`${item.variant.title} — ${activeColor.name}`}
-                        accentHex={activeColor.hex}
-                        preloadUrls={colors.map((c) => c.image)}
-                        imgClassName="max-h-[230px] sm:max-h-[290px] drop-shadow-[0_24px_48px_rgba(0,0,0,0.8)]"
-                      />
-                    </div>
-                    {colors.length > 1 && (
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        {colors.map((c, idx) => (
-                          <button
-                            key={c.name}
-                            type="button"
-                            onClick={() => setColorIdx(idx)}
-                            className={`px-3 py-1.5 rounded-full text-[12px] font-medium inline-flex items-center gap-2 border transition-all cursor-pointer ${
-                              idx === colorIdx
-                                ? 'bg-white text-black border-white'
-                                : 'bg-white/[0.06] text-white/80 border-white/[0.1] hover:bg-white/[0.12]'
-                            }`}
-                          >
-                            <span
-                              className="w-3 h-3 rounded-full border border-black/20"
-                              style={{ backgroundColor: c.hex }}
+                <AnimatePresence mode="wait">
+                  {activeFeature.mode === 'sizes' && config.hasTwoSizes ? (
+                    <motion.div
+                      key="stage-sizes"
+                      initial={{ opacity: 0, scale: 0.97 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.35, ease: APPLE_EASE } }}
+                      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.2 } }}
+                      className="w-full flex flex-col items-center justify-center gap-6"
+                    >
+                      <div className="flex items-end justify-center gap-6 sm:gap-12 w-full pt-4">
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
+                            <img
+                              src={activeColor.image}
+                              alt={config.hasTwoSizes.smallLabel}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-[88.5%] w-auto object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.75)]"
                             />
-                            <span>{c.name}</span>
-                          </button>
-                        ))}
+                          </div>
+                          <div className="text-center">
+                            <div className="text-[15px] font-semibold text-white">
+                              {config.hasTwoSizes.smallInch}
+                            </div>
+                            <div className="text-[11px] text-[#A1A1A6]">
+                              {config.hasTwoSizes.smallLabel} · {config.hasTwoSizes.smallMm}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
+                            <img
+                              src={activeColor.image}
+                              alt={config.hasTwoSizes.largeLabel}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-auto object-contain drop-shadow-[0_24px_44px_rgba(0,0,0,0.85)]"
+                            />
+                          </div>
+                          <div className="text-center">
+                            <div className="text-[15px] font-semibold text-white">
+                              {config.hasTwoSizes.largeInch}
+                            </div>
+                            <div className="text-[11px] text-[#A1A1A6]">
+                              {config.hasTwoSizes.largeLabel} · {config.hasTwoSizes.largeMm}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      <div className="px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/[0.1] text-[11px] text-white/80">
+                        Proporção real lado a lado · mesmo chip e câmeras Pro nos dois tamanhos
+                      </div>
+                    </motion.div>
+                  ) : activeFeature.mode === 'editorial' && activeFeature.editorialImage ? (
+                    <motion.div
+                      key={`stage-ed-${activeFeature.id}`}
+                      initial={{ opacity: 0, scale: 1.04 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.45, ease: APPLE_EASE } }}
+                      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                      className="absolute inset-0"
+                    >
+                      <img
+                        src={activeFeature.editorialImage}
+                        alt={activeFeature.title}
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+                      />
+                      <div className="absolute bottom-4 left-5 right-5 text-[12px] font-medium text-white/85">
+                        {activeFeature.title}
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="stage-colors"
+                      initial={{ opacity: 0, scale: 0.97 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.35, ease: APPLE_EASE } }}
+                      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.2 } }}
+                      className="w-full flex flex-col items-center justify-center gap-6"
+                    >
+                      <div className="h-[230px] sm:h-[290px] flex items-center justify-center">
+                        <AppleColorMorphImage
+                          src={activeColor.image}
+                          alt={`${item.variant.title} — ${activeColor.name}`}
+                          accentHex={activeColor.hex}
+                          preloadUrls={colors.map((c) => c.image)}
+                          imgClassName="max-h-[230px] sm:max-h-[290px] drop-shadow-[0_24px_48px_rgba(0,0,0,0.8)]"
+                        />
+                      </div>
+                      {colors.length > 1 && (
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          {colors.map((c, idx) => (
+                            <button
+                              key={c.name}
+                              type="button"
+                              onClick={() => setColorIdx(idx)}
+                              className={`px-3 py-1.5 rounded-full text-[12px] font-medium inline-flex items-center gap-2 border transition-all cursor-pointer ${
+                                idx === colorIdx
+                                  ? 'bg-white text-black border-white'
+                                  : 'bg-white/[0.06] text-white/80 border-white/[0.1] hover:bg-white/[0.12]'
+                              }`}
+                            >
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/20"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                              <span>{c.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SEÇÃO 3: BENTO ESCURO DE ENGENHARIA (CÂMERA · CHIP · BATERIA) */}
-      <section className="py-14 sm:py-20 px-5 sm:px-8 border-t border-white/[0.08]">
+      {/* SEÇÃO 5: ENGENHARIA (CÂMERA · CHIP · BATERIA COM BARRAS DE ACENTO SCROLLTRIGGER) */}
+      <section
+        id="spotlight-engineering"
+        className="scroll-mt-14 bg-[#000000] py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08]"
+      >
         <div className="max-w-[1140px] mx-auto">
+          <div data-sp-reveal className="mb-10">
+            <h2 className="text-[32px] sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
+              Engenharia de ponta.
+            </h2>
+            <p className="text-[14px] sm:text-[16px] text-[#A1A1A6] mt-2">
+              Desempenho, óptica e autonomia calibrados na prática.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {config.bento.map((card) => (
-              <div
-                key={card.title}
-                className="rounded-[28px] bg-[#141416] border border-white/[0.08] p-7 flex flex-col justify-between gap-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-5">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#A1A1A6]">
-                      {card.eyebrow}
-                    </span>
-                    {card.icon === 'camera' ? (
-                      <Camera className="w-5 h-5 text-[#2997FF]" />
-                    ) : card.icon === 'chip' ? (
-                      <Cpu className="w-5 h-5 text-[#FF9F68]" />
-                    ) : (
-                      <BatteryCharging className="w-5 h-5 text-[#30D158]" />
-                    )}
-                  </div>
+            {config.bento.map((card, idx) => {
+              const barColor =
+                card.icon === 'camera'
+                  ? '#2997FF'
+                  : card.icon === 'chip'
+                  ? '#FF9F68'
+                  : '#30D158';
+              return (
+                <div
+                  key={card.title}
+                  data-sp-reveal
+                  data-sp-delay={String(idx * 0.09)}
+                  className="relative overflow-hidden rounded-[28px] bg-[#141416] border border-white/[0.08] p-7 flex flex-col justify-between gap-6"
+                >
+                  <div
+                    data-sp-accent-bar
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-0 h-[2px] origin-left"
+                    style={{ backgroundColor: barColor }}
+                  />
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-5">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#A1A1A6]">
+                        {card.eyebrow}
+                      </span>
+                      {card.icon === 'camera' ? (
+                        <Camera className="w-5 h-5 text-[#2997FF]" />
+                      ) : card.icon === 'chip' ? (
+                        <Cpu className="w-5 h-5 text-[#FF9F68]" />
+                      ) : (
+                        <BatteryCharging className="w-5 h-5 text-[#30D158]" />
+                      )}
+                    </div>
 
-                  <div className="text-[36px] sm:text-[42px] font-semibold tracking-[-0.04em] leading-none text-white">
-                    {card.metric}
-                  </div>
+                    <div className="text-[36px] sm:text-[42px] font-semibold tracking-[-0.04em] leading-none text-white">
+                      {card.metric}
+                    </div>
 
-                  <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white mt-3">
-                    {card.title}
-                  </h3>
-                  <p className="text-[13px] text-[#A1A1A6] leading-relaxed mt-2">
-                    {card.description}
-                  </p>
+                    <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white mt-3">
+                      {card.title}
+                    </h3>
+                    <p className="text-[13px] text-[#A1A1A6] leading-relaxed mt-2">
+                      {card.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* SEÇÃO 4: "VALE TROCAR? PODE APOSTAR." (COMPARADOR INTERATIVO IGUAL AO FINAL DO VÍDEO DA APPLE) */}
-      <section className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08] bg-[#0A0A0C]">
-        <div className="max-w-[1140px] mx-auto">
+      {/* SEÇÃO 6: "VALE TROCAR? PODE APOSTAR." (CONTAINER ELEVADO + TRANSIÇÃO AO TROCAR) */}
+      <section
+        id="spotlight-upgrade"
+        className="scroll-mt-14 py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08] bg-[#000000]"
+      >
+        <div
+          data-sp-reveal
+          className="max-w-[1140px] mx-auto rounded-[32px] bg-[#161618] border border-white/[0.08] p-6 sm:p-10"
+        >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <h2 className="text-[32px] sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
@@ -951,42 +1593,50 @@ export function AppleSpotlightPage({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeUpgrade.tiles.map((tile) => (
-              <div
-                key={tile.label}
-                className="rounded-[24px] bg-[#161618] border border-white/[0.08] p-6 space-y-2"
-              >
-                <div className="text-[12px] font-medium text-[#A1A1A6]">{tile.label}</div>
-                <div className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.03em] text-white leading-tight">
-                  {tile.value}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeUpgrade.fromModel}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: APPLE_EASE } }}
+              exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              {activeUpgrade.tiles.map((tile) => (
+                <div
+                  key={tile.label}
+                  className="rounded-[22px] bg-[#0A0A0C] border border-white/[0.07] p-6 space-y-2"
+                >
+                  <div className="text-[12px] font-medium text-[#A1A1A6]">{tile.label}</div>
+                  <div className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.03em] text-white leading-tight">
+                    {tile.value}
+                  </div>
+                  <p className="text-[12.5px] text-[#86868B] leading-relaxed">{tile.note}</p>
                 </div>
-                <p className="text-[12.5px] text-[#86868B] leading-relaxed">{tile.note}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
-      {/* SEÇÃO 5: POR QUE COMPRAR NA IPLEASE® + CTA FINAL */}
-      <section className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08]">
+      {/* SEÇÃO 7: POR QUE COMPRAR NA IPLEASE® + CTA FINAL */}
+      <section className="py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.08] bg-[#000000]">
         <div className="max-w-[1140px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-            <div className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
+            <div data-sp-reveal data-sp-delay="0" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
               <ShieldCheck className="w-6 h-6 text-[#30D158]" />
               <h3 className="text-[16px] font-semibold text-white">Procedência e garantia oficial</h3>
               <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
                 Lacrados com 1 ano de garantia mundial Apple e verificação de IMEI na hora.
               </p>
             </div>
-            <div className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
+            <div data-sp-reveal data-sp-delay="0.08" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
               <RefreshCw className="w-6 h-6 text-[#2997FF]" />
               <h3 className="text-[16px] font-semibold text-white">Troca Inteligente na hora</h3>
               <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
                 Avalie seu iPhone ou Apple atual e use o valor direto na entrada do novo modelo.
               </p>
             </div>
-            <div className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
+            <div data-sp-reveal data-sp-delay="0.16" className="rounded-[24px] bg-[#141416] border border-white/[0.08] p-6 space-y-2">
               <Truck className="w-6 h-6 text-[#FF9F68]" />
               <h3 className="text-[16px] font-semibold text-white">Retirada SP ou envio Brasil</h3>
               <p className="text-[13px] text-[#A1A1A6] leading-relaxed">
@@ -995,9 +1645,15 @@ export function AppleSpotlightPage({
             </div>
           </div>
 
-          <div className="rounded-[32px] bg-gradient-to-br from-[#1C1C20] to-[#111114] border border-white/[0.1] p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div
+            data-sp-reveal
+            className="rounded-[32px] bg-gradient-to-br from-[#1C1C20] to-[#111114] border border-white/[0.1] p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+          >
             <div>
-              <div className="text-[12px] font-medium text-[#A1A1A6] mb-1">Pronto para escolher o seu?</div>
+              <div className="text-[12px] font-medium text-[#A1A1A6] mb-1">
+                <span className="font-light text-[#30D158]">i</span>
+                <span className="font-semibold text-white">Please</span>® · Pronto para escolher o seu?
+              </div>
               <h3 className="text-[26px] sm:text-[34px] font-semibold tracking-[-0.03em] text-white">
                 Configure seu {item.variant.title}.
               </h3>

@@ -903,6 +903,7 @@ export function AppleCatalogModal({
               /* ==================== PÁGINA EXPLORAR CINEMATOGRÁFICA (SOMENTE DESTAQUES APPLE) ==================== */
               <AppleSpotlightPage
                 item={activeProduct}
+                scrollContainerRef={scrollContainerRef}
                 onBackToCatalog={() => {
                   setProductViewMode('buy');
                   setActiveProductUid(null);
