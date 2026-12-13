@@ -9,9 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Instagram,
-  LayoutGrid,
-  Orbit,
-  Search,
   X,
 } from 'lucide-react';
 import {
@@ -321,118 +318,6 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
     });
   }, [filteredProducts, safeActiveIndex, total]);
 
-  const countByFilter = useMemo(
-    () => ({
-      todos: CATALOG_PRODUCTS.length,
-      lacrado: CATALOG_PRODUCTS.filter((p) => p.condition === 'lacrado').length,
-      seminovo: CATALOG_PRODUCTS.filter((p) => p.condition === 'seminovo').length,
-      ecossistema: CATALOG_PRODUCTS.filter((p) => p.condition === 'ecossistema' || p.id === 'familia-iphone-18').length,
-    }),
-    []
-  );
-
-  const getVariantIdx = (product: CatalogProduct) => {
-    const raw = variantByProduct[product.id] ?? 0;
-    return raw < product.variants.length ? raw : 0;
-  };
-
-  const getActiveVariant = (product: CatalogProduct): CatalogVariant =>
-    product.variants[getVariantIdx(product)] ?? product.variants[0];
-
-  const getColorIdx = (product: CatalogProduct, variantIdx: number) => {
-    const variant = product.variants[variantIdx] ?? product.variants[0];
-    const key = `${product.id}:${variantIdx}`;
-    const raw = colorByVariantKey[key] ?? 0;
-    return raw < variant.colors.length ? raw : 0;
-  };
-
-  const selectVariant = (product: CatalogProduct, nextVariantIdx: number) => {
-    markManualInteract();
-    setVariantByProduct((prev) => ({ ...prev, [product.id]: nextVariantIdx }));
-    if (activeProduct && activeProduct.id === product.id) {
-      const nextVariant = product.variants[nextVariantIdx] ?? product.variants[0];
-      setSelectedStorage(nextVariant.options[0] ?? '');
-    }
-  };
-
-  const openInAppleBuyPage = (item: CatalogProduct) => {
-    const vIdx = variantByProduct[item.id] ?? 0;
-    const activeVariant = item.variants[vIdx] ?? item.variants[0];
-    if (onOpenCatalog && activeVariant) {
-      const matched = findCatalogItemByTitle(activeVariant.title);
-      if (matched) {
-        onOpenCatalog({ productUid: matched.uid, category: matched.category });
-        return;
-      }
-      onOpenCatalog({ query: activeVariant.title });
-      return;
-    }
-    openInAppleBuyPage(item);
-  };
-
-    const selectColor = (productId: string, variantIdx: number, nextColorIdx: number) => {
-    markManualInteract();
-    setColorByVariantKey((prev) => ({
-      ...prev,
-      [`${productId}:${variantIdx}`]: nextColorIdx,
-    }));
-  };
-
-  const buildSelectionLabel = (item: CatalogProduct) => {
-    const vIdx = getVariantIdx(item);
-    const variant = item.variants[vIdx] ?? item.variants[0];
-    const cIdx = getColorIdx(item, vIdx);
-    const color = variant.colors[cIdx] ?? variant.colors[0];
-    const parts = [color?.name, item.conditionLabel].filter(Boolean);
-    return `${variant.title} (${parts.join(' · ')})`;
-  };
-
-  useEffect(() => {
-    const onNavigate = (event: Event) => {
-      const detail = (event as CustomEvent<IPleaseNavigateDetail>).detail;
-      if (!detail) return;
-      if (!detail.vitrineFilter && !detail.vitrineProductId) return;
-      markManualInteract();
-      setIsFilterSwitching(true);
-      setSearchQuery('');
-      const nextFilter: FilterKey = detail.vitrineFilter ?? 'todos';
-      setActiveFilter(nextFilter);
-      setDragOffsetPx(0);
-
-      if (detail.vitrineProductId) {
-        const list =
-          nextFilter === 'todos'
-            ? CATALOG_PRODUCTS
-            : nextFilter === 'ecossistema'
-              ? CATALOG_PRODUCTS.filter((item) => item.condition === 'ecossistema' || item.category === 'ecossistema')
-              : CATALOG_PRODUCTS.filter((item) => item.condition === nextFilter);
-        const prodIdx = list.findIndex((item) => item.id === detail.vitrineProductId);
-        if (prodIdx >= 0) {
-          setActiveIndex(prodIdx);
-          const prod = list[prodIdx];
-          if (detail.vitrineVariantQuery && prod.variants.length > 1) {
-            const q = normalizeText(detail.vitrineVariantQuery);
-            const vIdx = prod.variants.findIndex(
-              (v) => normalizeText(v.label) === q || normalizeText(v.title) === q || normalizeText(v.title).includes(q)
-            );
-            if (vIdx >= 0) {
-              setVariantByProduct((prev) => ({ ...prev, [prod.id]: vIdx }));
-            }
-          }
-        } else {
-          setActiveIndex(0);
-        }
-      } else {
-        setActiveIndex(0);
-      }
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsFilterSwitching(false));
-      });
-    };
-    window.addEventListener(IPLEASE_NAVIGATE_EVENT, onNavigate);
-    return () => window.removeEventListener(IPLEASE_NAVIGATE_EVENT, onNavigate);
-  }, []);
 
   const handleFilterChange = (nextFilter: FilterKey) => {
     markManualInteract();
@@ -700,51 +585,33 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
           100% { opacity: 1; transform: scale(1); }
         }
       `}</style>
-      {/* CABEÇALHO + CONTROLE COMPACTO EM 1 LINHA */}
+      {/* CABEÇALHO LIMPO PADRÃO APPLE */}
       <div className="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-10">
-        <div data-vitrine-reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7 sm:mb-9">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-black/[0.07] shadow-[0_2px_10px_rgba(0,0,0,0.03)] text-[11.5px] font-medium text-[#1D1D1F] mb-3.5">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00A82D] opacity-70" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00A82D]" />
-              </span>
-              <span>Estoque real atualizado hoje · {FLAT_CATALOG_ITEMS.length} configurações oficiais</span>
-            </div>
-            <h2 className="text-[32px] sm:text-[46px] lg:text-[54px] tracking-[-0.035em] leading-[1.02]">
-              <span className="font-semibold text-[#1D1D1F]">Escolha o Apple que muda tudo.</span>{' '}
-              <span className="font-light text-[#6E6E73]">Curadoria iPlease®.</span>
-            </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[12px] sm:text-[13px] text-[#6E6E73]">
-              <span>Garantia Apple 1 ano nos lacrados</span>
-              <span className="text-black/20">·</span>
-              <span>Seminovos auditados em 34 pontos</span>
-              <span className="text-black/20">·</span>
-              <span>Seu Apple entra na troca</span>
-              <span className="text-black/20">·</span>
-              <span>Em até 18×</span>
-            </div>
-          </div>
+        <div data-vitrine-reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 sm:mb-8">
+          <h2 className="text-[32px] sm:text-[46px] lg:text-[54px] tracking-[-0.035em] leading-[1.04]">
+            <span className="font-semibold text-[#1D1D1F]">Conheça a família.</span>{' '}
+            <span className="font-light text-[#6E6E73]">Lacrado ou seminovo.</span>
+          </h2>
 
           {onOpenCatalog && (
             <button
               type="button"
-              onClick={() => onOpenCatalog({ category: 'Todos', query: searchQuery.trim() || undefined })}
-              className="inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] sm:text-[14px] font-semibold shadow-[0_10px_26px_rgba(0,113,227,0.24)] transition-colors self-start lg:self-end shrink-0 cursor-pointer"
+              onClick={() => onOpenCatalog({ category: 'Todos' })}
+              className="inline-flex items-center gap-0.5 text-[15px] sm:text-[17px] font-normal text-[#0071E3] hover:underline self-start sm:self-end shrink-0 pb-1 cursor-pointer"
             >
-              <span>Abrir Catálogo Oficial ({FLAT_CATALOG_ITEMS.length})</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.2]" />
+              <span>Explorar catálogo</span>
+              <ChevronRight className="w-4 h-4 stroke-[2]" />
             </button>
           )}
         </div>
 
-        {/* Barra Única Limpa: Categorias + Busca + 3D/Grade */}
-        <div data-vitrine-reveal className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-8 sm:mb-10">
+        {/* Filtro discreto sem busca duplicada nem contadores */}
+        <div data-vitrine-reveal className="mb-8 sm:mb-10">
           <div className="overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0">
             <div
               role="tablist"
               aria-label="Filtrar por modalidade"
-              className="inline-flex items-center gap-1 p-1 rounded-full bg-black/[0.05] border border-black/[0.06]"
+              className="inline-flex items-center gap-1 p-1 rounded-full bg-black/[0.045]"
             >
               {FILTER_TABS.map((tab) => {
                 const isSelected = activeFilter === tab.key;
@@ -755,85 +622,17 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                     aria-selected={isSelected}
                     type="button"
                     onClick={() => handleFilterChange(tab.key)}
-                    className={`shrink-0 h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-[13px] font-medium transition-colors duration-200 cursor-pointer flex items-center gap-1.5 ${
+                    className={`shrink-0 h-8 px-4 rounded-full text-[12px] sm:text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#111114] text-white'
-                        : 'text-[#48484E] hover:text-[#111114]'
+                        ? 'bg-[#1D1D1F] text-white'
+                        : 'text-[#48484E] hover:text-[#1D1D1F]'
                     }`}
                   >
                     <span className="sm:hidden">{tab.mobileLabel}</span>
                     <span className="hidden sm:inline">{tab.label}</span>
-                    <span
-                      className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-full ${
-                        isSelected
-                          ? 'bg-white/15 text-white/90'
-                          : 'bg-black/[0.06] text-[#6E6E73]'
-                      }`}
-                    >
-                      {countByFilter[tab.key]}
-                    </span>
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-[290px]">
-              <Search className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setActiveIndex(0);
-                }}
-                placeholder="Buscar modelo (ex: 17 Air, Duo, Watch)"
-                aria-label="Buscar modelo Apple"
-                className="w-full h-10 pl-10 pr-9 rounded-full bg-white border border-black/[0.09] text-[16px] sm:text-[13px] text-[#111114] placeholder:text-[#6E6E73] focus:outline-none focus:border-[#111114] transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setActiveIndex(0);
-                  }}
-                  aria-label="Limpar busca"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black/[0.06] hover:bg-black/15 flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <X className="w-3 h-3 text-[#111114]" />
-                </button>
-              )}
-            </div>
-
-            <div className="inline-flex items-center p-1 rounded-full bg-black/[0.05] border border-black/[0.06] shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode('carousel')}
-                aria-label="Visualização 3D"
-                className={`h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'carousel'
-                    ? 'bg-[#111114] text-white'
-                    : 'text-[#58585E] hover:text-[#111114]'
-                }`}
-              >
-                <Orbit className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">3D</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                aria-label="Visualização em grade"
-                className={`h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[#111114] text-white'
-                    : 'text-[#58585E] hover:text-[#111114]'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Grade</span>
-              </button>
             </div>
           </div>
         </div>
@@ -1429,14 +1228,14 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
 
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.1em] text-[#30D158]">
-                  <span>Catálogo Oficial iPlease® · {FLAT_CATALOG_ITEMS.length} configurações</span>
-                </div>
                 <h3 className="text-[28px] sm:text-[38px] lg:text-[42px] font-semibold tracking-[-0.035em] leading-[1.06]">
-                  Compare modelos, troque cores ao vivo e monte o seu.
+                  Catálogo completo.{' '}
+                  <span className="text-white/55 font-normal">
+                    Compare, escolha a cor e monte o seu.
+                  </span>
                 </h3>
-                <p className="text-[14px] sm:text-[15px] text-white/70 max-w-xl leading-relaxed">
-                  Abra a experiência completa de loja Apple com comparador lado a lado, escolha de acabamento, armazenamento, Troca Inteligente e consulta imediata no WhatsApp.
+                <p className="text-[14px] sm:text-[15px] text-white/65 max-w-xl leading-relaxed">
+                  Todos os modelos de iPhone, Mac, iPad, Apple Watch, AirPods e acessórios em um só lugar — com comparador lado a lado e configuração passo a passo.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
