@@ -7,6 +7,9 @@ dist/
 .env
 .env.*
 
+# Agentes, skills e memória local (nunca subir para produção)
+.agent/
+
 # Scripts, auditorias e temporários locais
 audit_sheets/
 audit_sheets_v8/
@@ -19,3 +22,4 @@ tests/
 projeto_iplease.txt
 v11_duo_audit.png
 design-v2.md
+HERO_MATH_PROMPT.md
