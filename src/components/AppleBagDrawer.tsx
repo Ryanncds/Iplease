@@ -131,9 +131,15 @@ export function AppleBagDrawer({
             {/* Header */}
             <div className="shrink-0 px-5 sm:px-6 pt-5 pb-4 border-b border-black/[0.07]">
               <div className="flex items-center justify-between gap-3 mb-4">
-                <h2 className="text-[22px] font-semibold tracking-[-0.03em]">
-                  {activeTab === 'bag' ? 'Sua Sacola' : 'Itens Salvos'}
-                </h2>
+                <div>
+                  <h2 className="text-[22px] font-semibold tracking-[-0.03em] leading-tight">
+                    {activeTab === 'bag' ? 'Sua Sacola' : 'Itens Salvos'}
+                  </h2>
+                  <p className="text-[11.5px] text-[#6E6E73] mt-0.5">
+                    <span className="font-light text-[#00A82D]">i</span>
+                    <span className="font-semibold text-[#1D1D1F]">Please</span>® · Atendimento personalizado
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={onClose}

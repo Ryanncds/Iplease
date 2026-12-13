@@ -1489,12 +1489,13 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
               <div className="inline-flex items-center gap-2 text-xs font-medium text-white/70">
                 <Instagram className="w-4 h-4" />
                 <span>{INSTAGRAM_HANDLE}</span>
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#00A82D]" />
               </div>
               <h3 className="mt-3 text-2xl sm:text-[30px] font-semibold tracking-[-0.03em] leading-[1.08]">
                 Estoque real nos Stories todos os dias.
               </h3>
               <p className="mt-2 text-sm text-white/65 leading-relaxed">
-                Veja os seminovos gravados na mão, chegadas de lacrados e entregas diárias direto
+                Veja os unboxings, seminovos gravados na mão, chegadas de lacrados e entregas diárias direto
                 no nosso Instagram.
               </p>
             </div>

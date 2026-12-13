@@ -102,10 +102,10 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
     >
       <div className="w-full max-w-[1120px] mx-auto px-5 sm:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 sm:gap-6 mb-6 sm:mb-12">
-          <h2 className="text-[28px] sm:text-[44px] lg:text-[50px] font-semibold tracking-[-0.04em] leading-[1.06] text-[#1D1D1F] max-w-[640px]">
-            Assistência técnica especializada.
+          <h2 className="text-[28px] sm:text-[44px] lg:text-[50px] font-semibold tracking-[-0.04em] leading-[1.06] text-[#1D1D1F] max-w-[660px]">
+            <span className="font-light text-[#00A82D]">i</span>Please Lab.
             <br />
-            <span className="text-[#6E6E73]">Cuidado de fábrica, por dentro.</span>
+            <span className="text-[#6E6E73]">Assistência técnica de fábrica, por dentro.</span>
           </h2>
 
           <p className="text-[14px] sm:text-[16px] leading-[1.52] sm:leading-[1.58] text-[#6E6E73] max-w-[380px] lg:pb-1">

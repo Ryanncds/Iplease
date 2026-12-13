@@ -587,18 +587,26 @@ export function AppleCatalogModal({
           >
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               {activeProduct || compareOpen ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCompareOpen(false);
-                    setActiveProductUid(null);
-                    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="h-8 px-2.5 -ml-1 rounded-full hover:bg-black/[0.05] inline-flex items-center gap-1 text-[13px] font-medium text-[#0071E3] shrink-0 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4 stroke-[2]" />
-                  <span>Catálogo</span>
-                </button>
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareOpen(false);
+                      setActiveProductUid(null);
+                      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="h-8 px-2.5 -ml-1 rounded-full hover:bg-black/[0.05] inline-flex items-center gap-1 text-[13px] font-medium text-[#0071E3] shrink-0 transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4 stroke-[2]" />
+                    <span>Catálogo</span>
+                  </button>
+                  <span className="hidden md:inline text-black/15 select-none">|</span>
+                  <span className="hidden md:flex items-baseline text-[15px] tracking-[-0.035em] text-[#1D1D1F] whitespace-nowrap shrink-0 select-none">
+                    <span className="font-light text-[#00A82D]">i</span>
+                    <span className="font-semibold">Please</span>
+                    <sup className="text-[0.52em] opacity-45 ml-0.5 font-normal">®</sup>
+                  </span>
+                </div>
               ) : (
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <button
@@ -1714,8 +1722,9 @@ export function AppleCatalogModal({
                           <div className="text-[14px] font-semibold text-[#1D1D1F]">
                             {activeProduct.variant.title}
                           </div>
-                          <div className="text-[12px] text-[#6E6E73] mt-1">
-                            Procedência verificada · Garantia oficial
+                          <div className="text-[12px] text-[#6E6E73] mt-1 inline-flex items-center justify-center gap-1.5">
+                            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#00A82D] shrink-0" />
+                            <span>Selo de Procedência iPlease® · Garantia oficial</span>
                           </div>
                         </div>
 

@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { PhysicsRgbText } from './PhysicsRgbText';
 import { buildWhatsAppUrl } from '../data/iplease';
 import { dispatchFooterContext } from '../lib/footerContext';
@@ -81,6 +81,61 @@ export function IPleaseExperienceSection({ onOpenDrawer }: IPleaseExperienceSect
             <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-[13px] text-[#6E6E73] leading-snug">
               envio segurado
             </p>
+          </div>
+        </div>
+
+        {/* 2 lojas físicas em formato editorial minimalista */}
+        <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+          <div className="rounded-[22px] bg-[#F5F5F7] border border-black/[0.05] p-6 sm:p-7 flex flex-col justify-between gap-4">
+            <div>
+              <h3 className="text-[19px] sm:text-[21px] font-semibold tracking-[-0.025em] text-[#1D1D1F]">
+                Golden Office Jundiaí
+              </h3>
+              <div className="mt-1 text-[12px] font-medium text-[#6E6E73]">
+                Jundiaí · SP · Seg a Sáb, 09h às 20h
+              </div>
+              <p className="mt-3 text-[13.5px] leading-[1.52] text-[#58585E]">
+                Atendimento privativo com hora marcada, conferência completa e transferência
+                assistida na retirada.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                emitClosingContext();
+                onOpenDrawer('Retirada — Golden Office Jundiaí');
+              }}
+              className="inline-flex items-center gap-0.5 text-[13.5px] font-medium text-[#0066CC] hover:underline self-start cursor-pointer"
+            >
+              <span>Agendar em Jundiaí</span>
+              <ChevronRight className="w-4 h-4 stroke-[2]" />
+            </button>
+          </div>
+
+          <div className="rounded-[22px] bg-[#F5F5F7] border border-black/[0.05] p-6 sm:p-7 flex flex-col justify-between gap-4">
+            <div>
+              <h3 className="text-[19px] sm:text-[21px] font-semibold tracking-[-0.025em] text-[#1D1D1F]">
+                Campo Limpo Paulista
+              </h3>
+              <div className="mt-1 text-[12px] font-medium text-[#6E6E73]">
+                Loja Física iPlease® · Seg a Sáb, 09h às 20h
+              </div>
+              <p className="mt-3 text-[13.5px] leading-[1.52] text-[#58585E]">
+                Avaliação do seu usado na hora, vitrine presencial de lacrados e seminovos e
+                bancada técnica própria.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                emitClosingContext();
+                onOpenDrawer('Retirada — Campo Limpo Paulista');
+              }}
+              className="inline-flex items-center gap-0.5 text-[13.5px] font-medium text-[#0066CC] hover:underline self-start cursor-pointer"
+            >
+              <span>Agendar em Campo Limpo</span>
+              <ChevronRight className="w-4 h-4 stroke-[2]" />
+            </button>
           </div>
         </div>
 

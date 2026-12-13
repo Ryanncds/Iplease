@@ -278,6 +278,156 @@ class WebGLBoundary extends Component<{ children: ReactNode; fallback: ReactNode
 }
 
 /**
+ * Notificação nativa estilo iOS Liquid Glass ("iPlease · agora") animada com mola real
+ * quando a tela OLED acende após o unboxing.
+ */
+function drawIosBrandNotification(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  isWideOrSquare: boolean,
+  notifProgress: number
+) {
+  const t = clamp01(notifProgress);
+  if (t <= 0.005) return;
+
+  const spring = t >= 0.999 ? 1 : 1 - Math.exp(-8.2 * t) * Math.cos(10.8 * t);
+  const alpha = clamp01(t / 0.24);
+  const scale = 0.88 + 0.12 * spring;
+  const offsetY = (1 - spring) * (h * 0.045);
+
+  const cardW = isWideOrSquare ? w * 0.56 : w * 0.875;
+  const cardH = isWideOrSquare ? h * 0.125 : h * 0.104;
+  const radius = isWideOrSquare ? Math.min(w, h) * 0.036 : w * 0.056;
+  const cx = w * 0.5;
+  const cy = isWideOrSquare ? h * 0.72 : h * 0.742;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy + offsetY);
+  ctx.scale(scale, scale);
+
+  // Sombra ambiente + corpo vidro fosco escuro iOS
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+  ctx.shadowBlur = Math.round(cardH * 0.22);
+  ctx.shadowOffsetY = Math.round(cardH * 0.075);
+  ctx.fillStyle = 'rgba(20, 24, 34, 0.50)';
+  ctx.beginPath();
+  ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+  ctx.fill();
+  ctx.restore();
+
+  // Brilho interno vertical Liquid Glass
+  const innerGrad = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
+  innerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.17)');
+  innerGrad.addColorStop(1, 'rgba(255, 255, 255, 0.03)');
+  ctx.fillStyle = innerGrad;
+  ctx.beginPath();
+  ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+  ctx.fill();
+
+  // Feixe especular sutil varrendo o vidro apenas durante a entrada
+  if (t > 0.18 && t < 0.82) {
+    const sheenT = (t - 0.18) / 0.64;
+    const sheenX = -cardW * 0.7 + sheenT * (cardW * 1.4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+    ctx.clip();
+    const sheenGrad = ctx.createLinearGradient(sheenX - cardW * 0.18, -cardH / 2, sheenX + cardW * 0.18, cardH / 2);
+    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    sheenGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+    sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheenGrad;
+    ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+    ctx.restore();
+  }
+
+  // Borda especular fina superior -> inferior
+  const borderGrad = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
+  borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+  borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.10)');
+  ctx.strokeStyle = borderGrad;
+  ctx.lineWidth = Math.max(1.5, cardW * 0.0028);
+  ctx.beginPath();
+  ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+  ctx.stroke();
+
+  // Ícone de App Squircle branco com monograma oficial iP
+  const padX = cardW * 0.045;
+  const iconSize = cardH * 0.56;
+  const iconR = iconSize * 0.24;
+  const iconX = -cardW / 2 + padX;
+  const iconY = -iconSize / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
+  ctx.shadowBlur = Math.round(iconSize * 0.14);
+  ctx.shadowOffsetY = Math.round(iconSize * 0.04);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.roundRect(iconX, iconY, iconSize, iconSize, iconR);
+  ctx.fill();
+  ctx.restore();
+
+  // Monograma "i" verde (#00A82D) + "P" grafite (#1D1D1F) centralizado no squircle
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  const iFont = `300 ${Math.round(iconSize * 0.54)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+  const pFont = `700 ${Math.round(iconSize * 0.54)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+  ctx.font = iFont;
+  const wI = ctx.measureText('i').width;
+  ctx.font = pFont;
+  const wP = ctx.measureText('P').width;
+  const totalMonogramW = wI + wP;
+  const startMonogramX = iconX + (iconSize - totalMonogramW) * 0.5;
+  const monoY = 1;
+
+  ctx.textAlign = 'left';
+  ctx.font = iFont;
+  ctx.fillStyle = '#00A82D';
+  ctx.fillText('i', startMonogramX, monoY);
+  ctx.font = pFont;
+  ctx.fillStyle = '#1D1D1F';
+  ctx.fillText('P', startMonogramX + wI, monoY);
+  ctx.restore();
+
+  // Tipografia nativa de notificação iOS
+  const tx = iconX + iconSize + cardW * 0.038;
+  const rightEdge = cardW / 2 - padX;
+  const titleSize = Math.round(cardH * 0.165);
+  const bodySize = Math.round(cardH * 0.172);
+  const subSize = Math.round(cardH * 0.145);
+
+  ctx.textBaseline = 'middle';
+
+  // Linha 1: Título do app + "agora"
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('iPlease', tx, -cardH * 0.21);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+  ctx.font = `400 ${Math.round(cardH * 0.138)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('agora', rightEdge, -cardH * 0.21);
+
+  // Linha 2: Mensagem principal
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.font = `600 ${bodySize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('O seu novo Apple chegou.', tx, cardH * 0.04);
+
+  // Linha 3: Assinatura limpa
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.font = `400 ${subSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('Procedência garantida · @ipleaseoficial', tx, cardH * 0.26);
+
+  ctx.restore();
+}
+
+/**
  * Desenha a tela de bloqueio iOS com relógio em TEMPO REAL (horário e data reais do dispositivo)
  * preservando o papel de parede original do modelo 3D.
  */
@@ -285,7 +435,8 @@ function paintLiveLockScreen(
   canvas: HTMLCanvasElement,
   origImage: CanvasImageSource | null,
   date: Date,
-  hasCustomWallpaper = false
+  hasCustomWallpaper = false,
+  notifProgress = 0
 ) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
@@ -392,6 +543,7 @@ function paintLiveLockScreen(
     ctx.font = `600 ${Math.round(baseUnit * 0.275)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Inter", sans-serif`;
     ctx.fillText(`${hh}:${mm}`, 0, 0);
     ctx.restore();
+    drawIosBrandNotification(ctx, w, h, true, notifProgress);
     return;
   }
 
@@ -418,7 +570,40 @@ function paintLiveLockScreen(
   ctx.fillStyle = topScrim;
   ctx.fillRect(0, 0, w, h * 0.34);
 
-  // 2. Data curta elegante acima do relógio (ex: "Sex, 11 dez")
+  // 2. Barra de status iOS discreta (iPlease à esquerda, 5G + bateria à direita) + Data curta acima do relógio
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowBlur = 4;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.font = `600 ${Math.round(w * 0.033)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText('iPlease', w * 0.135, h * 0.036);
+
+  const batW = w * 0.056;
+  const batH = w * 0.028;
+  const batX = w * 0.84 - batW * 0.5;
+  const batY = h * 0.036 - batH * 0.5;
+  ctx.textAlign = 'right';
+  ctx.fillText('5G', batX - w * 0.018, h * 0.036);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+  ctx.lineWidth = Math.max(1.5, w * 0.0025);
+  ctx.beginPath();
+  ctx.roundRect(batX, batY, batW, batH, batH * 0.28);
+  ctx.stroke();
+
+  const innerPad = Math.max(2, w * 0.004);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.beginPath();
+  ctx.roundRect(batX + innerPad, batY + innerPad, batW - innerPad * 2, batH - innerPad * 2, batH * 0.16);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(batX + batW + w * 0.005, h * 0.036, batH * 0.16, -Math.PI / 2, Math.PI / 2);
+  ctx.fill();
+  ctx.restore();
+
   const rawDate = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'short',
     day: 'numeric',
@@ -540,6 +725,8 @@ function paintLiveLockScreen(
   ctx.roundRect(w * 0.31, h * 0.964, w * 0.38, h * 0.0065, 8);
   ctx.fill();
   ctx.restore();
+
+  drawIosBrandNotification(ctx, w, h, false, notifProgress);
 }
 
 /**
@@ -906,6 +1093,7 @@ function PhoneModel({
   wakeProgressRef,
   peelProgressRef,
   isActive = true,
+  reducedMotion = false,
 }: {
   modelPath: string;
   isLightGlass?: boolean;
@@ -915,14 +1103,13 @@ function PhoneModel({
   wakeProgressRef: React.MutableRefObject<number>;
   peelProgressRef?: React.MutableRefObject<number>;
   isActive?: boolean;
+  reducedMotion?: boolean;
 }) {
   const { scene } = useGLTF(modelPath, true);
   const wakeUniformRef = useRef<{ value: number }>({ value: wakeProgressRef.current });
-
-  useFrame(() => {
-    if (!isActive) return;
-    wakeUniformRef.current.value = wakeProgressRef.current;
-  });
+  const notifElapsedRef = useRef(reducedMotion ? 1 : 0);
+  const lastPaintedNotifRef = useRef(reducedMotion ? 1 : 0);
+  const lastPaintClockMsRef = useRef(0);
 
   const normalized = useMemo(() => {
     const clone = cloneSkinned(scene);
@@ -1188,7 +1375,7 @@ function PhoneModel({
             const cachedCustomWall = customWallpaperPath ? loadWallpaperImage(customWallpaperPath) : null;
             const origImgSource: CanvasImageSource | null =
               cachedCustomWall || ((sourceTex?.image as CanvasImageSource | undefined) ?? null);
-            paintLiveLockScreen(screenCanvas, origImgSource, new Date(), Boolean(cachedCustomWall));
+            paintLiveLockScreen(screenCanvas, origImgSource, new Date(), Boolean(cachedCustomWall), reducedMotion ? 1 : 0);
 
             const liveTex = new THREE.CanvasTexture(screenCanvas);
             liveTex.flipY = sourceTex ? sourceTex.flipY : false;
@@ -1400,6 +1587,37 @@ function PhoneModel({
     };
   }, [scene, modelPath, isLightGlass, frameFinish, customWallpaperPath, liveClockScreen]);
 
+  useFrame((_, delta) => {
+    if (!isActive) return;
+    const w = wakeProgressRef.current;
+    wakeUniformRef.current.value = w;
+
+    if (reducedMotion || normalized.liveScreens.length === 0) return;
+
+    if (w >= 0.72 && lastPaintedNotifRef.current < 1) {
+      notifElapsedRef.current = Math.min(0.72, notifElapsedRef.current + Math.min(delta, 0.05));
+      const nextT = clamp01(notifElapsedRef.current / 0.72);
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (nowMs - lastPaintClockMsRef.current >= 28 || nextT >= 1) {
+        const now = new Date();
+        for (const s of normalized.liveScreens) {
+          paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), nextT);
+          s.texture.needsUpdate = true;
+        }
+        lastPaintedNotifRef.current = nextT;
+        lastPaintClockMsRef.current = nowMs;
+      }
+    } else if (w < 0.15 && lastPaintedNotifRef.current > 0) {
+      notifElapsedRef.current = 0;
+      lastPaintedNotifRef.current = 0;
+      const now = new Date();
+      for (const s of normalized.liveScreens) {
+        paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), 0);
+        s.texture.needsUpdate = true;
+      }
+    }
+  });
+
   // Se o wallpaper oficial HD ainda estiver baixando no 1º frame, aplica instantaneamente assim que carregar
   useEffect(() => {
     if (!customWallpaperPath || normalized.liveScreens.length === 0) return;
@@ -1409,7 +1627,7 @@ function PhoneModel({
       const now = new Date();
       for (const s of normalized.liveScreens) {
         s.origImage = loadedImg;
-        paintLiveLockScreen(s.canvas, loadedImg, now, true);
+        paintLiveLockScreen(s.canvas, loadedImg, now, true, lastPaintedNotifRef.current);
         s.texture.needsUpdate = true;
       }
     });
@@ -1429,7 +1647,7 @@ function PhoneModel({
       if (key === lastMinuteKey) return;
       lastMinuteKey = key;
       for (const s of normalized.liveScreens) {
-        paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath));
+        paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), lastPaintedNotifRef.current);
         s.texture.needsUpdate = true;
       }
     };
@@ -2444,6 +2662,7 @@ function HeroStageRig({
               wakeProgressRef={wakeProgressRef}
               peelProgressRef={showBox ? peelProgressRef : undefined}
               isActive={true}
+              reducedMotion={reducedMotion}
             />
           </Suspense>
         </group>
@@ -3065,11 +3284,15 @@ function CinematicStageLoader({
           <sup className="text-[0.38em] font-normal text-[#1D1D1F]/40 ml-1.5">®</sup>
         </div>
 
+        <span className="mt-2 text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.28em] text-[#6E6E73]">
+          Apple Products &amp; More
+        </span>
+
         {/* Barra minimalista estilo boot Apple */}
-        <div className="mt-5 w-[124px] sm:w-[144px] h-[2px] rounded-full bg-black/[0.08] overflow-hidden">
+        <div className="mt-4 w-[124px] sm:w-[144px] h-[2px] rounded-full bg-black/[0.08] overflow-hidden">
           <div
             ref={barRef}
-            className="w-full h-full origin-left bg-[#1D1D1F] rounded-full will-change-transform"
+            className="w-full h-full origin-left bg-[#00A82D] rounded-full will-change-transform"
             style={{ transform: 'scaleX(0)' }}
           />
         </div>
@@ -3685,10 +3908,19 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                   className="absolute inset-x-0 top-0 h-2 bg-[#009E2A] rounded-full"
                 />
               </span>
+              <span className="mt-1 text-[10.5px] tracking-[-0.01em] text-[#6E6E73]">
+                <span className="font-light text-[#00A82D]">i</span>
+                <span className="font-semibold text-[#1D1D1F]">Please</span>
+                <sup className="text-[0.65em] opacity-50">®</sup> · Jundiaí &amp; Campo Limpo
+              </span>
             </div>
 
             <div className="hidden sm:grid w-full grid-cols-3 items-center text-[11.5px] tracking-[-0.01em] text-[#6E6E73]">
-              <span className="justify-self-start">Campo Limpo Paulista · Golden Office Jundiaí</span>
+              <span className="justify-self-start">
+                <span className="font-light text-[#00A82D]">i</span>
+                <span className="font-semibold text-[#1D1D1F]">Please</span>
+                <sup className="text-[0.65em] opacity-50 mr-1.5">®</sup>· Campo Limpo Paulista &amp; Jundiaí
+              </span>
               <div className="justify-self-center inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/75 md:backdrop-blur-md border border-black/[0.07] shadow-[0_4px_14px_rgba(17,17,20,0.05)] text-[10.5px] font-semibold tracking-[0.09em] uppercase text-[#2C2C30]">
                 <span>{effectiveShowBox ? 'Role para abrir a caixa' : 'Role para explorar'}</span>
                 <span className="relative w-[1.5px] h-3.5 bg-black/15 overflow-hidden rounded-full">
@@ -3822,6 +4054,11 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
                 <p className="text-[12.5px] leading-[1.45] text-[#6E6E73]">
                   {activeModel.specs.join(' · ')}
                 </p>
+                <span className="text-[11px] font-medium text-[#6E6E73]">
+                  <span className="font-light text-[#00A82D]">i</span>
+                  <span className="font-semibold text-[#1D1D1F]">Please</span>
+                  <sup className="text-[0.65em] opacity-50">®</sup> · @ipleaseoficial
+                </span>
               </motion.div>
             </AnimatePresence>
           </div>

@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useLenis } from './hooks/useLenis';
 import { Navbar } from './components/Navbar';
 import { HeroCinema } from './components/HeroCinema';
+import { BrandSignatureStrip } from './components/BrandSignatureStrip';
 import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
 import type { BagDrawerTab } from './components/AppleBagDrawer';
@@ -136,6 +137,7 @@ export default function App() {
 
       <main id="conteudo-principal" className="overflow-x-clip">
         <HeroCinema onOpenDrawer={handleOpenDrawer} />
+        <BrandSignatureStrip />
         <AppleBentoPortal
           onOpenDrawer={handleOpenDrawer}
           onOpenCatalog={handleOpenCatalog}
