@@ -98,7 +98,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Engenharia térmica de precisão.',
         body: 'Chassi unibody de alumínio forjado a quente com câmara de vapor interna para manter o A20 Pro em desempenho máximo por horas.',
         mode: 'editorial',
-        editorialImage: '/editorial/iphone-18-pro-editorial.webp',
+        editorialImage: '/editorial/iphone-18-pro-gal-1.webp',
       },
       {
         id: 'camera',
@@ -106,7 +106,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Oito lentes profissionais no bolso.',
         body: 'Sistema triplo Fusion de 48 MP com teleobjetiva tetraprisma de até 8x de qualidade óptica e gravação 4K Dolby Vision a 120 qps.',
         mode: 'editorial',
-        editorialImage: '/editorial/iphone-17-pro-editorial.webp',
+        editorialImage: '/editorial/iphone-18-pro-camera.webp',
       },
       {
         id: 'ecosystem',
@@ -198,7 +198,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Um iPhone compacto que vira cinema.',
         body: 'Use a tela externa de 5,4" com uma mão e abra para 7,6" OLED ProMotion 120 Hz para multitarefa, leitura e vídeo.',
         mode: 'editorial',
-        editorialImage: '/editorial/iphone-duo-editorial.webp',
+        editorialImage: '/editorial/iphone-duo-gal-1.webp',
       },
       {
         id: 'ecosystem',
@@ -294,7 +294,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Todas as lentes em 48 MP.',
         body: 'Teleobjetiva tetraprisma 48 MP, ultra-angular macro 48 MP e vídeo 4K 120 qps com áudio de estúdio.',
         mode: 'editorial',
-        editorialImage: '/editorial/iphone-17-pro-editorial.webp',
+        editorialImage: '/editorial/iphone-17-pro-gal-1.webp',
       },
     ],
     bento: [
@@ -367,7 +367,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Leveza que muda a sensação na mão.',
         body: 'Desaparece no bolso sem abrir mão de tela OLED 6,5" ProMotion 120 Hz e câmera Fusion de 48 MP.',
         mode: 'editorial',
-        editorialImage: '/editorial/ecosystem-lineup-editorial.webp',
+        editorialImage: '/editorial/iphone-17-air-gal-3.webp',
       },
     ],
     bento: [
@@ -429,7 +429,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Contraste de referência em 14" e 16".',
         body: 'Mini-LED com até 1.600 nits de pico HDR e ProMotion 120 Hz para edição de cor, código e design.',
         mode: 'editorial',
-        editorialImage: '/editorial/macbook-pro-editorial.webp',
+        editorialImage: '/editorial/macbook-pro-gal-1.webp',
       },
     ],
     bento: [
@@ -491,7 +491,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         title: 'Feito para corrida, trilha e mergulho.',
         body: 'Botão de Ação personalizável, sirene de emergência, resistência à água de 100 m e métricas completas de treino.',
         mode: 'editorial',
-        editorialImage: '/editorial/watch-ultra-editorial.webp',
+        editorialImage: '/editorial/watch-ultra-gal-1.webp',
       },
     ],
     bento: [

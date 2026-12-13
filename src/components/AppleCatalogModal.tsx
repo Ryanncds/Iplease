@@ -74,7 +74,8 @@ function getStorageHint(opt: string): string {
   return 'Configuração oficial disponível sob consulta';
 }
 
-function getBoxAccessory(category: string): { title: string; subtitle: string; image: string } {
+function getBoxAccessory(category: string, title = ''): { title: string; subtitle: string; image: string } {
+  const low = title.toLowerCase();
   if (category === 'Mac') {
     return {
       title: 'Cabo USB-C / MagSafe + Adaptador Apple',
@@ -90,10 +91,45 @@ function getBoxAccessory(category: string): { title: string; subtitle: string; i
     };
   }
   if (category === 'AirPods') {
+    if (low.includes('max')) {
+      return {
+        title: 'Smart Case + Cabo USB-C Apple',
+        subtitle: 'Proteção oficial em modo de ultrabaixo consumo e recarga rápida USB-C.',
+        image: '/editorial/airpods-max-gal-1.webp',
+      };
+    }
+    if (low.includes('airpods 4')) {
+      return {
+        title: 'Estojo de recarga USB-C oficial Apple',
+        subtitle: 'Estojo ultracompacto com emparelhamento instantâneo no ecossistema Apple.',
+        image: '/editorial/airpods-4-gal-1.webp',
+      };
+    }
     return {
-      title: 'Estojo de recarga oficial Apple',
-      subtitle: 'Emparelhamento instantâneo com todo o ecossistema Apple.',
-      image: '/editorial/airpods-pro-3-editorial.webp',
+      title: 'Estojo de recarga MagSafe USB-C oficial Apple',
+      subtitle: 'Emparelhamento instantâneo com alto-falante integrado para Buscar.',
+      image: '/editorial/airpods-pro-3-gal-1.webp',
+    };
+  }
+  if (low.includes('pencil')) {
+    return {
+      title: 'Apple Pencil Pro + documentação oficial Apple',
+      subtitle: 'Acoplamento e recarga magnética direta na lateral do iPad compatível.',
+      image: '/editorial/apple-pencil-pro-gal-1.webp',
+    };
+  }
+  if (low.includes('airtag')) {
+    return {
+      title: 'AirTag com bateria CR2032 substituível instalada',
+      subtitle: 'Pronto para parear em um toque com o app Buscar no seu iPhone.',
+      image: '/editorial/airtag-gal-1.webp',
+    };
+  }
+  if (low.includes('magsafe')) {
+    return {
+      title: 'Carregador MagSafe com cabo USB-C trançado integrado',
+      subtitle: 'Alinhamento magnético oficial Apple para recarga sem fio rápida.',
+      image: '/editorial/magsafe-gal-1.webp',
     };
   }
   return {
@@ -774,7 +810,7 @@ export function AppleCatalogModal({
                 const totalSlides = 1 + editorialSlides.length;
                 const safeSlideIdx = galleryIdx % totalSlides;
                 const activeEditorial = safeSlideIdx > 0 ? editorialSlides[safeSlideIdx - 1] : null;
-                const boxAccessory = getBoxAccessory(activeProduct.category);
+                const boxAccessory = getBoxAccessory(activeProduct.category, activeProduct.variant.title);
 
                 const handleAddToBag = () => {
                   if (!isReadyToBuy) return;

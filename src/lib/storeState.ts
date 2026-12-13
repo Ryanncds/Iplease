@@ -152,142 +152,221 @@ export interface EditorialSlide {
 }
 
 /**
- * Fotos editoriais oficiais baixadas do Apple Newsroom / Apple Store em public/editorial/
- * para diversificar a galeria de cada produto e eliminar repetições visuais.
+ * Galeria oficial exclusiva por modelo Apple em public/editorial/
+ * (3 fotos reais da Apple Store / Apple Newsroom por produto, sem repetições entre gerações).
  */
-export function getProductEditorialSlides(title: string, category: string): EditorialSlide[] {
+const EDITORIAL_GALLERIES: Record<string, EditorialSlide[]> = {
+  'iphone-18-pro': [
+    { src: '/editorial/iphone-18-pro-gal-1.webp', caption: 'iPhone 18 Pro e 18 Pro Max em mãos reais', darkBg: false },
+    { src: '/editorial/iphone-18-pro-gal-2.webp', caption: 'Estrutura unibody e acabamento Bordô Profundo', darkBg: false },
+    { src: '/editorial/iphone-18-pro-camera.webp', caption: 'Sistema de câmeras Fusion Pro 48 MP (zoom 8x)', darkBg: true },
+  ],
+  'iphone-duo': [
+    { src: '/editorial/iphone-duo-gal-1.webp', caption: 'iPhone Duo Fold aberto e fechado lado a lado', darkBg: false },
+    { src: '/editorial/iphone-duo-gal-2.webp', caption: 'Tela interna 7,6" OLED ProMotion em multitarefa', darkBg: false },
+    { src: '/editorial/iphone-duo-gal-3.webp', caption: 'Tela externa de 5,4" para uso com uma mão', darkBg: false },
+  ],
+  'iphone-17-air': [
+    { src: '/editorial/iphone-17-air-gal-1.webp', caption: 'Linha completa iPhone 17 Air em titânio polido', darkBg: false },
+    { src: '/editorial/iphone-17-air-gal-2.webp', caption: 'Perfil ultrafino de apenas 5,64 mm', darkBg: false },
+    { src: '/editorial/iphone-17-air-gal-3.webp', caption: 'Leveza extrema de 165 g na palma da mão', darkBg: false },
+  ],
+  'iphone-17-pro': [
+    { src: '/editorial/iphone-17-pro-gal-1.webp', caption: 'Plateau de câmeras Fusion Pro 48 MP', darkBg: true },
+    { src: '/editorial/iphone-17-pro-gal-2.webp', caption: 'iPhone 17 Pro em Laranja Cósmico frente e verso', darkBg: true },
+    { src: '/editorial/iphone-17-pro-gal-3.webp', caption: 'Azul Profundo, Laranja Cósmico e Prateado', darkBg: true },
+  ],
+  'iphone-17e': [
+    { src: '/editorial/iphone-17e-gal-1.webp', caption: 'Cores oficiais do iPhone 17e com chip A19', darkBg: false },
+    { src: '/editorial/iphone-17e-gal-2.webp', caption: 'iPhone 17e frente, verso e câmera Fusion 48 MP', darkBg: false },
+    { src: '/editorial/iphone-17e-gal-3.webp', caption: 'Design compacto de 6,1" com Ceramic Shield 2', darkBg: false },
+  ],
+  'iphone-17': [
+    { src: '/editorial/iphone-17-gal-1.webp', caption: 'Cinco acabamentos oficiais do iPhone 17', darkBg: false },
+    { src: '/editorial/iphone-17-gal-2.webp', caption: 'Tela Super Retina XDR 120 Hz de 6,3"', darkBg: false },
+    { src: '/editorial/iphone-17-gal-3.webp', caption: 'Sistema Dual Fusion de 48 MP em perfil fino', darkBg: false },
+  ],
+  'iphone-16-pro': [
+    { src: '/editorial/iphone-16-pro-gal-1.webp', caption: 'iPhone 16 Pro em Titânio Deserto frente e verso', darkBg: true },
+    { src: '/editorial/iphone-16-pro-gal-2.webp', caption: 'Quatro acabamentos em titânio grau 5', darkBg: true },
+    { src: '/editorial/iphone-16-pro-gal-3.webp', caption: 'Câmera tripla Pro de 48 MP com vídeo 4K 120 qps', darkBg: true },
+  ],
+  'iphone-16e': [
+    { src: '/editorial/iphone-16e-gal-1.webp', caption: 'iPhone 16e com tela OLED 6,1" e Face ID', darkBg: false },
+    { src: '/editorial/iphone-16e-gal-2.webp', caption: 'Moldura em alumínio aeroespacial e USB-C', darkBg: false },
+    { src: '/editorial/iphone-16e-gal-3.webp', caption: 'Acabamentos Branco e Preto com câmera 48 MP', darkBg: false },
+  ],
+  'iphone-16': [
+    { src: '/editorial/iphone-16-gal-1.webp', caption: 'iPhone 16 Ultramarino com Controle da Câmera', darkBg: false },
+    { src: '/editorial/iphone-16-gal-2.webp', caption: 'Cinco cores vibrantes da família iPhone 16', darkBg: false },
+    { src: '/editorial/iphone-16-gal-3.webp', caption: 'Câmera dupla vertical 48 MP pronta para foto espacial', darkBg: false },
+  ],
+  'iphone-15-pro': [
+    { src: '/editorial/iphone-15-pro-gal-1.webp', caption: 'iPhone 15 Pro em Titânio Natural com Botão de Ação', darkBg: true },
+    { src: '/editorial/iphone-15-pro-gal-2.webp', caption: 'Linha Pro em Titânio Natural, Azul, Branco e Preto', darkBg: false },
+    { src: '/editorial/iphone-15-pro-gal-3.webp', caption: 'Sistema Pro de 48 MP em bordas contornadas', darkBg: true },
+  ],
+  'iphone-15': [
+    { src: '/editorial/iphone-15-gal-1.webp', caption: 'iPhone 15 com Dynamic Island e vidro colorido', darkBg: false },
+    { src: '/editorial/iphone-15-gal-2.webp', caption: 'Cores foscas texturizadas da geração iPhone 15', darkBg: false },
+    { src: '/editorial/iphone-15-gal-3.webp', caption: 'Detalhe de tela Super Retina XDR e câmera 48 MP', darkBg: false },
+  ],
+  'iphone-14-pro': [
+    { src: '/editorial/iphone-14-pro-gal-1.webp', caption: 'iPhone 14 Pro com Dynamic Island e ProMotion 120 Hz', darkBg: true },
+    { src: '/editorial/iphone-14-pro-gal-2.webp', caption: 'Sistema Pro de 48 MP em aço inoxidável cirúrgico', darkBg: false },
+    { src: '/editorial/iphone-14-pro-gal-3.webp', caption: 'Roxo-profundo em frente e verso oficial Apple', darkBg: false },
+  ],
+  'iphone-14': [
+    { src: '/editorial/iphone-14-gal-1.webp', caption: 'iPhone 14 e 14 Plus lado a lado em uso real', darkBg: false },
+    { src: '/editorial/iphone-14-gal-2.webp', caption: 'Geração iPhone 14 revisada em 34 pontos iPlease®', darkBg: false },
+    { src: '/editorial/iphone-14-gal-3.webp', caption: 'Câmera dupla avançada com Photonic Engine', darkBg: false },
+  ],
+  'iphone-13-pro': [
+    { src: '/editorial/iphone-13-pro-gal-1.webp', caption: 'iPhone 13 Pro em Azul-Sierra com tela 120 Hz', darkBg: false },
+    { src: '/editorial/iphone-13-pro-gal-2.webp', caption: 'Cinco acabamentos clássicos da linha 13 Pro', darkBg: false },
+    { src: '/editorial/iphone-13-pro-gal-3.webp', caption: 'Câmera tripla Pro com foco macro a 2 cm', darkBg: false },
+  ],
+  'iphone-13': [
+    { src: '/editorial/iphone-13-gal-1.webp', caption: 'iPhone 13 e 13 mini em vidro Ceramic Shield', darkBg: false },
+    { src: '/editorial/iphone-13-gal-2.webp', caption: 'Cinco cores oficiais da linha iPhone 13', darkBg: false },
+    { src: '/editorial/iphone-13-gal-3.webp', caption: 'Câmeras diagonais com estabilização óptica', darkBg: false },
+  ],
+  'iphone-12-pro': [
+    { src: '/editorial/iphone-12-pro-gal-1.webp', caption: 'iPhone 12 Pro em Azul-Pacífico com bordas retas', darkBg: true },
+    { src: '/editorial/iphone-12-pro-gal-2.webp', caption: 'Perfil fino em aço inoxidável cirúrgico', darkBg: true },
+    { src: '/editorial/iphone-12-pro-gal-3.webp', caption: 'Sistema triplo de 12 MP com scanner LiDAR', darkBg: false },
+  ],
+  'iphone-12': [
+    { src: '/editorial/iphone-12-gal-1.webp', caption: 'Linha completa iPhone 12 com tela OLED 5G', darkBg: false },
+    { src: '/editorial/iphone-12-gal-2.webp', caption: 'iPhone 12 frente e verso em alumínio aeroespacial', darkBg: false },
+    { src: '/editorial/iphone-12-gal-3.webp', caption: 'Design de bordas planas com compatibilidade MagSafe', darkBg: false },
+  ],
+  'iphone-11-pro': [
+    { src: '/editorial/iphone-11-pro-gal-1.webp', caption: 'Câmera tripla ultra-angular, grande-angular e tele', darkBg: true },
+    { src: '/editorial/iphone-11-pro-gal-2.webp', caption: 'Acabamentos clássicos da série iPhone 11 Pro', darkBg: false },
+    { src: '/editorial/iphone-11-pro-gal-3.webp', caption: 'Vidro traseiro fosco texturizado em peça única', darkBg: true },
+  ],
+  'iphone-11': [
+    { src: '/editorial/iphone-11-gal-1.webp', caption: 'Cores clássicas do iPhone 11 com tela 6,1"', darkBg: false },
+    { src: '/editorial/iphone-11-gal-2.webp', caption: 'Tela Liquid Retina HD com True Tone preservado', darkBg: false },
+    { src: '/editorial/iphone-11-gal-3.webp', caption: 'Câmera dupla 12 MP com Modo Noite e resistência IP68', darkBg: false },
+  ],
+  'macbook-pro': [
+    { src: '/editorial/macbook-pro-gal-1.webp', caption: 'MacBook Pro 14" e 16" com tela Liquid Retina XDR', darkBg: false },
+    { src: '/editorial/macbook-pro-gal-2.webp', caption: 'Portas HDMI, leitor SDXC, Thunderbolt e MagSafe 3', darkBg: false },
+    { src: '/editorial/macbook-pro-gal-3.webp', caption: 'Estação profissional silenciosa com Apple Silicon', darkBg: false },
+  ],
+  'macbook-air': [
+    { src: '/editorial/macbook-air-gal-1.webp', caption: 'MacBook Air 13" e 15" em alumínio 100% reciclado', darkBg: false },
+    { src: '/editorial/macbook-air-gal-2.webp', caption: 'Espessura ultrafina sem ventoinhas e até 18h de uso', darkBg: false },
+    { src: '/editorial/macbook-air-gal-3.webp', caption: 'Portabilidade e autonomia para trabalho e estudo', darkBg: true },
+  ],
+  'ipad-pro': [
+    { src: '/editorial/ipad-pro-gal-1.webp', caption: 'iPad Pro 11" e 13" com tela Ultra Retina XDR OLED', darkBg: false },
+    { src: '/editorial/ipad-pro-gal-2.webp', caption: 'Frente e verso em Preto-espacial e Prateado', darkBg: false },
+    { src: '/editorial/ipad-pro-gal-3.webp', caption: 'Perfil de apenas 5,1 mm — o Apple mais fino já feito', darkBg: false },
+  ],
+  'ipad-air': [
+    { src: '/editorial/ipad-air-gal-1.webp', caption: 'iPad Air em 11" e 13" com chip Apple Silicon', darkBg: false },
+    { src: '/editorial/ipad-air-gal-2.webp', caption: 'Cores oficiais do iPad Air para criação e faculdade', darkBg: false },
+    { src: '/editorial/ipad-air-gal-3.webp', caption: 'Compatível com Magic Keyboard e Apple Pencil Pro', darkBg: false },
+  ],
+  'ipad-mini': [
+    { src: '/editorial/ipad-mini-gal-1.webp', caption: 'iPad mini 8,3" com chip A17 Pro e Apple Intelligence', darkBg: false },
+    { src: '/editorial/ipad-mini-gal-2.webp', caption: 'Portátil na palma da mão em Estelar e Cinza-espacial', darkBg: false },
+    { src: '/editorial/ipad-mini-gal-3.webp', caption: 'Design leve com USB-C e suporte ao Apple Pencil Pro', darkBg: false },
+  ],
+  'ipad-11': [
+    { src: '/editorial/ipad-11-gal-1.webp', caption: 'iPad (11ª geração) em quatro cores vibrantes', darkBg: false },
+    { src: '/editorial/ipad-11-gal-2.webp', caption: 'Tela Liquid Retina 11" com chip A16', darkBg: false },
+    { src: '/editorial/ipad-11-gal-3.webp', caption: 'Acabamento em alumínio fino com câmera horizontal', darkBg: false },
+  ],
+  'watch-ultra': [
+    { src: '/editorial/watch-ultra-gal-1.webp', caption: 'Caixa de titânio 49 mm em Natural e Preto', darkBg: false },
+    { src: '/editorial/watch-ultra-gal-2.webp', caption: 'Botão de Ação e cristal de safira plano', darkBg: false },
+    { src: '/editorial/watch-ultra-gal-3.webp', caption: 'Coroa Digital protegida e autonomia de vários dias', darkBg: false },
+  ],
+  'watch-se': [
+    { src: '/editorial/watch-se-gal-1.webp', caption: 'Apple Watch SE em 40 mm e 44 mm leve no pulso', darkBg: false },
+    { src: '/editorial/watch-se-gal-2.webp', caption: 'Acabamento Meia-noite com detecção de queda e sono', darkBg: false },
+    { src: '/editorial/watch-se-gal-3.webp', caption: 'Caixa Estelar em alumínio reciclado com Apple Pay', darkBg: false },
+  ],
+  'watch-s12': [
+    { src: '/editorial/watch-s12-gal-1.webp', caption: 'Apple Watch Series 12 em alumínio e titânio polido', darkBg: false },
+    { src: '/editorial/watch-s12-gal-2.webp', caption: 'Caixa mais fina da série com tela OLED de borda a borda', darkBg: false },
+    { src: '/editorial/watch-s12-gal-3.webp', caption: 'Acabamento em titânio com pulseira Estilo Milanês', darkBg: false },
+  ],
+  'airpods-pro-3': [
+    { src: '/editorial/airpods-pro-3-gal-1.webp', caption: 'AirPods Pro 3 com ponteiras de ajuste acústico', darkBg: false },
+    { src: '/editorial/airpods-pro-3-gal-2.webp', caption: 'Cancelamento Ativo de Ruído 2× mais eficiente', darkBg: false },
+    { src: '/editorial/airpods-pro-3-gal-3.webp', caption: 'Estojo MagSafe USB-C com alto-falante Buscar', darkBg: false },
+  ],
+  'airpods-max': [
+    { src: '/editorial/airpods-max-gal-1.webp', caption: 'Almofadas acústicas em espuma viscoelástica', darkBg: false },
+    { src: '/editorial/airpods-max-gal-2.webp', caption: 'Arco em malha respirável que distribui o peso', darkBg: false },
+    { src: '/editorial/airpods-max-gal-3.webp', caption: 'Digital Crown de precisão em alumínio anodizado', darkBg: false },
+  ],
+  'airpods-4': [
+    { src: '/editorial/airpods-4-gal-1.webp', caption: 'AirPods 4 ao lado da linha de áudio Apple', darkBg: false },
+    { src: '/editorial/airpods-4-gal-2.webp', caption: 'Novo estojo ultracompacto USB-C dos AirPods 4', darkBg: false },
+    { src: '/editorial/airpods-4-gal-3.webp', caption: 'Conforto aberto com opção de Cancelamento Ativo', darkBg: true },
+  ],
+  'apple-pencil-pro': [
+    { src: '/editorial/apple-pencil-pro-gal-1.webp', caption: 'Apple Pencil Pro com retorno tátil e Buscar integrado', darkBg: true },
+    { src: '/editorial/apple-pencil-pro-gal-2.webp', caption: 'Gesto de apertar abre a paleta de ferramentas na hora', darkBg: true },
+    { src: '/editorial/apple-pencil-pro-gal-3.webp', caption: 'Rotação giroscópica de precisão em pincéis e canetas', darkBg: true },
+  ],
+  'airtag': [
+    { src: '/editorial/airtag-gal-1.webp', caption: 'Acabamento em aço inoxidável com Busca Precisa', darkBg: false },
+    { src: '/editorial/airtag-gal-2.webp', caption: 'AirTag frente e verso com bateria substituível', darkBg: false },
+    { src: '/editorial/airtag-gal-3.webp', caption: 'Compatível com chaveiros e laços oficiais Apple', darkBg: false },
+  ],
+  'magsafe': [
+    { src: '/editorial/magsafe-gal-1.webp', caption: 'Base magnética MagSafe de alinhamento instantâneo', darkBg: false },
+    { src: '/editorial/magsafe-gal-2.webp', caption: 'Cabo USB-C trançado de 1 metro para recarga rápida', darkBg: false },
+    { src: '/editorial/magsafe-gal-3.webp', caption: 'Conector USB-C oficial certificado pela Apple', darkBg: false },
+  ],
+};
+
+function resolveEditorialKey(title: string, category: string): string {
   const low = title.toLowerCase();
+  if (low.includes('iphone 18')) return 'iphone-18-pro';
+  if (low.includes('duo')) return 'iphone-duo';
+  if (low.includes('17 air')) return 'iphone-17-air';
+  if (low.includes('17 pro')) return 'iphone-17-pro';
+  if (low.includes('17e')) return 'iphone-17e';
+  if (low.includes('iphone 17')) return 'iphone-17';
+  if (low.includes('16 pro')) return 'iphone-16-pro';
+  if (low.includes('16e')) return 'iphone-16e';
+  if (low.includes('iphone 16')) return 'iphone-16';
+  if (low.includes('15 pro')) return 'iphone-15-pro';
+  if (low.includes('iphone 15')) return 'iphone-15';
+  if (low.includes('14 pro')) return 'iphone-14-pro';
+  if (low.includes('iphone 14')) return 'iphone-14';
+  if (low.includes('13 pro')) return 'iphone-13-pro';
+  if (low.includes('iphone 13')) return 'iphone-13';
+  if (low.includes('12 pro')) return 'iphone-12-pro';
+  if (low.includes('iphone 12')) return 'iphone-12';
+  if (low.includes('11 pro')) return 'iphone-11-pro';
+  if (low.includes('iphone 11')) return 'iphone-11';
+  if (low.includes('macbook pro')) return 'macbook-pro';
+  if (low.includes('macbook air') || category === 'Mac') return 'macbook-air';
+  if (low.includes('ipad pro')) return 'ipad-pro';
+  if (low.includes('ipad air')) return 'ipad-air';
+  if (low.includes('ipad mini')) return 'ipad-mini';
+  if (low.includes('ipad') || category === 'iPad') return 'ipad-11';
+  if (low.includes('watch ultra')) return 'watch-ultra';
+  if (low.includes('watch series')) return 'watch-s12';
+  if (/\bwatch\s+se\b/.test(low)) return 'watch-se';
+  if (low.includes('watch') || category === 'Apple Watch') return 'watch-s12';
+  if (low.includes('airpods pro')) return 'airpods-pro-3';
+  if (low.includes('airpods max')) return 'airpods-max';
+  if (low.includes('airpods') || category === 'AirPods') return 'airpods-4';
+  if (low.includes('pencil')) return 'apple-pencil-pro';
+  if (low.includes('airtag')) return 'airtag';
+  return 'magsafe';
+}
 
-  if (low.includes('duo')) {
-    return [
-      {
-        src: '/editorial/iphone-duo-editorial.webp',
-        caption: 'iPhone Duo aberto em uso real',
-        darkBg: false,
-      },
-      {
-        src: '/editorial/iphone-18-pro-editorial.webp',
-        caption: 'Engenharia de precisão da linha Pro',
-        darkBg: true,
-      },
-    ];
-  }
-
-  if (low.includes('18')) {
-    return [
-      {
-        src: '/editorial/iphone-18-pro-editorial.webp',
-        caption: 'Acabamento Pro sob iluminação de estúdio',
-        darkBg: true,
-      },
-      {
-        src: '/editorial/iphone-duo-editorial.webp',
-        caption: 'Nova geração Apple disponível na iPlease®',
-        darkBg: false,
-      },
-    ];
-  }
-
-  if (low.includes('17') || category === 'iPhone') {
-    return [
-      {
-        src: '/editorial/iphone-17-pro-editorial.webp',
-        caption: 'Detalhe do sistema de câmeras Fusion 48 MP',
-        darkBg: true,
-      },
-      {
-        src: '/editorial/ecosystem-lineup-editorial.webp',
-        caption: 'Integração nativa com Watch e AirPods',
-        darkBg: false,
-      },
-    ];
-  }
-
-  if (low.includes('macbook pro')) {
-    return [
-      {
-        src: '/editorial/macbook-pro-editorial.webp',
-        caption: 'MacBook Pro com tela Liquid Retina XDR',
-        darkBg: true,
-      },
-      {
-        src: '/editorial/macbook-air-editorial.webp',
-        caption: 'Linha Mac com desempenho Apple Silicon',
-        darkBg: false,
-      },
-    ];
-  }
-
-  if (category === 'Mac') {
-    return [
-      {
-        src: '/editorial/macbook-air-editorial.webp',
-        caption: 'Design ultrafino em alumínio reciclado',
-        darkBg: false,
-      },
-      {
-        src: '/editorial/macbook-pro-editorial.webp',
-        caption: 'Portabilidade e potência no ecossistema Mac',
-        darkBg: true,
-      },
-    ];
-  }
-
-  if (category === 'iPad') {
-    return [
-      {
-        src: '/editorial/ipad-pro-editorial.webp',
-        caption: 'Tela Ultra Retina XDR em destaque',
-        darkBg: false,
-      },
-      {
-        src: '/editorial/macbook-air-editorial.webp',
-        caption: 'Continuidade instantânea com Mac e iPhone',
-        darkBg: false,
-      },
-    ];
-  }
-
-  if (category === 'Apple Watch') {
-    return [
-      {
-        src: '/editorial/watch-ultra-editorial.webp',
-        caption: 'Caixa em titânio projetada para alta performance',
-        darkBg: true,
-      },
-      {
-        src: '/editorial/airpods-pro-3-editorial.webp',
-        caption: 'Sincronia direta com AirPods no treino',
-        darkBg: false,
-      },
-    ];
-  }
-
-  if (category === 'AirPods') {
-    return [
-      {
-        src: '/editorial/airpods-pro-3-editorial.webp',
-        caption: 'Acústica de precisão e Cancelamento Ativo',
-        darkBg: false,
-      },
-      {
-        src: '/editorial/watch-ultra-editorial.webp',
-        caption: 'Troca automática entre iPhone, Watch e Mac',
-        darkBg: true,
-      },
-    ];
-  }
-
-  return [
-    {
-      src: '/editorial/apple-usbc-cable.webp',
-      caption: 'Acessórios originais Apple certificados',
-      darkBg: false,
-    },
-    {
-      src: '/editorial/ecosystem-lineup-editorial.webp',
-      caption: 'Compatível com toda a linha Apple',
-      darkBg: false,
-    },
-  ];
+export function getProductEditorialSlides(title: string, category: string): EditorialSlide[] {
+  return EDITORIAL_GALLERIES[resolveEditorialKey(title, category)] ?? EDITORIAL_GALLERIES['magsafe'];
 }
