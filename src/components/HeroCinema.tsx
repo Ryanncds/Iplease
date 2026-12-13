@@ -278,165 +278,294 @@ class WebGLBoundary extends Component<{ children: ReactNode; fallback: ReactNode
 }
 
 /**
- * Notificação nativa estilo iOS Liquid Glass ("iPlease · agora") animada com mola real
- * quando a tela OLED acende após o unboxing.
+ * Gera uma versão opticamente desfocada do wallpaper (compatível com Safari iOS sem ctx.filter)
+ * e calcula a luminosidade média das zonas de notificação e botões inferiores para vidro adaptativo.
+ */
+function prepareWallpaperBackdrop(
+  origImage: CanvasImageSource | null,
+  w: number,
+  h: number
+): { blurredCanvas: HTMLCanvasElement | null; notifLum: number; bottomLum: number } {
+  if (!origImage || typeof document === 'undefined') {
+    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+  }
+  if (
+    typeof HTMLImageElement !== 'undefined' &&
+    origImage instanceof HTMLImageElement &&
+    (!origImage.complete || origImage.naturalWidth === 0)
+  ) {
+    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+  }
+
+  try {
+    const bw = Math.max(44, Math.round(w / 14));
+    const bh = Math.max(44, Math.round(h / 14));
+
+    const pass1 = document.createElement('canvas');
+    pass1.width = bw;
+    pass1.height = bh;
+    const p1 = pass1.getContext('2d', { willReadFrequently: true });
+    if (!p1) return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+    p1.imageSmoothingEnabled = true;
+    p1.imageSmoothingQuality = 'high';
+    p1.drawImage(origImage, 0, 0, bw, bh);
+
+    // Amostra luminosidade da zona da notificação (66%–84%) e dos botões inferiores (85%–98%)
+    const sampleZone = (y0Frac: number, y1Frac: number) => {
+      const x0 = Math.floor(bw * 0.1);
+      const x1 = Math.ceil(bw * 0.9);
+      const y0 = Math.floor(bh * y0Frac);
+      const y1 = Math.ceil(bh * y1Frac);
+      const data = p1.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
+      let sum = 0;
+      const count = data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      return sum / Math.max(1, count);
+    };
+
+    const notifLum = sampleZone(0.66, 0.84);
+    const bottomLum = sampleZone(0.85, 0.98);
+
+    const pass2 = document.createElement('canvas');
+    pass2.width = Math.max(24, Math.round(bw * 0.52));
+    pass2.height = Math.max(24, Math.round(bh * 0.52));
+    const p2 = pass2.getContext('2d');
+    if (p2) {
+      p2.imageSmoothingEnabled = true;
+      p2.imageSmoothingQuality = 'high';
+      p2.drawImage(pass1, 0, 0, pass2.width, pass2.height);
+    }
+
+    const blurredCanvas = document.createElement('canvas');
+    blurredCanvas.width = bw * 2;
+    blurredCanvas.height = bh * 2;
+    const bCtx = blurredCanvas.getContext('2d');
+    if (bCtx) {
+      bCtx.imageSmoothingEnabled = true;
+      bCtx.imageSmoothingQuality = 'high';
+      bCtx.drawImage(p2 ? pass2 : pass1, 0, 0, blurredCanvas.width, blurredCanvas.height);
+      return { blurredCanvas, notifLum, bottomLum };
+    }
+
+    return { blurredCanvas: pass1, notifLum, bottomLum };
+  } catch {
+    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+  }
+}
+
+/**
+ * Notificação nativa estilo Liquid Glass iOS 26 ("iPlease · agora") em proporção 1:1
+ * com refração óptica real do wallpaper, borda especular e física de mola CASpringAnimation.
  */
 function drawIosBrandNotification(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   isWideOrSquare: boolean,
-  notifProgress: number
+  notifProgress: number,
+  blurredCanvas: HTMLCanvasElement | null,
+  notifLum: number
 ) {
   const t = clamp01(notifProgress);
   if (t <= 0.005) return;
 
-  const spring = t >= 0.999 ? 1 : 1 - Math.exp(-8.2 * t) * Math.cos(10.8 * t);
-  const alpha = clamp01(t / 0.24);
-  const scale = 0.88 + 0.12 * spring;
-  const offsetY = (1 - spring) * (h * 0.045);
+  const spring = t >= 0.999 ? 1 : 1 - Math.exp(-8.0 * t) * Math.cos(10.2 * t);
+  const alpha = clamp01(t / 0.22);
+  const scale = 0.89 + 0.11 * spring;
+  const offsetY = (1 - spring) * (h * 0.036);
 
-  const cardW = isWideOrSquare ? w * 0.56 : w * 0.875;
-  const cardH = isWideOrSquare ? h * 0.125 : h * 0.104;
-  const radius = isWideOrSquare ? Math.min(w, h) * 0.036 : w * 0.056;
+  const cardW = isWideOrSquare ? w * 0.50 : w * 0.90;
+  const cardH = isWideOrSquare ? w * 0.105 : w * 0.205;
+  const radius = cardH * 0.34;
   const cx = w * 0.5;
-  const cy = isWideOrSquare ? h * 0.72 : h * 0.742;
+  const cy = isWideOrSquare ? h * 0.74 : h * 0.768;
+  const isLightBg = notifLum > 145;
 
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(cx, cy + offsetY);
   ctx.scale(scale, scale);
 
-  // Sombra ambiente + corpo vidro fosco escuro iOS
+  // Sombra ambiente externa delicada
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-  ctx.shadowBlur = Math.round(cardH * 0.22);
-  ctx.shadowOffsetY = Math.round(cardH * 0.075);
-  ctx.fillStyle = 'rgba(20, 24, 34, 0.50)';
+  ctx.shadowColor = isLightBg ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.36)';
+  ctx.shadowBlur = Math.round(cardH * 0.26);
+  ctx.shadowOffsetY = Math.round(cardH * 0.08);
+  ctx.fillStyle = isLightBg ? 'rgba(255, 255, 255, 0.18)' : 'rgba(18, 22, 30, 0.24)';
   ctx.beginPath();
   ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
   ctx.fill();
   ctx.restore();
 
-  // Brilho interno vertical Liquid Glass
-  const innerGrad = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
-  innerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.17)');
-  innerGrad.addColorStop(1, 'rgba(255, 255, 255, 0.03)');
-  ctx.fillStyle = innerGrad;
+  // Interior Liquid Glass com refração ampliada (1.06x) do wallpaper borrado
+  ctx.save();
   ctx.beginPath();
   ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
-  ctx.fill();
+  ctx.clip();
 
-  // Feixe especular sutil varrendo o vidro apenas durante a entrada
-  if (t > 0.18 && t < 0.82) {
-    const sheenT = (t - 0.18) / 0.64;
+  if (blurredCanvas) {
+    const zoom = 1.06;
+    ctx.drawImage(blurredCanvas, -cx * zoom, -cy * zoom, w * zoom, h * zoom);
+  }
+
+  // Tint óptico adaptativo claro/escuro + cáustica luminosa inferior
+  const glassTint = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
+  if (isLightBg) {
+    glassTint.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+    glassTint.addColorStop(0.5, 'rgba(246, 249, 255, 0.36)');
+    glassTint.addColorStop(1, 'rgba(255, 255, 255, 0.50)');
+  } else {
+    glassTint.addColorStop(0, 'rgba(38, 42, 54, 0.44)');
+    glassTint.addColorStop(0.5, 'rgba(20, 24, 32, 0.34)');
+    glassTint.addColorStop(1, 'rgba(48, 54, 68, 0.42)');
+  }
+  ctx.fillStyle = glassTint;
+  ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+  // Feixe especular sutil varrendo o vidro durante a entrada
+  if (t > 0.16 && t < 0.84) {
+    const sheenT = (t - 0.16) / 0.68;
     const sheenX = -cardW * 0.7 + sheenT * (cardW * 1.4);
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
-    ctx.clip();
-    const sheenGrad = ctx.createLinearGradient(sheenX - cardW * 0.18, -cardH / 2, sheenX + cardW * 0.18, cardH / 2);
+    const sheenGrad = ctx.createLinearGradient(
+      sheenX - cardW * 0.18,
+      -cardH / 2,
+      sheenX + cardW * 0.18,
+      cardH / 2
+    );
     sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    sheenGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+    sheenGrad.addColorStop(0.5, isLightBg ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.16)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheenGrad;
     ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
-    ctx.restore();
   }
 
-  // Borda especular fina superior -> inferior
+  // Lábio especular interno fino no topo
+  ctx.strokeStyle = isLightBg ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = Math.max(1.2, cardW * 0.0018);
+  ctx.beginPath();
+  ctx.roundRect(
+    -cardW / 2 + 1.5,
+    -cardH / 2 + 1.5,
+    cardW - 3,
+    cardH - 3,
+    Math.max(4, radius - 1.5)
+  );
+  ctx.stroke();
+  ctx.restore();
+
+  // Borda externa especular Liquid Glass (clara no topo, suave no meio, cáustica embaixo)
   const borderGrad = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
-  borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
-  borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.10)');
+  if (isLightBg) {
+    borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    borderGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.28)');
+    borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.72)');
+  } else {
+    borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.56)');
+    borderGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
+    borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
+  }
   ctx.strokeStyle = borderGrad;
-  ctx.lineWidth = Math.max(1.5, cardW * 0.0028);
+  ctx.lineWidth = Math.max(1.8, cardW * 0.0024);
   ctx.beginPath();
   ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
   ctx.stroke();
 
-  // Ícone de App Squircle branco com monograma oficial iP
-  const padX = cardW * 0.045;
-  const iconSize = cardH * 0.56;
-  const iconR = iconSize * 0.24;
+  // Ícone de App Squircle grafite Apple oficial (1:1 perfeito)
+  const padX = cardH * 0.21;
+  const iconSize = cardH * 0.58;
+  const iconR = iconSize * 0.235;
   const iconX = -cardW / 2 + padX;
   const iconY = -iconSize / 2;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
-  ctx.shadowBlur = Math.round(iconSize * 0.14);
-  ctx.shadowOffsetY = Math.round(iconSize * 0.04);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowBlur = Math.round(iconSize * 0.16);
+  ctx.shadowOffsetY = Math.round(iconSize * 0.05);
+  const iconBg = ctx.createLinearGradient(0, iconY, 0, iconY + iconSize);
+  iconBg.addColorStop(0, '#222328');
+  iconBg.addColorStop(1, '#0E0E11');
+  ctx.fillStyle = iconBg;
   ctx.beginPath();
   ctx.roundRect(iconX, iconY, iconSize, iconSize, iconR);
   ctx.fill();
   ctx.restore();
 
-  // Monograma "i" verde (#00A82D) + "P" grafite (#1D1D1F) centralizado no squircle
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = Math.max(1.2, iconSize * 0.018);
+  ctx.beginPath();
+  ctx.roundRect(iconX, iconY, iconSize, iconSize, iconR);
+  ctx.stroke();
+
+  // Monograma "i" verde (#00D639) + "P" branco (#FFFFFF) centralizado no squircle
   ctx.save();
   ctx.textBaseline = 'middle';
-  const iFont = `300 ${Math.round(iconSize * 0.54)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
-  const pFont = `700 ${Math.round(iconSize * 0.54)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+  const monoSize = Math.round(iconSize * 0.52);
+  const iFont = `300 ${monoSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+  const pFont = `700 ${monoSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
   ctx.font = iFont;
   const wI = ctx.measureText('i').width;
   ctx.font = pFont;
   const wP = ctx.measureText('P').width;
   const totalMonogramW = wI + wP;
   const startMonogramX = iconX + (iconSize - totalMonogramW) * 0.5;
-  const monoY = 1;
 
   ctx.textAlign = 'left';
   ctx.font = iFont;
-  ctx.fillStyle = '#00A82D';
-  ctx.fillText('i', startMonogramX, monoY);
+  ctx.fillStyle = '#00D639';
+  ctx.fillText('i', startMonogramX, 1);
   ctx.font = pFont;
-  ctx.fillStyle = '#1D1D1F';
-  ctx.fillText('P', startMonogramX + wI, monoY);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('P', startMonogramX + wI, 1);
   ctx.restore();
 
-  // Tipografia nativa de notificação iOS
-  const tx = iconX + iconSize + cardW * 0.038;
+  // Tipografia nativa iOS em 2 linhas limpas
+  const tx = iconX + iconSize + cardH * 0.19;
   const rightEdge = cardW / 2 - padX;
-  const titleSize = Math.round(cardH * 0.165);
-  const bodySize = Math.round(cardH * 0.172);
-  const subSize = Math.round(cardH * 0.145);
+  const titleSize = Math.round(cardH * 0.22);
+  const timeSize = Math.round(cardH * 0.18);
+  const bodySize = Math.round(cardH * 0.215);
+
+  const inkTitle = isLightBg ? 'rgba(29, 29, 31, 0.96)' : 'rgba(255, 255, 255, 0.97)';
+  const inkBody = isLightBg ? 'rgba(29, 29, 31, 0.84)' : 'rgba(255, 255, 255, 0.86)';
+  const inkTime = isLightBg ? 'rgba(29, 29, 31, 0.48)' : 'rgba(255, 255, 255, 0.56)';
 
   ctx.textBaseline = 'middle';
 
-  // Linha 1: Título do app + "agora"
+  // Linha 1: iPlease + agora
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.fillStyle = inkTitle;
   ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
-  ctx.fillText('iPlease', tx, -cardH * 0.21);
+  ctx.fillText('iPlease', tx, -cardH * 0.14);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
-  ctx.font = `400 ${Math.round(cardH * 0.138)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
-  ctx.fillText('agora', rightEdge, -cardH * 0.21);
+  ctx.fillStyle = inkTime;
+  ctx.font = `400 ${timeSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('agora', rightEdge, -cardH * 0.14);
 
-  // Linha 2: Mensagem principal
+  // Linha 2: mensagem única limpa
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-  ctx.font = `600 ${bodySize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
-  ctx.fillText('O seu novo Apple chegou.', tx, cardH * 0.04);
-
-  // Linha 3: Assinatura limpa
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.font = `400 ${subSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
-  ctx.fillText('Procedência garantida · @ipleaseoficial', tx, cardH * 0.26);
+  ctx.fillStyle = inkBody;
+  ctx.font = `400 ${bodySize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillText('Seu novo Apple chegou.', tx, cardH * 0.15);
 
   ctx.restore();
 }
 
 /**
- * Desenha a tela de bloqueio iOS com relógio em TEMPO REAL (horário e data reais do dispositivo)
- * preservando o papel de parede original do modelo 3D.
+ * Desenha a tela de bloqueio iOS Retina 1:1 com relógio em TEMPO REAL
+ * preservando o papel de parede oficial do modelo 3D.
  */
 function paintLiveLockScreen(
   canvas: HTMLCanvasElement,
   origImage: CanvasImageSource | null,
   date: Date,
   hasCustomWallpaper = false,
-  notifProgress = 0
+  notifProgress = 0,
+  blurredCanvas: HTMLCanvasElement | null = null,
+  notifLum = 190,
+  bottomLum = 185
 ) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
@@ -543,7 +672,7 @@ function paintLiveLockScreen(
     ctx.font = `600 ${Math.round(baseUnit * 0.275)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Inter", sans-serif`;
     ctx.fillText(`${hh}:${mm}`, 0, 0);
     ctx.restore();
-    drawIosBrandNotification(ctx, w, h, true, notifProgress);
+    drawIosBrandNotification(ctx, w, h, true, notifProgress, blurredCanvas, notifLum);
     return;
   }
 
@@ -570,37 +699,58 @@ function paintLiveLockScreen(
   ctx.fillStyle = topScrim;
   ctx.fillRect(0, 0, w, h * 0.34);
 
-  // 2. Barra de status iOS discreta (iPlease à esquerda, 5G + bateria à direita) + Data curta acima do relógio
+  // 2. Barra de status iOS discreta (iPlease à esquerda, 4 barras de sinal + 5G + bateria à direita)
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
   ctx.shadowBlur = 4;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.font = `600 ${Math.round(w * 0.033)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.font = `600 ${Math.round(w * 0.036)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText('iPlease', w * 0.135, h * 0.036);
+  ctx.fillText('iPlease', w * 0.105, h * 0.028);
 
-  const batW = w * 0.056;
-  const batH = w * 0.028;
-  const batX = w * 0.84 - batW * 0.5;
-  const batY = h * 0.036 - batH * 0.5;
+  const batW = w * 0.058;
+  const batH = w * 0.027;
+  const batX = w * 0.855 - batW * 0.5;
+  const batY = h * 0.028 - batH * 0.5;
+  const fg5X = batX - w * 0.016;
+
+  // Texto 5G
+  ctx.font = `600 ${Math.round(w * 0.031)}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
   ctx.textAlign = 'right';
-  ctx.fillText('5G', batX - w * 0.018, h * 0.036);
+  ctx.fillText('5G', fg5X, h * 0.028);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
-  ctx.lineWidth = Math.max(1.5, w * 0.0025);
+  // 4 barras de sinal progressivas à esquerda do 5G
+  const fg5W = ctx.measureText('5G').width;
+  const sigRight = fg5X - fg5W - w * 0.014;
+  const sigBarW = Math.max(2.5, w * 0.0055);
+  const sigGap = Math.max(2, w * 0.0042);
+  const sigHeights = [0.42, 0.62, 0.82, 1.0];
+  const sigMaxH = w * 0.024;
+  for (let i = 0; i < 4; i++) {
+    const bhBar = sigMaxH * sigHeights[i];
+    const bxBar = sigRight - (4 - i) * sigBarW - (3 - i) * sigGap;
+    const byBar = h * 0.028 + sigMaxH * 0.5 - bhBar;
+    ctx.beginPath();
+    ctx.roundRect(bxBar, byBar, sigBarW, bhBar, sigBarW * 0.45);
+    ctx.fill();
+  }
+
+  // Ícone de bateria arredondado
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.56)';
+  ctx.lineWidth = Math.max(1.5, w * 0.0024);
   ctx.beginPath();
-  ctx.roundRect(batX, batY, batW, batH, batH * 0.28);
+  ctx.roundRect(batX, batY, batW, batH, batH * 0.30);
   ctx.stroke();
 
-  const innerPad = Math.max(2, w * 0.004);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  const innerPad = Math.max(2, w * 0.0038);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
   ctx.beginPath();
-  ctx.roundRect(batX + innerPad, batY + innerPad, batW - innerPad * 2, batH - innerPad * 2, batH * 0.16);
+  ctx.roundRect(batX + innerPad, batY + innerPad, batW - innerPad * 2, batH - innerPad * 2, batH * 0.18);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(batX + batW + w * 0.005, h * 0.036, batH * 0.16, -Math.PI / 2, Math.PI / 2);
+  ctx.arc(batX + batW + w * 0.0045, h * 0.028, batH * 0.16, -Math.PI / 2, Math.PI / 2);
   ctx.fill();
   ctx.restore();
 
@@ -619,9 +769,9 @@ function paintLiveLockScreen(
   ctx.shadowColor = 'rgba(0, 0, 0, 0.26)';
   ctx.shadowBlur = 14;
   ctx.shadowOffsetY = 3;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-  ctx.font = `600 ${Math.round(w * 0.052)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
-  ctx.fillText(formattedDate, w * 0.5, h * 0.135);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.font = `600 ${Math.round(w * 0.054)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+  ctx.fillText(formattedDate, w * 0.5, h * 0.122);
   ctx.restore();
 
   // Micro-sombra uniforme ultra-sutil nos 4 cantos/bordas (sem moldura preta pesada, tela ponta a ponta)
@@ -653,14 +803,14 @@ function paintLiveLockScreen(
   ctx.fillStyle = edgeGradB;
   ctx.fillRect(0, h - edgeH, w, edgeH);
 
-  // 3. Relógio iOS natural em proporção real 1:1 com profundidade de camada (flutuando à frente do wallpaper!)
+  // 3. Relógio iOS natural em proporção real 1:1 com profundidade de camada (calibrado para 19.5:9!)
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   ctx.save();
-  ctx.translate(w * 0.5, h * 0.238);
+  ctx.translate(w * 0.5, h * 0.212);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `600 ${Math.round(w * 0.255)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Inter", sans-serif`;
+  ctx.font = `600 ${Math.round(w * 0.282)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Inter", sans-serif`;
   // Sombra ambiental ampla para separar o relógio do fundo em 3D
   ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
   ctx.shadowBlur = 32;
@@ -675,58 +825,124 @@ function paintLiveLockScreen(
   ctx.fillText(`${hh}:${mm}`, 0, 0);
   ctx.restore();
 
-  // 4. Botões circulares translúcidos de Lanterna e Câmera (estilo iPhone Duo)
+  // 4. Botões circulares perfeitos (1:1) em Liquid Glass real com ícones SF Symbols precisos
   ctx.save();
-  const btnY = h * 0.892;
-  const btnR = w * 0.062;
-  const leftX = w * 0.18;
-  const rightX = w * 0.82;
+  const btnY = h * 0.902;
+  const btnR = w * 0.068;
+  const leftX = w * 0.178;
+  const rightX = w * 0.822;
+  const isLightBottom = bottomLum > 150;
+  const iconFill = isLightBottom ? '#1D1D1F' : '#FFFFFF';
+  const lensHoleFill = isLightBottom ? 'rgba(245, 246, 250, 0.88)' : 'rgba(20, 24, 34, 0.72)';
 
   for (const bx of [leftX, rightX]) {
-    ctx.fillStyle = 'rgba(20, 26, 38, 0.30)';
+    ctx.save();
+    ctx.shadowColor = isLightBottom ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.34)';
+    ctx.shadowBlur = Math.round(btnR * 0.45);
+    ctx.shadowOffsetY = Math.round(btnR * 0.16);
+    ctx.fillStyle = isLightBottom ? 'rgba(255, 255, 255, 0.18)' : 'rgba(20, 24, 34, 0.28)';
     ctx.beginPath();
     ctx.arc(bx, btnY, btnR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-    ctx.lineWidth = Math.max(2, w * 0.0035);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, btnY, btnR, 0, Math.PI * 2);
+    ctx.clip();
+    if (blurredCanvas) {
+      const zoom = 1.08;
+      ctx.drawImage(blurredCanvas, bx - bx * zoom, btnY - btnY * zoom, w * zoom, h * zoom);
+    }
+    ctx.fillStyle = isLightBottom ? 'rgba(255, 255, 255, 0.42)' : 'rgba(24, 28, 38, 0.38)';
+    ctx.fillRect(bx - btnR, btnY - btnR, btnR * 2, btnR * 2);
+    ctx.restore();
+
+    const btnBorder = ctx.createLinearGradient(0, btnY - btnR, 0, btnY + btnR);
+    btnBorder.addColorStop(0, isLightBottom ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 255, 255, 0.56)');
+    btnBorder.addColorStop(0.5, isLightBottom ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.14)');
+    btnBorder.addColorStop(1, isLightBottom ? 'rgba(255, 255, 255, 0.52)' : 'rgba(255, 255, 255, 0.32)');
+    ctx.strokeStyle = btnBorder;
+    ctx.lineWidth = Math.max(1.8, w * 0.0028);
+    ctx.beginPath();
+    ctx.arc(bx, btnY, btnR, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Ícone de Lanterna (esquerda)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-  const flW = btnR * 0.28;
-  const flH = btnR * 0.72;
+  // Ícone SF Symbol Lanterna (esquerda): cabeça trapezoidal + pescoço + cabo cilíndrico + botão central
+  ctx.save();
+  ctx.fillStyle = iconFill;
+  const flTopW = btnR * 0.48;
+  const flNeckW = btnR * 0.28;
+  const flTopY = btnY - btnR * 0.42;
+  const flHeadBotY = btnY - btnR * 0.10;
+  const flStemBotY = btnY + btnR * 0.44;
+  // Topo fino da lente
   ctx.beginPath();
-  ctx.roundRect(leftX - flW * 0.5, btnY - flH * 0.12, flW, flH * 0.62, 4);
+  ctx.roundRect(leftX - flTopW * 0.5, flTopY - btnR * 0.11, flTopW, btnR * 0.075, btnR * 0.035);
   ctx.fill();
+  // Corpo trapezoidal da lanterna
   ctx.beginPath();
-  ctx.roundRect(leftX - flW * 0.82, btnY - flH * 0.52, flW * 1.64, flH * 0.34, 4);
+  ctx.moveTo(leftX - flTopW * 0.5, flTopY);
+  ctx.lineTo(leftX + flTopW * 0.5, flTopY);
+  ctx.lineTo(leftX + flNeckW * 0.5, flHeadBotY);
+  ctx.lineTo(leftX + flNeckW * 0.5, flStemBotY - btnR * 0.06);
+  ctx.quadraticCurveTo(leftX + flNeckW * 0.5, flStemBotY, leftX + flNeckW * 0.2, flStemBotY);
+  ctx.lineTo(leftX - flNeckW * 0.2, flStemBotY);
+  ctx.quadraticCurveTo(leftX - flNeckW * 0.5, flStemBotY, leftX - flNeckW * 0.5, flStemBotY - btnR * 0.06);
+  ctx.lineTo(leftX - flNeckW * 0.5, flHeadBotY);
+  ctx.closePath();
   ctx.fill();
-
-  // Ícone de Câmera (direita)
-  const camW = btnR * 0.92;
-  const camH = btnR * 0.62;
+  // Interruptor central vazado
+  ctx.fillStyle = lensHoleFill;
   ctx.beginPath();
-  ctx.roundRect(rightX - camW * 0.5, btnY - camH * 0.42, camW, camH, 6);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(rightX - camW * 0.22, btnY - camH * 0.62, camW * 0.44, camH * 0.24, 4);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(20, 26, 38, 0.55)';
-  ctx.beginPath();
-  ctx.arc(rightX, btnY - camH * 0.11, camH * 0.24, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 5. Barra Home branca luminosa inferior
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 8;
-  ctx.beginPath();
-  ctx.roundRect(w * 0.31, h * 0.964, w * 0.38, h * 0.0065, 8);
+  ctx.roundRect(leftX - flNeckW * 0.18, btnY + btnR * 0.03, flNeckW * 0.36, btnR * 0.18, flNeckW * 0.18);
   ctx.fill();
   ctx.restore();
 
-  drawIosBrandNotification(ctx, w, h, false, notifProgress);
+  // Ícone SF Symbol Câmera (direita): corpo arredondado + visor trapezoidal + anel duplo + ponto de flash
+  ctx.save();
+  ctx.fillStyle = iconFill;
+  const camW = btnR * 0.94;
+  const camH = btnR * 0.68;
+  const camCenterY = btnY + btnR * 0.05;
+  ctx.beginPath();
+  ctx.roundRect(rightX - camW * 0.5, camCenterY - camH * 0.5, camW, camH, camH * 0.22);
+  ctx.fill();
+  // Visor superior trapezoidal
+  ctx.beginPath();
+  ctx.moveTo(rightX - camW * 0.22, camCenterY - camH * 0.48);
+  ctx.lineTo(rightX - camW * 0.14, camCenterY - camH * 0.68);
+  ctx.lineTo(rightX + camW * 0.14, camCenterY - camH * 0.68);
+  ctx.lineTo(rightX + camW * 0.22, camCenterY - camH * 0.48);
+  ctx.closePath();
+  ctx.fill();
+  // Recorte circular da lente + anel interno
+  ctx.fillStyle = lensHoleFill;
+  ctx.beginPath();
+  ctx.arc(rightX, camCenterY + camH * 0.02, camH * 0.29, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = iconFill;
+  ctx.beginPath();
+  ctx.arc(rightX, camCenterY + camH * 0.02, camH * 0.175, 0, Math.PI * 2);
+  ctx.fill();
+  // Ponto do flash no canto superior direito
+  ctx.fillStyle = lensHoleFill;
+  ctx.beginPath();
+  ctx.arc(rightX + camW * 0.33, camCenterY - camH * 0.26, camH * 0.055, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 5. Barra Home branca luminosa inferior (proporção exata 19.5:9)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.20)';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.roundRect(w * 0.3225, h * 0.974, w * 0.355, w * 0.013, w * 0.0065);
+  ctx.fill();
+  ctx.restore();
+
+  drawIosBrandNotification(ctx, w, h, false, notifProgress, blurredCanvas, notifLum);
 }
 
 /**
@@ -1080,6 +1296,9 @@ function RealAppleBox({
 interface LiveScreenHandle {
   canvas: HTMLCanvasElement;
   origImage: CanvasImageSource | null;
+  blurredCanvas: HTMLCanvasElement | null;
+  notifLum: number;
+  bottomLum: number;
   texture: THREE.CanvasTexture;
 }
 
@@ -1357,25 +1576,39 @@ function PhoneModel({
               std.color.setHSL(hslUni.h, Math.min(1, hslUni.s * 1.10), Math.max(0.08, hslUni.l * 0.97));
             }
           } else if (isScreen && liveClockScreen && (sourceTex || customWallpaperPath)) {
-            // Tela Super Retina XDR sob Ceramic Shield 2: brilho OLED P3 vívido + vidro espelhado real!
+            // Tela Super Retina XDR sob Ceramic Shield 2: proporção 1:1 (0.4600 retrato / 1.4222 Duo Fold) + Retina!
             const screenCanvas = document.createElement('canvas');
-            const srcW = img?.width || 512;
-            const srcH = img?.height || 1024;
+            const srcW = img?.width || 736;
+            const srcH = img?.height || 1600;
             const isMobScreen = typeof window !== 'undefined' && window.innerWidth < 768;
             if (srcW > srcH * 1.2) {
-              screenCanvas.width = isMobScreen ? 768 : 1152;
-              screenCanvas.height = isMobScreen ? 512 : 768;
+              screenCanvas.width = isMobScreen ? 1024 : 1280;
+              screenCanvas.height = isMobScreen ? 720 : 900;
             } else if (srcW >= srcH * 0.85) {
-              screenCanvas.width = isMobScreen ? 512 : 896;
-              screenCanvas.height = isMobScreen ? 512 : 896;
+              screenCanvas.width = isMobScreen ? 768 : 1024;
+              screenCanvas.height = isMobScreen ? 768 : 1024;
             } else {
-              screenCanvas.width = isMobScreen ? 512 : 768;
-              screenCanvas.height = isMobScreen ? 768 : 1280;
+              screenCanvas.width = isMobScreen ? 736 : 920;
+              screenCanvas.height = isMobScreen ? 1600 : 2000;
             }
             const cachedCustomWall = customWallpaperPath ? loadWallpaperImage(customWallpaperPath) : null;
             const origImgSource: CanvasImageSource | null =
               cachedCustomWall || ((sourceTex?.image as CanvasImageSource | undefined) ?? null);
-            paintLiveLockScreen(screenCanvas, origImgSource, new Date(), Boolean(cachedCustomWall), reducedMotion ? 1 : 0);
+            const backdrop = prepareWallpaperBackdrop(
+              origImgSource,
+              screenCanvas.width,
+              screenCanvas.height
+            );
+            paintLiveLockScreen(
+              screenCanvas,
+              origImgSource,
+              new Date(),
+              Boolean(cachedCustomWall),
+              reducedMotion ? 1 : 0,
+              backdrop.blurredCanvas,
+              backdrop.notifLum,
+              backdrop.bottomLum
+            );
 
             const liveTex = new THREE.CanvasTexture(screenCanvas);
             liveTex.flipY = sourceTex ? sourceTex.flipY : false;
@@ -1389,7 +1622,7 @@ function PhoneModel({
             liveTex.generateMipmaps = true;
             liveTex.minFilter = THREE.LinearMipmapLinearFilter;
             liveTex.magFilter = THREE.LinearFilter;
-            liveTex.anisotropy = isMobScreen ? 4 : 12;
+            liveTex.anisotropy = isMobScreen ? 8 : 16;
             liveTex.needsUpdate = true;
 
             // TODAS as telas (18 Pro Max, 17, 17 Air, Duo) usam OLED auto-emissivo puro sobre substrato preto antirreflexo:
@@ -1451,7 +1684,7 @@ function PhoneModel({
                     vec3 vDirOled = normalize(vViewPosition);
                     vec2 depthShift = clamp(vDirOled.xy, -0.35, 0.35) * 0.0035;
                     vec2 oledUv = clamp(vEmissiveMapUv - depthShift, vec2(0.001), vec2(0.999));
-                    vec4 emissiveColor = texture2D( emissiveMap, oledUv );
+                    vec4 emissiveColor = texture2D( emissiveMap, oledUv, -0.6 );
                     // Tela OLED limpa ponta a ponta sem vinheta preta no shader
                     emissiveColor.rgb = applyIosOledWake(emissiveColor.rgb, uWakeProgress);
                     totalEmissiveRadiance *= emissiveColor.rgb;
@@ -1469,7 +1702,14 @@ function PhoneModel({
             };
             std.customProgramCacheKey = () => 'ios-oled-p3-ceramic-depth-v3';
 
-            liveScreens.push({ canvas: screenCanvas, origImage: origImgSource, texture: liveTex });
+            liveScreens.push({
+              canvas: screenCanvas,
+              origImage: origImgSource,
+              blurredCanvas: backdrop.blurredCanvas,
+              notifLum: backdrop.notifLum,
+              bottomLum: backdrop.bottomLum,
+              texture: liveTex,
+            });
           } else if (isAppleLogo) {
             // Maçã traseira Apple: contraste polido sutil sobre a traseira fosca (fiel ao original!)
             std.clearcoat = 0.32;
@@ -1601,7 +1841,16 @@ function PhoneModel({
       if (nowMs - lastPaintClockMsRef.current >= 28 || nextT >= 1) {
         const now = new Date();
         for (const s of normalized.liveScreens) {
-          paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), nextT);
+          paintLiveLockScreen(
+            s.canvas,
+            s.origImage,
+            now,
+            Boolean(customWallpaperPath),
+            nextT,
+            s.blurredCanvas,
+            s.notifLum,
+            s.bottomLum
+          );
           s.texture.needsUpdate = true;
         }
         lastPaintedNotifRef.current = nextT;
@@ -1612,7 +1861,16 @@ function PhoneModel({
       lastPaintedNotifRef.current = 0;
       const now = new Date();
       for (const s of normalized.liveScreens) {
-        paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), 0);
+        paintLiveLockScreen(
+          s.canvas,
+          s.origImage,
+          now,
+          Boolean(customWallpaperPath),
+          0,
+          s.blurredCanvas,
+          s.notifLum,
+          s.bottomLum
+        );
         s.texture.needsUpdate = true;
       }
     }
@@ -1627,7 +1885,20 @@ function PhoneModel({
       const now = new Date();
       for (const s of normalized.liveScreens) {
         s.origImage = loadedImg;
-        paintLiveLockScreen(s.canvas, loadedImg, now, true, lastPaintedNotifRef.current);
+        const backdrop = prepareWallpaperBackdrop(loadedImg, s.canvas.width, s.canvas.height);
+        s.blurredCanvas = backdrop.blurredCanvas;
+        s.notifLum = backdrop.notifLum;
+        s.bottomLum = backdrop.bottomLum;
+        paintLiveLockScreen(
+          s.canvas,
+          loadedImg,
+          now,
+          true,
+          lastPaintedNotifRef.current,
+          s.blurredCanvas,
+          s.notifLum,
+          s.bottomLum
+        );
         s.texture.needsUpdate = true;
       }
     });
@@ -1647,7 +1918,16 @@ function PhoneModel({
       if (key === lastMinuteKey) return;
       lastMinuteKey = key;
       for (const s of normalized.liveScreens) {
-        paintLiveLockScreen(s.canvas, s.origImage, now, Boolean(customWallpaperPath), lastPaintedNotifRef.current);
+        paintLiveLockScreen(
+          s.canvas,
+          s.origImage,
+          now,
+          Boolean(customWallpaperPath),
+          lastPaintedNotifRef.current,
+          s.blurredCanvas,
+          s.notifLum,
+          s.bottomLum
+        );
         s.texture.needsUpdate = true;
       }
     };
