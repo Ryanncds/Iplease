@@ -39,13 +39,13 @@
 | 8 | iPhone 17e | 256 GB | Lacrado | R$ 4.499 | R$ 4.999 (varejo; oficial R$ 5.999) | Magazine Luiza / Amazon / CompareCelular | 13/12/2026 |
 | 8 | iPhone 17e | 512 GB | Lacrado | R$ 5.100 | R$ 5.667 (varejo; oficial R$ 7.499) | CompareCelular / Varejo BR | 13/12/2026 |
 | — | *Nota iPhone 17e* | *128 GB* | — | *Removido do catálogo* | *Modelo não existe no mercado real (Apple inicia em 256 GB)* | Liberal / Abril / CompareCelular | 13/12/2026 |
-| 9 | iPhone 16 Pro Max | 256 GB | Lacrado / Seminovo | Lac.: R$ 8.500 · Sem.: R$ 5.799 | Lac.: R$ 9.444 · Sem.: R$ 6.443 (até 18×) | Magalu / Fast Shop · **iHelpU** (seminovo) | 13/12/2026 |
-| 9 | iPhone 16 Pro Max | 512 GB | Lacrado / Seminovo | Lac.: R$ 9.500 · Sem.: R$ 6.300 | Lac.: R$ 10.556 · Sem.: R$ 7.000 | Magalu / Fast Shop / Trocafy | 13/12/2026 |
+| 9 | iPhone 16 Pro Max | 256 GB | Lacrado / Seminovo | Lac.: R$ 6.699 · Sem.: R$ 5.799 | Lac.: R$ 7.443 · Sem.: R$ 6.443 (até 18×) | Ref. revenda abaixo do 17 Pro · **iHelpU** (seminovo) | 13/12/2026 |
+| 9 | iPhone 16 Pro Max | 512 GB | Lacrado / Seminovo | Lac.: R$ 7.599 · Sem.: R$ 6.300 | Lac.: R$ 8.443 · Sem.: R$ 7.000 | Ref. revenda / Trocafy (seminovo) | 13/12/2026 |
 | 9 | iPhone 16 Pro Max | 1 TB | Lacrado / Seminovo | Confirmar via WhatsApp | Confirmar via WhatsApp (ref. lanç. R$ 15.499) | `[SEM COTAÇÃO DIRETA — CONFIRMAR]` | 13/12/2026 |
 | 10 | iPhone 16 Pro | 128 GB | Lacrado / Seminovo | Lac.: Confirmar · Sem.: R$ 4.999 | Lac.: Confirmar · Sem.: R$ 5.554 (até 18×) | **iHelpU** (seminovo) / Fast Shop | 13/12/2026 |
 | 10 | iPhone 16 Pro | 256 / 512 GB / 1 TB | Lacrado / Seminovo | Confirmar via WhatsApp | Confirmar via WhatsApp | `[SEM COTAÇÃO DIRETA — CONFIRMAR]` | 13/12/2026 |
-| 11 | iPhone 16 Plus | 128 GB | Lacrado / Seminovo | Lac.: R$ 5.819 · Sem.: Confirmar | Lac.: R$ 6.465 (varejo) | Amazon BR / Buscapé | 13/12/2026 |
-| 11 | iPhone 16 Plus | 256 GB | Lacrado / Seminovo | Lac.: R$ 5.819 · Sem.: Confirmar | Lac.: R$ 6.465 | Amazon BR / Buscapé | 13/12/2026 |
+| 11 | iPhone 16 Plus | 128 GB | Lacrado / Seminovo | Lac.: R$ 4.999 · Sem.: Confirmar | Lac.: R$ 5.554 (até 18×) | Ref. revenda abaixo do 17 | 13/12/2026 |
+| 11 | iPhone 16 Plus | 256 GB | Lacrado / Seminovo | Lac.: R$ 5.499 · Sem.: Confirmar | Lac.: R$ 6.110 (até 18×) | Ref. revenda abaixo do 17 | 13/12/2026 |
 | 11 | iPhone 16 Plus | 512 GB | Lacrado / Seminovo | Confirmar via WhatsApp | Confirmar via WhatsApp | `[SEM COTAÇÃO DIRETA — CONFIRMAR]` | 13/12/2026 |
 | 12 | iPhone 16 | 128 GB | Lacrado / Seminovo | Lac.: R$ 4.599 · Sem.: R$ 3.699 | Lac.: R$ 5.110 · Sem.: R$ 4.110 (até 18×) | Âncora revenda / **iHelpU** (bat. ~89%) | 13/12/2026 |
 | 12 | iPhone 16 | 256 GB | Lacrado / Seminovo | Lac.: R$ 5.200 · Sem.: Confirmar | Lac.: R$ 5.778 | Zoom / Buscapé / Magalu / Amazon | 13/12/2026 |

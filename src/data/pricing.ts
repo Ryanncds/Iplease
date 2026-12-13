@@ -230,8 +230,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16 Pro Max',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 8500, 9444),
-      cap('512 GB', 9500, 10556, 'sob-encomenda'),
+      cap('256 GB', 6699, 7443),
+      cap('512 GB', 7599, 8443, 'sob-encomenda'),
       cap('1 TB', null, null, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
@@ -273,8 +273,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16 Plus',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 5819, 6465),
-      cap('256 GB', 5819, 6465),
+      cap('128 GB', 4999, 5554),
+      cap('256 GB', 5499, 6110),
       cap('512 GB', null, null, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
