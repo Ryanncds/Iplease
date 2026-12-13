@@ -1463,7 +1463,7 @@ const EDITORIAL_CARDS: AppleEditorialCard[] = [
     title: 'Lacrados Apple e Seminovos revisados.',
     subtitle: 'Mais de 900 pedidos realizados com procedência verificada.',
     surface: 'dark',
-    image: '/catalog/watch-ultra-natural.webp',
+    image: '/catalog/watch-ultra-natural.webp?v=2',
     imageAlt: 'Apple Watch Ultra revisado e lacrado',
     modalHeadline: 'Padrão Apple do lacrado ao seminovo.',
     modalBody:

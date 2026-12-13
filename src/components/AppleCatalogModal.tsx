@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -38,12 +38,26 @@ import { AppleSpotlightPage, hasSpotlightPage } from './AppleSpotlightPage';
 import { getDevicePhysicalScale } from '../lib/deviceScale';
 import { HolidaySantaHat } from './HolidayAccent';
 import type { BagDrawerTab } from './AppleBagDrawer';
+import {
+  buildModalKey,
+  isPageReload,
+  patchSessionSnapshot,
+  readSessionSnapshot,
+  type UrlNavState,
+} from '../lib/navigationState';
 
 interface AppleCatalogModalProps {
   open: boolean;
   initialQuery?: string;
   initialCategory?: string;
+  initialConditionFilter?: 'todos' | 'lacrado' | 'seminovo';
   initialProductUid?: string;
+  initialViewMode?: 'buy' | 'explore';
+  initialCompareUids?: string[];
+  initialCompareOpen?: boolean;
+  initialRestoreScrollTop?: number | null;
+  initialNavTick?: number;
+  onSyncNavState?: (state: UrlNavState, mode?: 'push' | 'replace') => void;
   onClose: () => void;
   onOpenDrawer: (presetModel?: string) => void;
   onOpenBag: (tab?: BagDrawerTab) => void;
@@ -160,16 +174,23 @@ export function AppleCatalogModal({
   open,
   initialQuery,
   initialCategory,
+  initialConditionFilter,
   initialProductUid,
+  initialViewMode,
+  initialCompareUids,
+  initialCompareOpen,
+  initialRestoreScrollTop,
+  initialNavTick,
+  onSyncNavState,
   onClose,
   onOpenDrawer,
   onOpenBag,
 }: AppleCatalogModalProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory ?? 'Todos');
-  const [conditionFilter, setConditionFilter] = useState<ConditionFilter>('todos');
+  const [conditionFilter, setConditionFilter] = useState<ConditionFilter>(initialConditionFilter ?? 'todos');
   const [query, setQuery] = useState<string>(initialQuery ?? '');
   const [activeProductUid, setActiveProductUid] = useState<string | null>(initialProductUid ?? null);
-  const [productViewMode, setProductViewMode] = useState<'buy' | 'explore'>('buy');
+  const [productViewMode, setProductViewMode] = useState<'buy' | 'explore'>(initialViewMode ?? 'buy');
 
   // Cor visualizada nos cards da grade
   const [cardColorByUid, setCardColorByUid] = useState<Record<string, number>>({});
@@ -210,10 +231,19 @@ export function AppleCatalogModal({
   );
 
   // Comparador lado a lado (até 3 modelos)
-  const [compareUids, setCompareUids] = useState<string[]>([]);
-  const [compareOpen, setCompareOpen] = useState<boolean>(false);
+  const [compareUids, setCompareUids] = useState<string[]>(initialCompareUids ?? []);
+  const [compareOpen, setCompareOpen] = useState<boolean>(Boolean(initialCompareOpen));
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const pendingRestoreScrollTopRef = useRef<number | null>(initialRestoreScrollTop ?? null);
+  const skipNextScrollResetRef = useRef<boolean>(false);
+  const modalScrollSaveTimerRef = useRef<number | null>(null);
+  const restoreBuyOnMountRef = useRef<boolean>(
+    Boolean(
+      initialProductUid &&
+        (initialRestoreScrollTop !== null && initialRestoreScrollTop !== undefined || isPageReload())
+    )
+  );
   const colorSectionRef = useRef<HTMLElement | null>(null);
   const storageSectionRef = useRef<HTMLElement | null>(null);
   const conditionSectionRef = useRef<HTMLElement | null>(null);
@@ -235,19 +265,34 @@ export function AppleCatalogModal({
     };
   }, []);
 
-  // Sincroniza parâmetros iniciais quando o catálogo abre
+  // Sincroniza parâmetros iniciais quando o catálogo abre ou muda pelo histórico (popstate)
   useEffect(() => {
     if (!open) return;
     setSelectedCategory(initialCategory ?? 'Todos');
     setQuery(initialQuery ?? '');
-    setConditionFilter('todos');
+    setConditionFilter(initialConditionFilter ?? 'todos');
     setActiveProductUid(initialProductUid ?? null);
-    setProductViewMode('buy');
-    setCompareOpen(false);
+    setProductViewMode(initialViewMode ?? 'buy');
+    if (initialCompareUids) {
+      setCompareUids(initialCompareUids);
+    }
+    setCompareOpen(Boolean(initialCompareOpen));
     setShowStickyBuyBar(false);
     setJustAddedToBag(false);
-    scrollContainerRef.current?.scrollTo({ top: 0 });
-  }, [open, initialCategory, initialQuery, initialProductUid]);
+    pendingRestoreScrollTopRef.current =
+      typeof initialRestoreScrollTop === 'number' ? initialRestoreScrollTop : null;
+  }, [
+    open,
+    initialNavTick,
+    initialCategory,
+    initialQuery,
+    initialConditionFilter,
+    initialProductUid,
+    initialViewMode,
+    initialCompareUids,
+    initialCompareOpen,
+    initialRestoreScrollTop,
+  ]);
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -269,50 +314,57 @@ export function AppleCatalogModal({
       e.preventDefault();
       if (compareOpen) {
         setCompareOpen(false);
+        onSyncNavState?.(
+          {
+            view: 'catalog',
+            category: selectedCategory,
+            query: query.trim() || undefined,
+            condition: conditionFilter,
+          },
+          'replace'
+        );
       } else if (activeProductUid) {
         setProductViewMode('buy');
         setActiveProductUid(null);
+        onSyncNavState?.(
+          {
+            view: 'catalog',
+            category: selectedCategory,
+            query: query.trim() || undefined,
+            condition: conditionFilter,
+          },
+          'replace'
+        );
       } else {
         onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, compareOpen, activeProductUid]);
+  }, [open, compareOpen, activeProductUid, onSyncNavState, selectedCategory, query, conditionFilter]);
 
-  // Integração com botão Voltar do celular/navegador (popstate): volta Produto -> Catálogo -> Site
-  const historyPushedRef = useRef(false);
-  const stateRef = useRef({ compareOpen: false, activeProductUid: null as string | null });
-  stateRef.current = { compareOpen, activeProductUid };
+  // Garante scroll síncrono no topo ANTES do paint e antes do ScrollTrigger (evita Explorar abrir no meio)
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
 
-  useEffect(() => {
-    if (!open || typeof window === 'undefined') {
-      historyPushedRef.current = false;
+    if (skipNextScrollResetRef.current) {
+      skipNextScrollResetRef.current = false;
       return;
     }
-    if (!historyPushedRef.current) {
-      window.history.pushState({ ipleaseCatalog: true }, '');
-      historyPushedRef.current = true;
+
+    if (pendingRestoreScrollTopRef.current !== null) {
+      const targetTop = pendingRestoreScrollTopRef.current;
+      pendingRestoreScrollTopRef.current = null;
+      el.scrollTop = targetTop;
+      setShowStickyBuyBar(targetTop > 220);
+      return;
     }
 
-    const onPopState = () => {
-      if (stateRef.current.compareOpen) {
-        setCompareOpen(false);
-        window.history.pushState({ ipleaseCatalog: true }, '');
-      } else if (stateRef.current.activeProductUid) {
-        setProductViewMode('buy');
-        setActiveProductUid(null);
-        scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-        window.history.pushState({ ipleaseCatalog: true }, '');
-      } else {
-        historyPushedRef.current = false;
-        onCloseRef.current();
-      }
-    };
-
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [open]);
+    el.scrollTop = 0;
+    setShowStickyBuyBar(false);
+  }, [open, activeProductUid, productViewMode, compareOpen]);
 
   const activeProduct: FlatCatalogItem | null = useMemo(() => {
     if (!activeProductUid) return null;
@@ -381,14 +433,57 @@ export function AppleCatalogModal({
       };
     }
 
+    // Restaura seleções do configurador em caso de reload na mesma página de compra
+    if (restoreBuyOnMountRef.current) {
+      restoreBuyOnMountRef.current = false;
+      const savedBuy = readSessionSnapshot().buyConfig;
+      if (savedBuy && savedBuy.productUid === activeProduct.uid) {
+        const validColor =
+          typeof savedBuy.colorIdx === 'number' && savedBuy.colorIdx >= 0 && savedBuy.colorIdx < colors.length
+            ? savedBuy.colorIdx
+            : null;
+        const validOpt =
+          typeof savedBuy.optionIdx === 'number' && savedBuy.optionIdx >= 0 && savedBuy.optionIdx < options.length
+            ? savedBuy.optionIdx
+            : null;
+        setDetailColorIdx(validColor !== null ? validColor : colors.length === 1 ? 0 : null);
+        setDetailOptionIdx(validOpt !== null ? validOpt : options.length <= 1 ? 0 : null);
+        if (hasBoth && (savedBuy.condition === 'Lacrado' || savedBuy.condition === 'Seminovo')) {
+          setDetailCondition(savedBuy.condition);
+        }
+        if (typeof savedBuy.tradeIn === 'boolean' || savedBuy.tradeIn === null) {
+          setIncludeTradeIn(savedBuy.tradeIn);
+        }
+        if (typeof savedBuy.galleryIdx === 'number' && savedBuy.galleryIdx >= 0) {
+          setGalleryIdx(savedBuy.galleryIdx);
+        }
+        return;
+      }
+    }
+
     setGalleryIdx(0);
     setJustAddedToBag(false);
     setHighlightedStep(null);
   }, [activeProduct]);
 
   useEffect(() => {
+    if (!open || !activeProduct || productViewMode !== 'buy') return;
+    patchSessionSnapshot({
+      buyConfig: {
+        productUid: activeProduct.uid,
+        colorIdx: detailColorIdx,
+        optionIdx: detailOptionIdx,
+        condition: detailCondition,
+        tradeIn: includeTradeIn,
+        galleryIdx,
+      },
+    });
+  }, [open, activeProduct, productViewMode, detailColorIdx, detailOptionIdx, detailCondition, includeTradeIn, galleryIdx]);
+
+  useEffect(() => {
     return () => {
       if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+      if (modalScrollSaveTimerRef.current) window.clearTimeout(modalScrollSaveTimerRef.current);
     };
   }, []);
 
@@ -481,10 +576,29 @@ export function AppleCatalogModal({
     setJustAddedToBag(true);
   };
 
-  // Hysteresis suave no scroll (ZERO layout shift porque a Sticky Bar é position: absolute!)
+  const currentModalKey = useMemo(() => {
+    if (compareOpen) return buildModalKey({ view: 'compare', compareUids });
+    if (activeProduct) {
+      return buildModalKey({
+        view: productViewMode === 'explore' ? 'explore' : 'buy',
+        productUid: activeProduct.uid,
+      });
+    }
+    return buildModalKey({ view: 'catalog', category: selectedCategory });
+  }, [compareOpen, compareUids, activeProduct, productViewMode, selectedCategory]);
+
+  // Persiste scroll interno do modal no sessionStorage + hysteresis da Sticky Bar
   const handleContainerScroll = () => {
     const el = scrollContainerRef.current;
-    if (!el || !activeProduct || compareOpen) {
+    if (el && open) {
+      if (modalScrollSaveTimerRef.current) window.clearTimeout(modalScrollSaveTimerRef.current);
+      const topNow = Math.round(el.scrollTop);
+      modalScrollSaveTimerRef.current = window.setTimeout(() => {
+        patchSessionSnapshot({ modalKey: currentModalKey, modalScrollTop: topNow });
+      }, 140);
+    }
+
+    if (!el || !activeProduct || compareOpen || productViewMode === 'explore') {
       if (showStickyBuyBar) setShowStickyBuyBar(false);
       return;
     }
@@ -501,6 +615,19 @@ export function AppleCatalogModal({
       condition: conditionFilter,
     });
   }, [query, selectedCategory, conditionFilter]);
+
+  useEffect(() => {
+    if (!open || activeProductUid || compareOpen) return;
+    onSyncNavState?.(
+      {
+        view: 'catalog',
+        category: selectedCategory,
+        query: query.trim() || undefined,
+        condition: conditionFilter,
+      },
+      'replace'
+    );
+  }, [open, activeProductUid, compareOpen, selectedCategory, conditionFilter, query, onSyncNavState]);
 
   const compareItems = useMemo(() => {
     return compareUids
@@ -542,19 +669,50 @@ export function AppleCatalogModal({
   };
 
   const openProductStudio = (item: FlatCatalogItem, scrollTop = true) => {
+    skipNextScrollResetRef.current = !scrollTop;
     setCompareOpen(false);
     setProductViewMode('buy');
     setActiveProductUid(item.uid);
-    if (scrollTop) {
-      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    onSyncNavState?.(
+      {
+        view: 'buy',
+        productUid: item.uid,
+        category: selectedCategory,
+        query: query.trim() || undefined,
+      },
+      scrollTop ? 'push' : 'replace'
+    );
   };
 
   const openProductSpotlight = (item: FlatCatalogItem) => {
+    skipNextScrollResetRef.current = false;
     setCompareOpen(false);
     setProductViewMode('explore');
     setActiveProductUid(item.uid);
-    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    onSyncNavState?.(
+      {
+        view: 'explore',
+        productUid: item.uid,
+        category: selectedCategory,
+      },
+      'push'
+    );
+  };
+
+  const backToCatalogList = (mode: 'push' | 'replace' = 'push') => {
+    skipNextScrollResetRef.current = false;
+    setCompareOpen(false);
+    setProductViewMode('buy');
+    setActiveProductUid(null);
+    onSyncNavState?.(
+      {
+        view: 'catalog',
+        category: selectedCategory,
+        query: query.trim() || undefined,
+        condition: conditionFilter,
+      },
+      mode
+    );
   };
 
   const scrollEcoCarousel = (dir: -1 | 1) => {
@@ -590,11 +748,7 @@ export function AppleCatalogModal({
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      setCompareOpen(false);
-                      setActiveProductUid(null);
-                      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                    onClick={() => backToCatalogList('push')}
                     className="h-8 px-2.5 -ml-1 rounded-full hover:bg-black/[0.05] inline-flex items-center gap-1 text-[13px] font-medium text-[#0071E3] shrink-0 transition-colors cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4 stroke-[2]" />
@@ -660,7 +814,7 @@ export function AppleCatalogModal({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={`Buscar em ${FLAT_CATALOG_ITEMS.length} modelos...`}
                     aria-label="Filtrar catálogo"
-                    className="w-full h-8 pl-8 pr-7 rounded-full bg-black/[0.045] hover:bg-black/[0.065] focus:bg-white border border-transparent focus:border-black/[0.14] text-[12px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none transition-colors"
+                    className="w-full h-8 pl-8 pr-7 rounded-full bg-black/[0.045] hover:bg-black/[0.065] focus:bg-white border border-transparent focus:border-black/[0.14] text-[16px] lg:text-[12.5px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none transition-colors"
                   />
                   {query && (
                     <button
@@ -790,11 +944,11 @@ export function AppleCatalogModal({
             })()}
           </AnimatePresence>
 
-          {/* Área principal com scroll independente e suave */}
+          {/* Área principal com scroll independente (sem scroll-smooth para zerar instantaneamente ao trocar de tela) */}
           <div
             ref={scrollContainerRef}
             onScroll={handleContainerScroll}
-            className="flex-1 overflow-y-auto overscroll-contain scroll-smooth"
+            className="flex-1 overflow-y-auto overscroll-contain"
           >
             {compareOpen ? (
               /* ==================== MODO COMPARADOR LADO A LADO ==================== */
@@ -904,17 +1058,24 @@ export function AppleCatalogModal({
               <AppleSpotlightPage
                 item={activeProduct}
                 scrollContainerRef={scrollContainerRef}
-                onBackToCatalog={() => {
-                  setProductViewMode('buy');
-                  setActiveProductUid(null);
-                  scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                hasPendingRestoreScroll={initialRestoreScrollTop !== null && initialRestoreScrollTop !== undefined}
+                onBackToCatalog={() => backToCatalogList('push')}
                 onSwitchToBuy={(preferredColorIdx) => {
+                  skipNextScrollResetRef.current = false;
                   setProductViewMode('buy');
                   if (typeof preferredColorIdx === 'number' && activeProduct.variant.colors[preferredColorIdx]) {
                     setDetailColorIdx(preferredColorIdx);
+                    lastSelectionRef.current.colorName = activeProduct.variant.colors[preferredColorIdx].name;
                   }
-                  scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                  onSyncNavState?.(
+                    {
+                      view: 'buy',
+                      productUid: activeProduct.uid,
+                      category: selectedCategory,
+                      query: query.trim() || undefined,
+                    },
+                    'push'
+                  );
                 }}
                 onCloseModal={onClose}
               />
@@ -1624,10 +1785,7 @@ export function AppleCatalogModal({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setActiveProductUid(null);
-                                  scrollContainerRef.current?.scrollTo({ top: 0 });
-                                }}
+                                onClick={() => backToCatalogList('push')}
                                 className="w-full h-10 rounded-[12px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
                               >
                                 Continuar comprando
@@ -2220,7 +2378,18 @@ export function AppleCatalogModal({
                   <button
                     type="button"
                     disabled={compareItems.length < 2}
-                    onClick={() => setCompareOpen(true)}
+                    onClick={() => {
+                      skipNextScrollResetRef.current = false;
+                      setCompareOpen(true);
+                      onSyncNavState?.(
+                        {
+                          view: 'compare',
+                          compareUids: compareItems.map((c) => c.uid),
+                          category: selectedCategory,
+                        },
+                        'push'
+                      );
+                    }}
                     className="h-8 px-4 rounded-full bg-[#0071E3] disabled:bg-white/15 disabled:text-white/40 hover:bg-[#0077ED] text-white text-[12px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
                   >
                     Comparar agora

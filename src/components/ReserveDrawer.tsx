@@ -199,8 +199,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Titânio Natural', hex: '#B7B2A8', image: '/catalog/iphone-15-pro-natural.webp' },
       { name: 'Titânio Azul', hex: '#3D4858', image: '/catalog/iphone-15-pro-azul.webp' },
-      { name: 'Titânio Branco', hex: '#ECECE8', image: '/catalog/iphone-15-pro-branco.webp' },
-      { name: 'Titânio Preto', hex: '#28292D', image: '/catalog/iphone-15-pro-preto.webp' },
+      { name: 'Titânio Branco', hex: '#ECECE8', image: '/catalog/iphone-15-pro-branco.webp?v=2' },
+      { name: 'Titânio Preto', hex: '#28292D', image: '/catalog/iphone-15-pro-preto.webp?v=2' },
     ],
   },
   {
@@ -213,8 +213,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
       { name: 'Preto', hex: '#2D2E32', image: '/catalog/iphone-15-preto.webp' },
       { name: 'Azul', hex: '#D5E1EC', image: '/catalog/iphone-15-plus-azul.webp' },
       { name: 'Rosa', hex: '#E8C6D0', image: '/catalog/iphone-15-rosa.webp' },
-      { name: 'Amarelo', hex: '#F3E8C8', image: '/catalog/iphone-15-amarelo.webp' },
-      { name: 'Verde', hex: '#D4E4D4', image: '/catalog/iphone-15-verde.webp' },
+      { name: 'Amarelo', hex: '#F3E8C8', image: '/catalog/iphone-15-amarelo.webp?v=2' },
+      { name: 'Verde', hex: '#D4E4D4', image: '/catalog/iphone-15-verde.webp?v=2' },
     ],
   },
   {
@@ -226,7 +226,7 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Roxo-Profundo', hex: '#594F63', image: '/catalog/iphone-14-pro-roxo.webp' },
       { name: 'Dourado', hex: '#DFCFAF', image: '/catalog/iphone-14-pro-dourado.webp' },
-      { name: 'Prateado', hex: '#E6E7E9', image: '/catalog/iphone-14-pro-prateado.webp' },
+      { name: 'Prateado', hex: '#E6E7E9', image: '/catalog/iphone-14-pro-prateado.webp?v=2' },
       { name: 'Preto Espacial', hex: '#2B2B2F', image: '/catalog/iphone-14-pro-preto.webp' },
     ],
   },
@@ -305,8 +305,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     colors: [
       { name: 'Cinza-espacial', hex: '#4D4E52', image: '/catalog/iphone-11-pro-cinza.webp' },
       { name: 'Dourado', hex: '#DFCEB4', image: '/catalog/iphone-11-pro-dourado.webp' },
-      { name: 'Prateado', hex: '#E8E8E6', image: '/catalog/iphone-11-pro-prateado.webp' },
-      { name: 'Verde Meia-Noite', hex: '#4E5851', image: '/catalog/iphone-11-pro-verde.webp' },
+      { name: 'Prateado', hex: '#E8E8E6', image: '/catalog/iphone-11-pro-prateado.webp?v=2' },
+      { name: 'Verde Meia-Noite', hex: '#4E5851', image: '/catalog/iphone-11-pro-verde.webp?v=2' },
     ],
   },
   {
@@ -377,8 +377,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     storages: ['GPS + Cellular'],
     subtitle: 'Titânio · Cristal de Safira · GPS Duplo',
     colors: [
-      { name: 'Titânio Natural', hex: '#C4BFB6', image: '/catalog/watch-ultra-natural.webp' },
-      { name: 'Titânio Preto', hex: '#2B2D30', image: '/catalog/watch-ultra-deserto.webp' },
+      { name: 'Titânio Natural', hex: '#C4BFB6', image: '/catalog/watch-ultra-natural.webp?v=2' },
+      { name: 'Titânio Preto', hex: '#2B2D30', image: '/catalog/watch-ultra-deserto.webp?v=2' },
     ],
   },
   {
@@ -389,8 +389,8 @@ const QUOTE_MODELS: QuoteModelOption[] = [
     subtitle: 'Tela OLED ampla · Saúde e treinos',
     colors: [
       { name: 'Preto Brilhante', hex: '#1F2024', image: '/catalog/watch-s12-preto.webp' },
-      { name: 'Prateado', hex: '#D0D3D8', image: '/catalog/watch-s12-prateado.webp' },
-      { name: 'Titânio', hex: '#AFA99F', image: '/catalog/watch-s12-titanio.webp' },
+      { name: 'Prateado', hex: '#D0D3D8', image: '/catalog/watch-s12-prateado.webp?v=2' },
+      { name: 'Titânio', hex: '#AFA99F', image: '/catalog/watch-s12-titanio.webp?v=2' },
     ],
   },
   {

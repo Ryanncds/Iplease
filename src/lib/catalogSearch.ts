@@ -163,7 +163,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       label: 'Apple Watch',
       shortLabel: 'Watch',
       subtitle: 'Series 12, Ultra e SE — saúde, treino e conectividade no seu pulso.',
-      image: '/catalog/watch-ultra-natural.webp',
+      image: '/catalog/watch-ultra-natural.webp?v=2',
       count: counts.get('Apple Watch') ?? 0,
     },
     {

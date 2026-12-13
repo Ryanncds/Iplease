@@ -27,6 +27,29 @@ const BAG_KEY = 'iplease_bag_items_v1';
 const SAVED_KEY = 'iplease_saved_items_v2';
 export const STORE_CHANGE_EVENT = 'iplease-store-change';
 
+const UPDATED_CATALOG_V2_FILES = new Set([
+  '/catalog/watch-ultra-natural.webp',
+  '/catalog/watch-ultra-deserto.webp',
+  '/catalog/watch-s12-prateado.webp',
+  '/catalog/watch-s12-titanio.webp',
+  '/catalog/iphone-14-pro-prateado.webp',
+  '/catalog/iphone-15-amarelo.webp',
+  '/catalog/iphone-15-pro-branco.webp',
+  '/catalog/iphone-15-pro-preto.webp',
+  '/catalog/iphone-15-verde.webp',
+  '/catalog/iphone-11-pro-prateado.webp',
+  '/catalog/iphone-11-pro-verde.webp',
+]);
+
+export function normalizeCatalogAssetUrl(url: string): string {
+  if (!url) return url;
+  const clean = url.split('?')[0];
+  if (UPDATED_CATALOG_V2_FILES.has(clean)) {
+    return `${clean}?v=2`;
+  }
+  return url;
+}
+
 let memoryBagCache: BagItem[] | null = null;
 let memorySavedCache: SavedItem[] | null = null;
 
@@ -42,8 +65,12 @@ export function readBagItems(): BagItem[] {
     const raw = window.localStorage.getItem(BAG_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (Array.isArray(parsed)) {
-      memoryBagCache = parsed;
-      return parsed;
+      const normalized = (parsed as BagItem[]).map((entry) => ({
+        ...entry,
+        image: normalizeCatalogAssetUrl(entry.image),
+      }));
+      memoryBagCache = normalized;
+      return normalized;
     }
   } catch {
     // ignore private mode / storage read errors
@@ -113,8 +140,12 @@ export function readSavedItems(): SavedItem[] {
     const raw = window.localStorage.getItem(SAVED_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (Array.isArray(parsed)) {
-      memorySavedCache = parsed;
-      return parsed;
+      const normalized = (parsed as SavedItem[]).map((entry) => ({
+        ...entry,
+        image: normalizeCatalogAssetUrl(entry.image),
+      }));
+      memorySavedCache = normalized;
+      return normalized;
     }
   } catch {
     // ignore private mode / storage read errors

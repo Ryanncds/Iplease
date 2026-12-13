@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { FlatCatalogItem } from '../lib/catalogSearch';
 import { getProductEditorialSlides } from '../lib/storeState';
+import { isPageReload, patchSessionSnapshot, readSessionSnapshot } from '../lib/navigationState';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -53,6 +54,7 @@ interface SpotlightConfig {
   heroBackdropWord: string;
   headline: string;
   subheadline: string;
+  manifesto: string;
   accentGradient: string;
   glowColor: string;
   hasTwoSizes?: {
@@ -75,6 +77,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'iPhone 18 Pro.',
     subheadline:
       'Estrutura unibody em alumínio aeroespacial, chip A20 Pro e câmera Fusion Pro de 48 MP com teleobjetiva de qualidade óptica 8x.',
+    manifesto:
+      'Forjado em alumínio aeroespacial com resfriamento interno a vapor — potência sustentada para gravar em 4K 120 qps e atravessar dias inteiros longe da tomada.',
     accentGradient: 'from-[#FF9F68] via-[#E86F52] to-[#9E2B44]',
     glowColor: 'rgba(158, 43, 68, 0.34)',
     hasTwoSizes: {
@@ -190,6 +194,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'iPhone Duo Fold.',
     subheadline:
       'O primeiro iPhone dobrável da Apple em titânio polido grau 5. Compacto de 5,4" fechado, tela imersiva de 7,6" aberto.',
+    manifesto:
+      'Dobradiça de engenharia aeroespacial quase imperceptível ao toque: velocidade de desktop no bolso para abrir duas janelas lado a lado onde você estiver.',
     accentGradient: 'from-[#D8E2EF] via-[#9BB5CE] to-[#4A627A]',
     glowColor: 'rgba(155, 181, 206, 0.28)',
     features: [
@@ -271,6 +277,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'iPhone 17 Pro.',
     subheadline:
       'Plateau redesenhado com câmera tripla de 48 MP, câmara de vapor interna, chip A19 Pro e brilho de 3.000 nits.',
+    manifesto:
+      'Do macro à teleobjetiva tetraprisma com 3× 48 MP em uníssono — desempenho térmico estável e tela legível mesmo sob o sol forte do meio-dia.',
     accentGradient: 'from-[#F59B5E] via-[#D86A2B] to-[#6A351E]',
     glowColor: 'rgba(216, 106, 43, 0.30)',
     hasTwoSizes: {
@@ -359,6 +367,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'iPhone 17 Air.',
     subheadline:
       'O iPhone mais fino já criado: 5,64 mm e apenas 165 g em titânio polido, com tela ProMotion 120 Hz de 6,5".',
+    manifesto:
+      'Quase imperceptível no bolso com moldura em titânio polido, fluidez de 120 Hz e sensor Fusion de 48 MP em uma silhueta que redefine leveza.',
     accentGradient: 'from-[#DCE6F0] via-[#A9C4DC] to-[#58748F]',
     glowColor: 'rgba(169, 196, 220, 0.28)',
     features: [
@@ -421,6 +431,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'MacBook Pro.',
     subheadline:
       'Poder Apple Silicon Pro/Max, tela Liquid Retina XDR 120 Hz e autonomia para o dia inteiro fora da tomada.',
+    manifesto:
+      'Estação silenciosa em alumínio anodizado que compila, renderiza e reproduz cor XDR de referência com o mesmo fôlego conectado ou longe da tomada.',
     accentGradient: 'from-[#E2E4E9] via-[#9BA3B4] to-[#3B4252]',
     glowColor: 'rgba(155, 163, 180, 0.25)',
     features: [
@@ -483,6 +495,8 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     headline: 'Apple Watch Ultra.',
     subheadline:
       'Caixa de titânio de 49 mm, tela de 3.000 nits, GPS de precisão em dupla frequência e bateria para vários dias.',
+    manifesto:
+      'Cristal de safira plano protegido por titânio aeroespacial de 49 mm — construído para trilha, mergulho e dias inteiros longe do carregador.',
     accentGradient: 'from-[#F2B179] via-[#C69C6D] to-[#5D4938]',
     glowColor: 'rgba(198, 156, 109, 0.28)',
     features: [
@@ -559,6 +573,7 @@ export function hasSpotlightPage(item: FlatCatalogItem): boolean {
 interface AppleSpotlightPageProps {
   item: FlatCatalogItem;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
+  hasPendingRestoreScroll?: boolean;
   onBackToCatalog: () => void;
   onSwitchToBuy: (preferredColorIdx?: number) => void;
   onCloseModal: () => void;
@@ -576,6 +591,7 @@ const SUBNAV_ANCHORS: Array<{ id: SpotlightSectionId; domId: string; label: stri
 export function AppleSpotlightPage({
   item,
   scrollContainerRef,
+  hasPendingRestoreScroll = false,
   onBackToCatalog,
   onSwitchToBuy,
   onCloseModal,
@@ -603,13 +619,41 @@ export function AppleSpotlightPage({
   const highlightsTrackRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
   const syncTimerRef = useRef<number | null>(null);
+  const restoreSpotlightOnMountRef = useRef(Boolean(hasPendingRestoreScroll || isPageReload()));
 
   useEffect(() => {
+    if (restoreSpotlightOnMountRef.current) {
+      restoreSpotlightOnMountRef.current = false;
+      const saved = readSessionSnapshot().spotlightConfig;
+      if (saved && saved.productUid === item.uid) {
+        const safeColor =
+          saved.colorIdx >= 0 && saved.colorIdx < item.variant.colors.length ? saved.colorIdx : 0;
+        const hasFeature = config.features.some((f) => f.id === saved.activeFeatureId);
+        const safeUpgrade =
+          saved.upgradeIdx >= 0 && saved.upgradeIdx < config.upgrades.length ? saved.upgradeIdx : 0;
+        setColorIdx(safeColor);
+        setActiveFeatureId(hasFeature ? saved.activeFeatureId : config.features[0]?.id ?? 'colors');
+        setUpgradeIdx(safeUpgrade);
+        setHighlightIdx(0);
+        return;
+      }
+    }
     setColorIdx(0);
     setActiveFeatureId(config.features[0]?.id ?? 'colors');
     setUpgradeIdx(0);
     setHighlightIdx(0);
-  }, [key, config.features]);
+  }, [key, config.features, config.upgrades.length, item.uid, item.variant.colors.length]);
+
+  useEffect(() => {
+    patchSessionSnapshot({
+      spotlightConfig: {
+        productUid: item.uid,
+        colorIdx,
+        activeFeatureId,
+        upgradeIdx,
+      },
+    });
+  }, [item.uid, colorIdx, activeFeatureId, upgradeIdx]);
 
   const colors = item.variant.colors;
   const activeColor = colors[colorIdx] ?? {
@@ -725,6 +769,9 @@ export function AppleSpotlightPage({
     }
 
     const scroller = scrollContainerRef?.current ?? undefined;
+    if (scroller && !hasPendingRestoreScroll) {
+      scroller.scrollTop = 0;
+    }
     let refreshRaf = 0;
 
     const ctx = gsap.context(() => {
@@ -1083,7 +1130,7 @@ export function AppleSpotlightPage({
             data-sp-manifesto-line
             className="text-[24px] sm:text-[38px] lg:text-[44px] font-semibold tracking-[-0.036em] leading-[1.12] text-white"
           >
-            {config.subheadline}
+            {config.manifesto}
           </p>
           {config.features[2] && (
             <p

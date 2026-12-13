@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLenis } from './hooks/useLenis';
 import { Navbar } from './components/Navbar';
 import { HeroCinema } from './components/HeroCinema';
@@ -6,6 +6,15 @@ import { BrandSignatureStrip } from './components/BrandSignatureStrip';
 import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
 import type { BagDrawerTab } from './components/AppleBagDrawer';
+import {
+  buildModalKey,
+  isPageReload,
+  parseUrlNavState,
+  patchSessionSnapshot,
+  readSessionSnapshot,
+  syncUrlNavState,
+  type UrlNavState,
+} from './lib/navigationState';
 
 const EcosystemCinema = lazy(() =>
   import('./components/EcosystemCinema').then((m) => ({ default: m.EcosystemCinema }))
@@ -41,7 +50,13 @@ interface CatalogModalState {
   open: boolean;
   query?: string;
   category?: string;
+  condition?: 'todos' | 'lacrado' | 'seminovo';
   productUid?: string;
+  viewMode?: 'buy' | 'explore';
+  compareUids?: string[];
+  compareOpen?: boolean;
+  restoreScrollTop?: number | null;
+  navTick?: number;
 }
 
 interface BagDrawerState {
@@ -49,27 +64,85 @@ interface BagDrawerState {
   tab: BagDrawerTab;
 }
 
+function getInitialNavBootstrap() {
+  const urlState = parseUrlNavState();
+  const snapshot = readSessionSnapshot();
+  const isCatalogUrl =
+    urlState.view === 'catalog' ||
+    urlState.view === 'buy' ||
+    urlState.view === 'explore' ||
+    urlState.view === 'compare';
+
+  let restoreScrollTop: number | null = null;
+  if (isCatalogUrl) {
+    const key = buildModalKey(urlState);
+    if (snapshot.modalKey === key && snapshot.modalScrollTop > 0) {
+      restoreScrollTop = snapshot.modalScrollTop;
+    }
+  }
+
+  return {
+    urlState,
+    snapshot,
+    isCatalogUrl,
+    restoreScrollTop,
+  };
+}
+
 export default function App() {
   useLenis();
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [hasOpenedDrawer, setHasOpenedDrawer] = useState(false);
-  const [presetModel, setPresetModel] = useState<string | undefined>(undefined);
+  const initialBootRef = useRef<ReturnType<typeof getInitialNavBootstrap> | null>(null);
+  if (initialBootRef.current === null) {
+    initialBootRef.current = getInitialNavBootstrap();
+  }
+  const boot = initialBootRef.current;
+
+  const [drawerOpen, setDrawerOpen] = useState(() => boot.urlState.view === 'drawer');
+  const [hasOpenedDrawer, setHasOpenedDrawer] = useState(() => boot.urlState.view === 'drawer');
+  const [presetModel, setPresetModel] = useState<string | undefined>(() =>
+    boot.urlState.view === 'drawer' ? boot.urlState.drawerModel : undefined
+  );
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
 
-  const [catalogState, setCatalogState] = useState<CatalogModalState>({ open: false });
-  const [hasOpenedCatalog, setHasOpenedCatalog] = useState(false);
+  const [catalogState, setCatalogState] = useState<CatalogModalState>(() =>
+    boot.isCatalogUrl
+      ? {
+          open: true,
+          query: boot.urlState.query,
+          category: boot.urlState.category ?? 'Todos',
+          condition: boot.urlState.condition ?? 'todos',
+          productUid: boot.urlState.productUid,
+          viewMode: boot.urlState.view === 'explore' ? 'explore' : 'buy',
+          compareUids: boot.urlState.compareUids,
+          compareOpen: boot.urlState.view === 'compare',
+          restoreScrollTop: boot.restoreScrollTop,
+        }
+      : { open: false }
+  );
+  const [hasOpenedCatalog, setHasOpenedCatalog] = useState(() => boot.isCatalogUrl);
 
-  const [bagState, setBagState] = useState<BagDrawerState>({ open: false, tab: 'bag' });
-  const [hasOpenedBag, setHasOpenedBag] = useState(false);
+  const [bagState, setBagState] = useState<BagDrawerState>(() =>
+    boot.urlState.view === 'bag'
+      ? { open: true, tab: boot.urlState.bagTab ?? 'bag' }
+      : { open: false, tab: 'bag' }
+  );
+  const [hasOpenedBag, setHasOpenedBag] = useState(() => boot.urlState.view === 'bag');
+
+  const catalogNavTickRef = useRef(0);
+  const catalogOpenRef = useRef(catalogState.open);
+  catalogOpenRef.current = catalogState.open;
+  const anyOverlayOpenRef = useRef(false);
+  anyOverlayOpenRef.current = catalogState.open || bagState.open || drawerOpen || searchOpen;
 
   const handleOpenDrawer = useCallback((model?: string) => {
     setSearchOpen(false);
     setPresetModel(model);
     setHasOpenedDrawer(true);
     setDrawerOpen(true);
+    syncUrlNavState({ view: 'drawer', drawerModel: model }, 'push');
   }, []);
 
   const handleToggleSearch = useCallback(() => {
@@ -80,30 +153,185 @@ export default function App() {
   const handleOpenCatalog = useCallback((params?: CatalogOpenParams) => {
     setSearchOpen(false);
     setHasOpenedCatalog(true);
-    setCatalogState({
+    catalogNavTickRef.current += 1;
+    const nextState: CatalogModalState = {
       open: true,
       query: params?.query,
-      category: params?.category,
+      category: params?.category ?? 'Todos',
+      condition: 'todos',
       productUid: params?.productUid,
-    });
+      viewMode: 'buy',
+      compareOpen: false,
+      restoreScrollTop: null,
+      navTick: catalogNavTickRef.current,
+    };
+    setCatalogState(nextState);
+    syncUrlNavState(
+      params?.productUid
+        ? {
+            view: 'buy',
+            productUid: params.productUid,
+            category: params.category,
+            query: params.query,
+          }
+        : {
+            view: 'catalog',
+            category: params?.category ?? 'Todos',
+            query: params?.query,
+          },
+      'push'
+    );
   }, []);
 
   const handleOpenBag = useCallback((tab: BagDrawerTab = 'bag') => {
     setSearchOpen(false);
     setHasOpenedBag(true);
     setBagState({ open: true, tab });
+    if (!catalogOpenRef.current) {
+      syncUrlNavState({ view: 'bag', bagTab: tab }, 'push');
+    }
   }, []);
 
   const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
-  const handleCloseCatalog = useCallback(
-    () => setCatalogState((prev) => ({ ...prev, open: false })),
+  const handleCloseCatalog = useCallback(() => {
+    setCatalogState((prev) => ({ ...prev, open: false, restoreScrollTop: null }));
+    patchSessionSnapshot({ modalKey: '', modalScrollTop: 0 });
+    syncUrlNavState({ view: 'home' }, 'replace');
+  }, []);
+  const handleCloseBag = useCallback(() => {
+    setBagState((prev) => ({ ...prev, open: false }));
+    if (!catalogOpenRef.current) {
+      syncUrlNavState({ view: 'home' }, 'replace');
+    }
+  }, []);
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    if (!catalogOpenRef.current) {
+      syncUrlNavState({ view: 'home' }, 'replace');
+    }
+  }, []);
+
+  const handleSyncModalNavState = useCallback(
+    (navState: UrlNavState, mode: 'push' | 'replace' = 'push') => {
+      syncUrlNavState(navState, mode);
+    },
     []
   );
-  const handleCloseBag = useCallback(
-    () => setBagState((prev) => ({ ...prev, open: false })),
-    []
-  );
-  const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  // Fonte única de verdade para botão Voltar / Avançar (Mobile e Desktop)
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseUrlNavState();
+      setSearchOpen(false);
+
+      if (
+        next.view === 'catalog' ||
+        next.view === 'buy' ||
+        next.view === 'explore' ||
+        next.view === 'compare'
+      ) {
+        setHasOpenedCatalog(true);
+        setBagState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setDrawerOpen(false);
+        catalogNavTickRef.current += 1;
+        setCatalogState({
+          open: true,
+          query: next.query,
+          category: next.category ?? 'Todos',
+          condition: next.condition ?? 'todos',
+          productUid: next.productUid,
+          viewMode: next.view === 'explore' ? 'explore' : 'buy',
+          compareUids: next.compareUids,
+          compareOpen: next.view === 'compare',
+          restoreScrollTop: null,
+          navTick: catalogNavTickRef.current,
+        });
+      } else if (next.view === 'bag') {
+        setHasOpenedBag(true);
+        setDrawerOpen(false);
+        setCatalogState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setBagState({ open: true, tab: next.bagTab ?? 'bag' });
+      } else if (next.view === 'drawer') {
+        setHasOpenedDrawer(true);
+        setBagState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setCatalogState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setPresetModel(next.drawerModel);
+        setDrawerOpen(true);
+      } else {
+        setBagState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setDrawerOpen(false);
+        setCatalogState((prev) => (prev.open ? { ...prev, open: false } : prev));
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Persiste posição de rolagem da Home no sessionStorage para sobreviver a recarregamentos
+  useEffect(() => {
+    let saveTimer = 0;
+
+    const persistHomeScroll = () => {
+      if (anyOverlayOpenRef.current) return;
+      patchSessionSnapshot({ homeScrollY: Math.round(window.scrollY) });
+    };
+
+    const onScroll = () => {
+      if (anyOverlayOpenRef.current) return;
+      if (saveTimer) window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(persistHomeScroll, 150);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', persistHomeScroll);
+    window.addEventListener('beforeunload', persistHomeScroll);
+
+    return () => {
+      if (saveTimer) window.clearTimeout(saveTimer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', persistHomeScroll);
+      window.removeEventListener('beforeunload', persistHomeScroll);
+    };
+  }, []);
+
+  // Restaura rolagem da Home após F5 / recarregamento no Safari iOS (cancela ao menor toque do usuário)
+  useEffect(() => {
+    if (boot.urlState.view !== 'home') return;
+    if (window.location.hash) return;
+    if (!isPageReload()) return;
+
+    const targetY = boot.snapshot.homeScrollY;
+    if (!targetY || targetY < 40) return;
+
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+    };
+
+    window.addEventListener('wheel', cancel, { passive: true, once: true });
+    window.addEventListener('touchstart', cancel, { passive: true, once: true });
+    window.addEventListener('keydown', cancel, { passive: true, once: true });
+
+    const applyScroll = () => {
+      if (cancelled || anyOverlayOpenRef.current) return;
+      if (Math.abs(window.scrollY - targetY) > 12) {
+        window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(applyScroll);
+    const timers = [140, 420, 820, 1250].map((ms) => window.setTimeout(applyScroll, ms));
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener('wheel', cancel);
+      window.removeEventListener('touchstart', cancel);
+      window.removeEventListener('keydown', cancel);
+    };
+  }, [boot]);
 
   // Atalho global Cmd+K / Ctrl+K para abrir a Busca Apple no Desktop
   useEffect(() => {
@@ -171,7 +399,14 @@ export default function App() {
             open={catalogState.open}
             initialQuery={catalogState.query}
             initialCategory={catalogState.category}
+            initialConditionFilter={catalogState.condition}
             initialProductUid={catalogState.productUid}
+            initialViewMode={catalogState.viewMode}
+            initialCompareUids={catalogState.compareUids}
+            initialCompareOpen={catalogState.compareOpen}
+            initialRestoreScrollTop={catalogState.restoreScrollTop}
+            initialNavTick={catalogState.navTick}
+            onSyncNavState={handleSyncModalNavState}
             onClose={handleCloseCatalog}
             onOpenDrawer={handleOpenDrawer}
             onOpenBag={handleOpenBag}

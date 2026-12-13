@@ -26,6 +26,7 @@ import { AppleDotNavPill } from './AppleDotNavPill';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
 import { FLAT_CATALOG_ITEMS, findCatalogItemByTitle } from '../lib/catalogSearch';
 import { getDevicePhysicalScale } from '../lib/deviceScale';
+import { isPageReload, patchSessionSnapshot, readSessionSnapshot } from '../lib/navigationState';
 
 interface AppleBentoPortalProps {
   onOpenDrawer: (presetModel?: string) => void;
@@ -66,14 +67,26 @@ function formatCardVariantPill(label: string, familyTitle: string): string {
   if (genMatch) {
     const gen = genMatch[1];
     if (base === gen) return gen;
-    const stripped = base.replace(new RegExp(`^${gen}\s+`, 'i'), '').trim();
+    const stripped = base.replace(new RegExp(`^${gen}\\s+`, 'i'), '').trim();
     if (stripped) return stripped;
   }
   return base;
 }
 
 export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPortalProps) {
-  const [activeFilter, setActiveFilter] = useState<FilterKey>('todos');
+  const [activeFilter, setActiveFilter] = useState<FilterKey>(() => {
+    if (typeof window !== 'undefined' && isPageReload()) {
+      const saved = readSessionSnapshot().vitrineFilter;
+      if (saved === 'todos' || saved === 'lacrado' || saved === 'seminovo' || saved === 'ecossistema') {
+        return saved;
+      }
+    }
+    return 'todos';
+  });
+
+  useEffect(() => {
+    patchSessionSnapshot({ vitrineFilter: activeFilter });
+  }, [activeFilter]);
   const [isFilterSwitching, setIsFilterSwitching] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<ViewMode>('carousel');
@@ -1364,7 +1377,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 { label: 'iPhone', category: 'iPhone', img: '/catalog/iphone-18-pro-bordo.webp' },
                 { label: 'Mac', category: 'Mac', img: '/catalog/macbook-air-prateado.webp' },
                 { label: 'iPad', category: 'iPad', img: '/catalog/ipad-pro-preto.webp' },
-                { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp' },
+                { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp?v=2' },
                 { label: 'AirPods', category: 'AirPods', img: '/catalog/airpods-pro-3.webp' },
                 { label: 'Acessórios', category: 'Acessórios', img: '/catalog/airtag.webp' },
               ].map((cat) => (

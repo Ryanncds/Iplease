@@ -210,7 +210,7 @@ const ECOSYSTEM_PILLARS: EcosystemPillar[] = [
     title: 'Apple Watch Ultra',
     headline: 'Desbloqueie o Mac pelo pulso e aprove pagamentos e notificações sem tocar na tela.',
     specs: ['Titânio 49 mm', 'Safira · GPS Duplo', 'Series 12 & Ultra'],
-    image: '/catalog/watch-ultra-natural.webp',
+    image: '/catalog/watch-ultra-natural.webp?v=2',
     modelPath: '/models/apple-watch.glb',
     stageScale: 2.58,
     stageOffsetY: 0.1,
