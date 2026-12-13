@@ -1,0 +1,23 @@
+{
+  "name": "iPlease® — Loja Apple Especializada",
+  "short_name": "iPlease®",
+  "description": "Loja especializada em iPhones lacrados, seminovos, Mac, iPad e assistência técnica em Jundiaí e Campo Limpo Paulista.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#FFFFFF",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# iPlease®
+
+> Loja Apple especializada em iPhone lacrado, iPhone seminovo selecionado, MacBook, iPad, Apple Watch, AirPods, upgrade com seu usado e assistência técnica própria em Campo Limpo Paulista e Golden Office Jundiaí (SP), com envio para todo o Brasil.
+
+## Identidade e Credenciais
+- **Marca**: iPlease® (`@ipleaseoficial`)
+- **Site oficial**: https://iplease.vercel.app/
+- **Pedidos realizados**: Mais de 900 pedidos entregues com avaliação verificada.
+- **Pagamento**: Pix à vista ou parcelamento em até 18x no cartão.
+- **Unidades presenciais**: Campo Limpo Paulista (SP) e Golden Office Jundiaí (SP).
+- **Horário**: Segunda a sábado, das 09h às 20h.
+- **WhatsApp Oficial**: https://wa.me/5511950905981 (+55 11 95090-5981)
+- **Instagram**: https://www.instagram.com/ipleaseoficial/
+
+## Catálogo e Serviços
+- **iPhones Lacrados**: iPhone 18 Pro Max, iPhone 18 Pro, iPhone Duo Fold, iPhone 17 Pro Max, iPhone 17 Pro, iPhone 17 Air, iPhone 17, iPhone 17e, iPhone 16 Pro Max, iPhone 16 Pro, iPhone 16 Plus, iPhone 16 e iPhone 16e — 1 ano de garantia mundial Apple.
+- **iPhones Seminovos**: iPhone 11 ao 18 revisados em bancada própria com bateria verificada e garantia real iPlease.
+- **Ecossistema Apple**: MacBook Pro, MacBook Air, iPad Pro, Apple Watch Series 12, Apple Watch Ultra, AirPods Pro 3 e AirPods 4.
+- **Upgrade com seu Usado**: Avaliação justa do seu iPhone atual como entrada na troca pelo modelo novo.
+- **Assistência Técnica Especializada**: Troca de tela e vidro com True Tone preservado, troca de bateria de alta densidade, reparo de câmeras e reparo avançado de placa lógica e Face ID sem perda de dados.
+
+## URLs Públicas
+- [Página Inicial](https://iplease.vercel.app/): Vitrine completa, showroom 3D interativo, comparador de upgrade e reserva via WhatsApp (suporta `Accept: text/markdown`).
+- [Mapa do Site](https://iplease.vercel.app/sitemap.xml): Sitemap XML oficial.
+- [Política de Rastreadores](https://iplease.vercel.app/robots.txt): Diretrizes de indexação.

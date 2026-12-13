@@ -1,0 +1,21 @@
+﻿# Dependências e build
+node_modules/
+dist/
+.vercel/
+
+# Segredos e ambiente
+.env
+.env.*
+
+# Scripts, auditorias e temporários locais
+audit_sheets/
+audit_sheets_v8/
+tmp_glb/
+token-saver/
+tests/
+*.zip
+*.py
+*.ps1
+projeto_iplease.txt
+v11_duo_audit.png
+design-v2.md
