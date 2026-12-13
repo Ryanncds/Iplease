@@ -17,6 +17,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
 import { dispatchFooterContext, IPLEASE_NAVIGATE_EVENT, type IPleaseNavigateDetail } from '../lib/footerContext';
+import { usePageScrollLocked } from '../hooks/usePageScrollLocked';
 import { PhysicsRgbText, type RgbPaletteKey } from './PhysicsRgbText';
 import { AppleDotNavPill } from './AppleDotNavPill';
 
@@ -1527,6 +1528,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
   });
   const [impulseNonce, setImpulseNonce] = useState<number>(0);
   const [isInView, setIsInView] = useState<boolean>(false);
+  const pageLocked = usePageScrollLocked();
   const [hasEnteredOnce, setHasEnteredOnce] = useState<boolean>(false);
   const [ready3DId, setReady3DId] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -2030,7 +2032,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
                 <div className={`w-full h-full transition-opacity duration-300 ${ready3DId !== null ? 'opacity-100' : 'opacity-0'}`}>
                 <Canvas
                   style={{ pointerEvents: 'none' }}
-                  frameloop={isInView ? 'always' : 'never'}
+                  frameloop={isInView && !pageLocked ? 'always' : 'never'}
                   dpr={isMobile ? [1, 1.6] : [1, 1.5]}
                   camera={{
                     fov: isMobile ? 35 : 31,

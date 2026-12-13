@@ -19,6 +19,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { ArrowUpRight, ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react';
 import { HERO_VARIANTS, buildWhatsAppUrl } from '../data/iplease';
 import { dispatchFooterContext } from '../lib/footerContext';
+import { usePageScrollLocked } from '../hooks/usePageScrollLocked';
 import { AppleScreenPeelFilm, type ScreenBounds } from './AppleScreenPeelFilm';
 
 interface HeroCinemaProps {
@@ -3473,6 +3474,7 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
 
   const trackRef = useRef<HTMLElement>(null);
   const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const pageLocked = usePageScrollLocked();
 
   useEffect(() => {
     const el = trackRef.current;
@@ -3907,8 +3909,8 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
             }
           >
             <Canvas
-              frameloop={isHeroVisible ? 'always' : 'never'}
-              dpr={isMobile ? [1, 1.75] : [1, 1.5]}
+              frameloop={isHeroVisible && !pageLocked ? 'always' : 'never'}
+              dpr={isMobile ? [1, 1.5] : [1, 1.5]}
               style={{ background: 'transparent' }}
               camera={{ fov: isMobile ? 38 : 34, near: 0.1, far: 50, position: [0, 0.44, isMobile ? 7.6 : 6.2] }}
               gl={{

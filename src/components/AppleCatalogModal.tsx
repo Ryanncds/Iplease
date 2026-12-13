@@ -746,12 +746,7 @@ export function AppleCatalogModal({
           {/* Sticky Top Bar Apple Store (oculta no modo Explorar escuro, que possui sua própria sub-barra sticky estilo Apple) */}
           {!(activeProduct && productViewMode === 'explore' && !compareOpen) && (
           <header
-            style={{
-              backgroundColor: 'rgba(251, 251, 253, 0.92)',
-              backdropFilter: 'saturate(180%) blur(20px)',
-              WebkitBackdropFilter: 'saturate(180%) blur(20px)',
-            }}
-            className="shrink-0 h-14 sm:h-12 px-3.5 sm:px-6 border-b border-black/[0.07] flex items-center justify-between gap-2 sm:gap-3 z-30"
+            className="shrink-0 h-14 sm:h-12 px-3.5 sm:px-6 border-b border-black/[0.07] flex items-center justify-between gap-2 sm:gap-3 z-30 bg-[rgba(251,251,253,0.97)] md:bg-[rgba(251,251,253,0.92)] md:backdrop-blur-[20px] md:backdrop-saturate-[1.8]"
           >
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               {activeProduct || compareOpen ? (
@@ -909,12 +904,7 @@ export function AppleCatalogModal({
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: APPLE_EASE } }}
                   exit={{ opacity: 0, y: -10, transition: { duration: 0.16, ease: APPLE_EASE } }}
-                  style={{
-                    backgroundColor: 'rgba(251, 251, 253, 0.94)',
-                    backdropFilter: 'saturate(180%) blur(20px)',
-                    WebkitBackdropFilter: 'saturate(180%) blur(20px)',
-                  }}
-                  className="absolute top-14 sm:top-12 inset-x-0 px-4 sm:px-6 py-2.5 border-b border-black/[0.08] z-20 shadow-[0_6px_20px_rgba(0,0,0,0.04)]"
+                  className="absolute top-14 sm:top-12 inset-x-0 px-4 sm:px-6 py-2.5 border-b border-black/[0.08] z-20 shadow-[0_6px_20px_rgba(0,0,0,0.04)] bg-[rgba(251,251,253,0.98)] md:bg-[rgba(251,251,253,0.94)] md:backdrop-blur-[20px] md:backdrop-saturate-[1.8]"
                 >
                   <div className="max-w-[1160px] mx-auto flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -2156,6 +2146,7 @@ export function AppleCatalogModal({
                       return (
                         <article
                           key={item.uid}
+                          style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}
                           className="group rounded-[24px] bg-white border border-black/[0.06] hover:border-black/[0.14] hover:shadow-[0_18px_44px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-hidden"
                         >
                           {/* Cabeçalho limpo acima da foto (zero sobreposição sobre o aparelho) */}

@@ -185,11 +185,12 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
   ];
 })();
 
+const ORGANIC_RANK_INDEX = new Map(
+  ORGANIC_CURATED_ORDER.map((entry, idx) => [normalizeQuery(entry), idx])
+);
+
 function getOrganicRank(title: string): number {
-  const idx = ORGANIC_CURATED_ORDER.findIndex(
-    (entry) => normalizeQuery(entry) === normalizeQuery(title)
-  );
-  return idx === -1 ? 999 : idx;
+  return ORGANIC_RANK_INDEX.get(normalizeQuery(title)) ?? 999;
 }
 
 export function searchCatalogItems(
@@ -229,17 +230,19 @@ export function searchCatalogItems(
       });
     } else if (condition === 'lacrado') {
       // Prioriza lacrados exclusivos + lançamentos mais recentes
+      const rankByUid = new Map(ordered.map((item) => [item.uid, getOrganicRank(item.variant.title)]));
       ordered.sort((a, b) => {
         const aPure = a.condition === 'lacrado' ? 0 : 1;
         const bPure = b.condition === 'lacrado' ? 0 : 1;
         if (aPure !== bPure) return aPure - bPure;
-        return getOrganicRank(a.variant.title) - getOrganicRank(b.variant.title);
+        return (rankByUid.get(a.uid) ?? 999) - (rankByUid.get(b.uid) ?? 999);
       });
     } else if (category === 'Todos') {
       // Na visão "Todos", intercala categorias organicamente (iPhone, Mac, AirPods, Watch, iPad...)
+      const rankByUid = new Map(ordered.map((item) => [item.uid, getOrganicRank(item.variant.title)]));
       ordered.sort((a, b) => {
-        const ra = getOrganicRank(a.variant.title);
-        const rb = getOrganicRank(b.variant.title);
+        const ra = rankByUid.get(a.uid) ?? 999;
+        const rb = rankByUid.get(b.uid) ?? 999;
         if (ra !== rb) return ra - rb;
         return 0;
       });

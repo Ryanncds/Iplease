@@ -363,7 +363,11 @@ export default function App() {
         searchOpen={searchOpen}
       />
 
-      <main id="conteudo-principal" className="overflow-x-clip">
+      <main
+        id="conteudo-principal"
+        className="overflow-x-clip"
+        style={catalogState.open ? { visibility: 'hidden' } : undefined}
+      >
         <HeroCinema onOpenDrawer={handleOpenDrawer} />
         <BrandSignatureStrip />
         <AppleBentoPortal
@@ -378,9 +382,11 @@ export default function App() {
         </Suspense>
       </main>
 
-      <Suspense fallback={null}>
-        <AppleStoreFooter onOpenDrawer={handleOpenDrawer} />
-      </Suspense>
+      <div style={catalogState.open ? { visibility: 'hidden' } : undefined}>
+        <Suspense fallback={null}>
+          <AppleStoreFooter onOpenDrawer={handleOpenDrawer} />
+        </Suspense>
+      </div>
 
       {hasOpenedSearch && (
         <Suspense fallback={null}>
