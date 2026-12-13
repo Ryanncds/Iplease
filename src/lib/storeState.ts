@@ -27,6 +27,9 @@ const BAG_KEY = 'iplease_bag_items_v1';
 const SAVED_KEY = 'iplease_saved_items_v2';
 export const STORE_CHANGE_EVENT = 'iplease-store-change';
 
+let memoryBagCache: BagItem[] | null = null;
+let memorySavedCache: SavedItem[] | null = null;
+
 function notifyStoreChange() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(STORE_CHANGE_EVENT));
@@ -37,14 +40,19 @@ export function readBagItems(): BagItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(BAG_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed)) {
+      memoryBagCache = parsed;
+      return parsed;
+    }
   } catch {
-    return [];
+    // ignore private mode / storage read errors
   }
+  return memoryBagCache ?? [];
 }
 
 export function writeBagItems(items: BagItem[]) {
+  memoryBagCache = items;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(BAG_KEY, JSON.stringify(items));
@@ -103,11 +111,15 @@ export function readSavedItems(): SavedItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(SAVED_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed)) {
+      memorySavedCache = parsed;
+      return parsed;
+    }
   } catch {
-    return [];
+    // ignore private mode / storage read errors
   }
+  return memorySavedCache ?? [];
 }
 
 export function toggleSavedItem(item: Omit<SavedItem, 'savedAt'>): {
@@ -120,6 +132,7 @@ export function toggleSavedItem(item: Omit<SavedItem, 'savedAt'>): {
     ? current.filter((entry) => entry.productUid !== item.productUid)
     : [{ ...item, savedAt: Date.now() }, ...current];
 
+  memorySavedCache = next;
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(SAVED_KEY, JSON.stringify(next));
@@ -134,6 +147,7 @@ export function toggleSavedItem(item: Omit<SavedItem, 'savedAt'>): {
 
 export function removeSavedItem(productUid: string): SavedItem[] {
   const next = readSavedItems().filter((entry) => entry.productUid !== productUid);
+  memorySavedCache = next;
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(SAVED_KEY, JSON.stringify(next));

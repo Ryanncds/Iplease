@@ -13,10 +13,8 @@ import {
   RefreshCw,
   Scale,
   Search,
-  ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
-  Truck,
   X,
 } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
@@ -192,6 +190,16 @@ export function AppleCatalogModal({
   const [showStorageHelp, setShowStorageHelp] = useState<boolean>(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [showStickyBuyBar, setShowStickyBuyBar] = useState<boolean>(false);
+  const [highlightedStep, setHighlightedStep] = useState<'color' | 'storage' | 'condition' | 'tradein' | null>(null);
+
+  const prevFamilyRef = useRef<string | null>(null);
+  const lastSelectionRef = useRef<{
+    colorName: string | null;
+    optionName: string | null;
+    condition: 'Lacrado' | 'Seminovo' | null;
+    tradeIn: boolean | null;
+  }>({ colorName: null, optionName: null, condition: null, tradeIn: null });
+  const highlightTimerRef = useRef<number | null>(null);
 
   // Contadores sincronizados de Sacola e Salvos
   const [bagCount, setBagCount] = useState<number>(() =>
@@ -316,23 +324,162 @@ export function AppleCatalogModal({
     return FLAT_CATALOG_ITEMS.filter((item) => item.familyId === activeProduct.familyId);
   }, [activeProduct]);
 
-  // Reseta escolhas ao trocar de produto (exige seleção consciente do cliente!)
+  // Reseta escolhas ao abrir nova família; preserva escolhas equivalentes ao alternar irmãos (Pro <-> Pro Max)
   useEffect(() => {
     if (!activeProduct) {
+      prevFamilyRef.current = null;
       setShowStickyBuyBar(false);
+      setHighlightedStep(null);
       return;
     }
-    setDetailColorIdx(activeProduct.variant.colors.length === 1 ? 0 : null);
-    setDetailOptionIdx(activeProduct.variant.options.length <= 1 ? 0 : null);
+
+    const sameFamily = prevFamilyRef.current === activeProduct.familyId;
+    prevFamilyRef.current = activeProduct.familyId;
+
+    const colors = activeProduct.variant.colors;
+    const options = activeProduct.variant.options;
     const lbl = activeProduct.conditionLabel.toLowerCase();
     const hasBoth = lbl.includes('lacrado') && lbl.includes('seminovo');
-    setDetailCondition(hasBoth ? null : lbl.includes('lacrado') ? 'Lacrado' : 'Seminovo');
-    setIncludeTradeIn(null);
+
+    if (sameFamily) {
+      const matchedColorIdx =
+        colors.length === 1
+          ? 0
+          : lastSelectionRef.current.colorName
+          ? colors.findIndex((c) => c.name === lastSelectionRef.current.colorName)
+          : -1;
+      const matchedOptionIdx =
+        options.length <= 1
+          ? 0
+          : lastSelectionRef.current.optionName
+          ? options.findIndex((o) => o === lastSelectionRef.current.optionName)
+          : -1;
+
+      setDetailColorIdx(matchedColorIdx >= 0 ? matchedColorIdx : null);
+      setDetailOptionIdx(matchedOptionIdx >= 0 ? matchedOptionIdx : null);
+      setDetailCondition(
+        hasBoth ? lastSelectionRef.current.condition : lbl.includes('lacrado') ? 'Lacrado' : 'Seminovo'
+      );
+      setIncludeTradeIn(lastSelectionRef.current.tradeIn);
+    } else {
+      const initColor = colors.length === 1 ? 0 : null;
+      const initOption = options.length <= 1 ? 0 : null;
+      const initCondition = hasBoth ? null : lbl.includes('lacrado') ? 'Lacrado' : 'Seminovo';
+
+      setDetailColorIdx(initColor);
+      setDetailOptionIdx(initOption);
+      setDetailCondition(initCondition);
+      setIncludeTradeIn(null);
+      setShowModelHelp(false);
+      setShowStorageHelp(false);
+
+      lastSelectionRef.current = {
+        colorName: initColor !== null ? colors[initColor]?.name ?? null : null,
+        optionName: initOption !== null ? options[initOption] ?? null : null,
+        condition: initCondition,
+        tradeIn: null,
+      };
+    }
+
     setGalleryIdx(0);
     setJustAddedToBag(false);
-    setShowModelHelp(false);
-    setShowStorageHelp(false);
+    setHighlightedStep(null);
   }, [activeProduct]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  const scrollToStep = (step: 'color' | 'storage' | 'condition' | 'tradein') => {
+    const refMap = {
+      color: colorSectionRef,
+      storage: storageSectionRef,
+      condition: conditionSectionRef,
+      tradein: tradeInSectionRef,
+    };
+    refMap[step].current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightedStep(step);
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => setHighlightedStep(null), 1600);
+  };
+
+  const activeReadiness = useMemo(() => {
+    if (!activeProduct) return null;
+    const colors = activeProduct.variant.colors;
+    const options = activeProduct.variant.options;
+    const previewColorIdx = detailColorIdx ?? 0;
+    const previewColor = colors[previewColorIdx] ?? {
+      name: 'Padrão',
+      hex: '#1D1D1F',
+      image: activeProduct.variant.image,
+      aura: 'rgba(29, 29, 31, 0.14)',
+    };
+    const chosenColor = detailColorIdx !== null ? colors[detailColorIdx] : null;
+    const chosenOption = detailOptionIdx !== null ? options[detailOptionIdx] : null;
+    const supportsBothConditions =
+      activeProduct.conditionLabel.toLowerCase().includes('lacrado') &&
+      activeProduct.conditionLabel.toLowerCase().includes('seminovo');
+    const resolvedCondition = supportsBothConditions
+      ? detailCondition
+      : activeProduct.conditionLabel;
+
+    const missingSteps: Array<{ key: 'color' | 'storage' | 'condition' | 'tradein'; label: string }> = [];
+    if (colors.length > 0 && detailColorIdx === null) {
+      missingSteps.push({ key: 'color', label: 'cor' });
+    }
+    if (options.length > 0 && detailOptionIdx === null) {
+      missingSteps.push({ key: 'storage', label: 'armazenamento' });
+    }
+    if (supportsBothConditions && detailCondition === null) {
+      missingSteps.push({ key: 'condition', label: 'modalidade' });
+    }
+    if (includeTradeIn === null) {
+      missingSteps.push({ key: 'tradein', label: 'troca' });
+    }
+
+    const totalRequiredCount =
+      (colors.length > 0 ? 1 : 0) +
+      (options.length > 0 ? 1 : 0) +
+      (supportsBothConditions ? 1 : 0) +
+      1;
+    const completedCount = totalRequiredCount - missingSteps.length;
+
+    return {
+      colors,
+      previewColor,
+      chosenColor,
+      chosenOption,
+      supportsBothConditions,
+      resolvedCondition,
+      missingSteps,
+      totalRequiredCount,
+      completedCount,
+      isReadyToBuy: missingSteps.length === 0,
+    };
+  }, [activeProduct, detailColorIdx, detailOptionIdx, detailCondition, includeTradeIn]);
+
+  const handleAddToBagForActive = () => {
+    if (!activeProduct || !activeReadiness) return;
+    if (!activeReadiness.isReadyToBuy) {
+      const firstMissing = activeReadiness.missingSteps[0];
+      if (firstMissing) scrollToStep(firstMissing.key);
+      return;
+    }
+    addItemToBag({
+      productUid: activeProduct.uid,
+      title: activeProduct.variant.title,
+      category: activeProduct.category,
+      colorName: activeReadiness.chosenColor?.name ?? activeReadiness.previewColor.name,
+      colorHex: activeReadiness.chosenColor?.hex ?? activeReadiness.previewColor.hex,
+      image: activeReadiness.chosenColor?.image ?? activeReadiness.previewColor.image,
+      storage: activeReadiness.chosenOption ?? '',
+      condition: activeReadiness.resolvedCondition ?? activeProduct.conditionLabel,
+      includeTradeIn: Boolean(includeTradeIn),
+    });
+    setJustAddedToBag(true);
+  };
 
   // Hysteresis suave no scroll (ZERO layout shift porque a Sticky Bar é position: absolute!)
   const handleContainerScroll = () => {
@@ -567,37 +714,21 @@ export function AppleCatalogModal({
 
           {/* Sticky Mini Summary Bar POSICIONADA EM ABSOLUTE (ZERO PULO DE SCROLL!) */}
           <AnimatePresence>
-            {activeProduct && !compareOpen && productViewMode === 'buy' && showStickyBuyBar && (() => {
-              const colors = activeProduct.variant.colors;
-              const chosenColor = detailColorIdx !== null ? colors[detailColorIdx] : null;
-              const chosenOption =
-                detailOptionIdx !== null ? activeProduct.variant.options[detailOptionIdx] : null;
-              const supportsBoth =
-                activeProduct.conditionLabel.toLowerCase().includes('lacrado') &&
-                activeProduct.conditionLabel.toLowerCase().includes('seminovo');
-              const isComplete =
-                (colors.length === 0 || detailColorIdx !== null) &&
-                (activeProduct.variant.options.length === 0 || detailOptionIdx !== null) &&
-                (!supportsBoth || detailCondition !== null) &&
-                includeTradeIn !== null;
+            {activeProduct && activeReadiness && !compareOpen && productViewMode === 'buy' && showStickyBuyBar && (() => {
+              const { chosenColor, chosenOption, missingSteps, isReadyToBuy } = activeReadiness;
+              const missingCount = missingSteps.length;
 
               const handleStickyAction = () => {
-                if (colors.length > 0 && detailColorIdx === null) {
-                  colorSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (justAddedToBag) {
+                  onOpenBag('bag');
                   return;
                 }
-                if (activeProduct.variant.options.length > 0 && detailOptionIdx === null) {
-                  storageSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (!isReadyToBuy) {
+                  const first = missingSteps[0];
+                  if (first) scrollToStep(first.key);
                   return;
                 }
-                if (supportsBoth && detailCondition === null) {
-                  conditionSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  return;
-                }
-                if (includeTradeIn === null) {
-                  tradeInSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  return;
-                }
+                handleAddToBagForActive();
                 checkoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               };
 
@@ -631,13 +762,19 @@ export function AppleCatalogModal({
                     <button
                       type="button"
                       onClick={handleStickyAction}
-                      className={`h-8 px-4 rounded-full text-[12px] font-medium shrink-0 transition-all cursor-pointer ${
-                        isComplete
+                      className={`h-8 px-4 rounded-[8px] text-[12px] font-medium shrink-0 transition-all cursor-pointer ${
+                        justAddedToBag
+                          ? 'bg-[#00A82D] hover:bg-[#009427] text-white'
+                          : isReadyToBuy
                           ? 'bg-[#0071E3] hover:bg-[#0077ED] text-white'
-                          : 'bg-[#1D1D1F]/10 hover:bg-[#1D1D1F]/15 text-[#1D1D1F]'
+                          : 'bg-[#1D1D1F]/[0.08] hover:bg-[#1D1D1F]/[0.14] text-[#1D1D1F]'
                       }`}
                     >
-                      {isComplete ? 'Ir para Sacola' : 'Completar seleção'}
+                      {justAddedToBag
+                        ? 'Ver Sacola'
+                        : isReadyToBuy
+                        ? 'Adicionar à Sacola'
+                        : `Faltam ${missingCount} ${missingCount === 1 ? 'escolha' : 'escolhas'}`}
                     </button>
                   </div>
                 </motion.div>
@@ -743,7 +880,7 @@ export function AppleCatalogModal({
                         <button
                           type="button"
                           onClick={() => openProductStudio(item)}
-                          className="w-full h-10 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium transition-colors cursor-pointer"
+                          className="w-full h-10 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[13px] font-medium transition-colors cursor-pointer"
                         >
                           Comprar
                         </button>
@@ -770,36 +907,20 @@ export function AppleCatalogModal({
                 }}
                 onCloseModal={onClose}
               />
-            ) : activeProduct ? (
+            ) : activeProduct && activeReadiness ? (
               /* ==================== PÁGINA DE COMPRA NÍVEL APPLE ==================== */
               (() => {
-                const colors = activeProduct.variant.colors;
-                const previewColorIdx = detailColorIdx ?? 0;
-                const previewColor = colors[previewColorIdx] ?? {
-                  name: 'Padrão',
-                  hex: '#1D1D1F',
-                  image: activeProduct.variant.image,
-                  aura: 'rgba(29, 29, 31, 0.14)',
-                };
-                const chosenColor = detailColorIdx !== null ? colors[detailColorIdx] : null;
-                const chosenOption =
-                  detailOptionIdx !== null ? activeProduct.variant.options[detailOptionIdx] : null;
-                const supportsBothConditions =
-                  activeProduct.conditionLabel.toLowerCase().includes('lacrado') &&
-                  activeProduct.conditionLabel.toLowerCase().includes('seminovo');
-                const resolvedCondition = supportsBothConditions
-                  ? detailCondition
-                  : activeProduct.conditionLabel;
-
-                const missingSteps: string[] = [];
-                if (colors.length > 0 && detailColorIdx === null) missingSteps.push('cor');
-                if (activeProduct.variant.options.length > 0 && detailOptionIdx === null) {
-                  missingSteps.push('armazenamento');
-                }
-                if (supportsBothConditions && detailCondition === null) missingSteps.push('modalidade');
-                if (includeTradeIn === null) missingSteps.push('troca');
-
-                const isReadyToBuy = missingSteps.length === 0;
+                const {
+                  colors,
+                  previewColor,
+                  chosenColor,
+                  chosenOption,
+                  supportsBothConditions,
+                  resolvedCondition,
+                  totalRequiredCount,
+                  completedCount,
+                  isReadyToBuy,
+                } = activeReadiness;
                 const isSaved = savedUids.includes(activeProduct.uid);
 
                 // Galeria diversificada com fotos oficiais Apple (recorte + fotos editoriais reais!)
@@ -811,22 +932,6 @@ export function AppleCatalogModal({
                 const safeSlideIdx = galleryIdx % totalSlides;
                 const activeEditorial = safeSlideIdx > 0 ? editorialSlides[safeSlideIdx - 1] : null;
                 const boxAccessory = getBoxAccessory(activeProduct.category, activeProduct.variant.title);
-
-                const handleAddToBag = () => {
-                  if (!isReadyToBuy) return;
-                  addItemToBag({
-                    productUid: activeProduct.uid,
-                    title: activeProduct.variant.title,
-                    category: activeProduct.category,
-                    colorName: chosenColor?.name ?? previewColor.name,
-                    colorHex: chosenColor?.hex ?? previewColor.hex,
-                    image: chosenColor?.image ?? previewColor.image,
-                    storage: chosenOption ?? '',
-                    condition: resolvedCondition ?? activeProduct.conditionLabel,
-                    includeTradeIn: Boolean(includeTradeIn),
-                  });
-                  setJustAddedToBag(true);
-                };
 
                 const handleSaveForLater = () => {
                   toggleSavedItem({
@@ -858,26 +963,18 @@ export function AppleCatalogModal({
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {hasSpotlightPage(activeProduct) && (
+                      {hasSpotlightPage(activeProduct) && (
+                        <div className="shrink-0">
                           <button
                             type="button"
                             onClick={() => openProductSpotlight(activeProduct)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-[#333338] text-white text-[12px] font-medium transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium transition-colors cursor-pointer"
                           >
                             <span>Explorar {activeProduct.variant.title}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F5F7] text-[12px] font-medium text-[#1D1D1F]">
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#00A82D]" />
-                          <span>Procedência verificada</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F5F7] text-[12px] font-medium text-[#1D1D1F]">
-                          <Truck className="w-3.5 h-3.5 text-[#0071E3]" />
-                          <span>Retirada SP ou Envio Brasil</span>
-                        </span>
-                      </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Grid Split-Screen Estilo Apple Store */}
@@ -967,15 +1064,9 @@ export function AppleCatalogModal({
                             </>
                           )}
 
-                          {/* Legenda discreta da foto atual */}
-                          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-white/90 backdrop-blur-md border border-black/[0.06] text-[12px] font-medium text-[#1D1D1F] shadow-sm whitespace-nowrap max-w-[90%] truncate">
-                            {safeSlideIdx === 0
-                              ? `${activeProduct.variant.title} · ${previewColor.name}`
-                              : activeEditorial?.caption}
-                          </div>
                         </div>
 
-                        {/* Indicadores / miniaturas da galeria */}
+                        {/* Indicadores e legenda discreta abaixo do palco (sem pílula sobre a foto) */}
                         {totalSlides > 1 && (
                           <div className="flex items-center justify-center gap-2">
                             {Array.from({ length: totalSlides }).map((_, i) => (
@@ -993,6 +1084,14 @@ export function AppleCatalogModal({
                             ))}
                           </div>
                         )}
+
+                        <div className="text-[12px] text-[#6E6E73] text-center">
+                          {safeSlideIdx === 0
+                            ? detailColorIdx === null
+                              ? `Prévia em ${previewColor.name} · selecione a cor ao lado`
+                              : `${activeProduct.variant.title} · ${previewColor.name}`
+                            : activeEditorial?.caption}
+                        </div>
 
                         <p className="text-[13px] text-[#6E6E73] leading-relaxed px-1">
                           {activeProduct.variant.description}
@@ -1033,8 +1132,10 @@ export function AppleCatalogModal({
                                         {sibling.variant.specLine}
                                       </div>
                                     </div>
-                                    <span className="text-[11px] font-medium text-[#6E6E73] shrink-0">
-                                      {sibling.variant.options[0] ?? ''}
+                                    <span className="text-[12px] font-medium text-[#6E6E73] shrink-0 tabular-nums">
+                                      {getDevicePhysicalScale(sibling.variant.title, sibling.variant.specLine).sizeBadge
+                                        ? `Tela ${getDevicePhysicalScale(sibling.variant.title, sibling.variant.specLine).sizeBadge}`
+                                        : ''}
                                     </span>
                                   </button>
                                 );
@@ -1070,14 +1171,30 @@ export function AppleCatalogModal({
                         {colors.length > 0 && (
                           <section
                             ref={colorSectionRef}
-                            className={familySiblings.length > 1 ? 'pt-6 border-t border-black/[0.07]' : ''}
+                            className={`${familySiblings.length > 1 ? 'pt-6 border-t border-black/[0.07]' : ''} transition-all duration-300 ${
+                              highlightedStep === 'color'
+                                ? 'ring-2 ring-[#0071E3]/45 bg-[#0071E3]/[0.025] rounded-2xl p-3 -mx-3'
+                                : ''
+                            }`}
                           >
-                            <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug mb-1.5">
-                              Cor.{' '}
-                              <span className="text-[#6E6E73] font-medium">
-                                Escolha sua favorita.
-                              </span>
-                            </h2>
+                            <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                              <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug">
+                                Cor.{' '}
+                                <span className="text-[#6E6E73] font-medium">
+                                  Escolha sua favorita.
+                                </span>
+                              </h2>
+                              {detailColorIdx !== null ? (
+                                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#00A82D] shrink-0">
+                                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  <span>Selecionado</span>
+                                </span>
+                              ) : (
+                                <span className="text-[12px] font-medium text-[#BF4800] shrink-0">
+                                  Obrigatório
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[14px] font-medium text-[#1D1D1F] mb-3.5">
                               {chosenColor ? `Cor — ${chosenColor.name}` : 'Selecione uma cor abaixo'}
                             </div>
@@ -1090,6 +1207,8 @@ export function AppleCatalogModal({
                                     type="button"
                                     onClick={() => {
                                       setDetailColorIdx(idx);
+                                      lastSelectionRef.current.colorName = color.name;
+                                      if (highlightedStep === 'color') setHighlightedStep(null);
                                       setGalleryIdx(0);
                                       setJustAddedToBag(false);
                                       setCardColorByUid((prev) => ({
@@ -1124,14 +1243,30 @@ export function AppleCatalogModal({
                         {activeProduct.variant.options.length > 0 && (
                           <section
                             ref={storageSectionRef}
-                            className="pt-6 border-t border-black/[0.07]"
+                            className={`pt-6 border-t border-black/[0.07] transition-all duration-300 ${
+                              highlightedStep === 'storage'
+                                ? 'ring-2 ring-[#0071E3]/45 bg-[#0071E3]/[0.025] rounded-2xl p-3 -mx-3'
+                                : ''
+                            }`}
                           >
-                            <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug mb-3.5">
-                              Armazenamento.{' '}
-                              <span className="text-[#6E6E73] font-medium">
-                                De quanto espaço você precisa?
-                              </span>
-                            </h2>
+                            <div className="flex items-baseline justify-between gap-3 mb-3.5">
+                              <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug">
+                                Armazenamento.{' '}
+                                <span className="text-[#6E6E73] font-medium">
+                                  De quanto espaço você precisa?
+                                </span>
+                              </h2>
+                              {detailOptionIdx !== null ? (
+                                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#00A82D] shrink-0">
+                                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  <span>Selecionado</span>
+                                </span>
+                              ) : (
+                                <span className="text-[12px] font-medium text-[#BF4800] shrink-0">
+                                  Obrigatório
+                                </span>
+                              )}
+                            </div>
                             <div className="space-y-2.5">
                               {activeProduct.variant.options.map((opt, idx) => {
                                 const isSelected = detailOptionIdx === idx;
@@ -1141,6 +1276,8 @@ export function AppleCatalogModal({
                                     type="button"
                                     onClick={() => {
                                       setDetailOptionIdx(idx);
+                                      lastSelectionRef.current.optionName = opt;
+                                      if (highlightedStep === 'storage') setHighlightedStep(null);
                                       setJustAddedToBag(false);
                                     }}
                                     className={`w-full p-4 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
@@ -1194,14 +1331,30 @@ export function AppleCatalogModal({
                         {supportsBothConditions && (
                           <section
                             ref={conditionSectionRef}
-                            className="pt-6 border-t border-black/[0.07]"
+                            className={`pt-6 border-t border-black/[0.07] transition-all duration-300 ${
+                              highlightedStep === 'condition'
+                                ? 'ring-2 ring-[#0071E3]/45 bg-[#0071E3]/[0.025] rounded-2xl p-3 -mx-3'
+                                : ''
+                            }`}
                           >
-                            <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug mb-3.5">
-                              Modalidade.{' '}
-                              <span className="text-[#6E6E73] font-medium">
-                                Lacrado ou seminovo auditado.
-                              </span>
-                            </h2>
+                            <div className="flex items-baseline justify-between gap-3 mb-3.5">
+                              <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug">
+                                Modalidade.{' '}
+                                <span className="text-[#6E6E73] font-medium">
+                                  Lacrado ou seminovo auditado.
+                                </span>
+                              </h2>
+                              {detailCondition !== null ? (
+                                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#00A82D] shrink-0">
+                                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  <span>Selecionado</span>
+                                </span>
+                              ) : (
+                                <span className="text-[12px] font-medium text-[#BF4800] shrink-0">
+                                  Obrigatório
+                                </span>
+                              )}
+                            </div>
                             <div className="grid grid-cols-2 gap-2.5">
                               {(['Lacrado', 'Seminovo'] as const).map((mode) => {
                                 const isSelected = detailCondition === mode;
@@ -1211,6 +1364,8 @@ export function AppleCatalogModal({
                                     type="button"
                                     onClick={() => {
                                       setDetailCondition(mode);
+                                      lastSelectionRef.current.condition = mode;
+                                      if (highlightedStep === 'condition') setHighlightedStep(null);
                                       setJustAddedToBag(false);
                                     }}
                                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
@@ -1235,19 +1390,37 @@ export function AppleCatalogModal({
                         {/* PASSO 5: TROCA INTELIGENTE */}
                         <section
                           ref={tradeInSectionRef}
-                          className="pt-6 border-t border-black/[0.07]"
+                          className={`pt-6 border-t border-black/[0.07] transition-all duration-300 ${
+                            highlightedStep === 'tradein'
+                              ? 'ring-2 ring-[#0071E3]/45 bg-[#0071E3]/[0.025] rounded-2xl p-3 -mx-3'
+                              : ''
+                          }`}
                         >
-                          <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug mb-3.5">
-                            Troca Inteligente.{' '}
-                            <span className="text-[#6E6E73] font-medium">
-                              Tem um Apple para abater?
-                            </span>
-                          </h2>
+                          <div className="flex items-baseline justify-between gap-3 mb-3.5">
+                            <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug">
+                              Troca Inteligente.{' '}
+                              <span className="text-[#6E6E73] font-medium">
+                                Tem um Apple para abater?
+                              </span>
+                            </h2>
+                            {includeTradeIn !== null ? (
+                              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#00A82D] shrink-0">
+                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                <span>Selecionado</span>
+                              </span>
+                            ) : (
+                              <span className="text-[12px] font-medium text-[#BF4800] shrink-0">
+                                Obrigatório
+                              </span>
+                            )}
+                          </div>
                           <div className="grid grid-cols-2 gap-2.5">
                             <button
                               type="button"
                               onClick={() => {
                                 setIncludeTradeIn(true);
+                                lastSelectionRef.current.tradeIn = true;
+                                if (highlightedStep === 'tradein') setHighlightedStep(null);
                                 setJustAddedToBag(false);
                               }}
                               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
@@ -1271,6 +1444,8 @@ export function AppleCatalogModal({
                               type="button"
                               onClick={() => {
                                 setIncludeTradeIn(false);
+                                lastSelectionRef.current.tradeIn = false;
+                                if (highlightedStep === 'tradein') setHighlightedStep(null);
                                 setJustAddedToBag(false);
                               }}
                               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
@@ -1319,36 +1494,102 @@ export function AppleCatalogModal({
                           <div className="text-[17px] font-semibold text-[#1D1D1F]">
                             {activeProduct.variant.title}
                           </div>
-                          <ul className="space-y-1.5 text-[#48484E]">
-                            <li>
-                              • Cor:{' '}
-                              <strong className={chosenColor ? 'text-[#1D1D1F]' : 'text-[#86868B] font-normal'}>
-                                {chosenColor ? chosenColor.name : 'Não selecionada'}
-                              </strong>
-                            </li>
-                            {activeProduct.variant.options.length > 0 && (
-                              <li>
-                                • Capacidade:{' '}
-                                <strong className={chosenOption ? 'text-[#1D1D1F]' : 'text-[#86868B] font-normal'}>
-                                  {chosenOption ?? 'Não selecionada'}
-                                </strong>
+                          <ul className="space-y-2 text-[#48484E]">
+                            {colors.length > 0 && (
+                              <li className="flex items-center justify-between gap-2">
+                                <span>
+                                  Cor:{' '}
+                                  {chosenColor ? (
+                                    <strong className="text-[#1D1D1F] inline-flex items-center gap-1">
+                                      <Check className="w-3.5 h-3.5 text-[#00A82D] stroke-[2.5]" />
+                                      {chosenColor.name}
+                                    </strong>
+                                  ) : (
+                                    <span className="text-[#86868B]">Pendente</span>
+                                  )}
+                                </span>
+                                {!chosenColor && (
+                                  <button
+                                    type="button"
+                                    onClick={() => scrollToStep('color')}
+                                    className="text-[12px] font-medium text-[#0066CC] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                  >
+                                    <span>Selecionar</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </li>
                             )}
-                            <li>
-                              • Modalidade:{' '}
-                              <strong className={resolvedCondition ? 'text-[#1D1D1F]' : 'text-[#86868B] font-normal'}>
-                                {resolvedCondition ?? 'Não selecionada'}
-                              </strong>
+                            {activeProduct.variant.options.length > 0 && (
+                              <li className="flex items-center justify-between gap-2">
+                                <span>
+                                  Capacidade:{' '}
+                                  {chosenOption ? (
+                                    <strong className="text-[#1D1D1F] inline-flex items-center gap-1">
+                                      <Check className="w-3.5 h-3.5 text-[#00A82D] stroke-[2.5]" />
+                                      {chosenOption}
+                                    </strong>
+                                  ) : (
+                                    <span className="text-[#86868B]">Pendente</span>
+                                  )}
+                                </span>
+                                {!chosenOption && (
+                                  <button
+                                    type="button"
+                                    onClick={() => scrollToStep('storage')}
+                                    className="text-[12px] font-medium text-[#0066CC] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                  >
+                                    <span>Selecionar</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </li>
+                            )}
+                            <li className="flex items-center justify-between gap-2">
+                              <span>
+                                Modalidade:{' '}
+                                {resolvedCondition ? (
+                                  <strong className="text-[#1D1D1F] inline-flex items-center gap-1">
+                                    <Check className="w-3.5 h-3.5 text-[#00A82D] stroke-[2.5]" />
+                                    {resolvedCondition}
+                                  </strong>
+                                ) : (
+                                  <span className="text-[#86868B]">Pendente</span>
+                                )}
+                              </span>
+                              {!resolvedCondition && supportsBothConditions && (
+                                <button
+                                  type="button"
+                                  onClick={() => scrollToStep('condition')}
+                                  className="text-[12px] font-medium text-[#0066CC] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                >
+                                  <span>Selecionar</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </li>
-                            <li>
-                              • Troca Inteligente:{' '}
-                              <strong className={includeTradeIn !== null ? 'text-[#1D1D1F]' : 'text-[#86868B] font-normal'}>
-                                {includeTradeIn === true
-                                  ? 'Sim (avaliar meu Apple)'
-                                  : includeTradeIn === false
-                                  ? 'Não'
-                                  : 'Não selecionada'}
-                              </strong>
+                            <li className="flex items-center justify-between gap-2">
+                              <span>
+                                Troca Inteligente:{' '}
+                                {includeTradeIn !== null ? (
+                                  <strong className="text-[#1D1D1F] inline-flex items-center gap-1">
+                                    <Check className="w-3.5 h-3.5 text-[#00A82D] stroke-[2.5]" />
+                                    {includeTradeIn ? 'Sim (avaliar meu Apple)' : 'Não'}
+                                  </strong>
+                                ) : (
+                                  <span className="text-[#86868B]">Pendente</span>
+                                )}
+                              </span>
+                              {includeTradeIn === null && (
+                                <button
+                                  type="button"
+                                  onClick={() => scrollToStep('tradein')}
+                                  className="text-[12px] font-medium text-[#0066CC] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                >
+                                  <span>Selecionar</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </li>
                           </ul>
                         </div>
@@ -1363,7 +1604,7 @@ export function AppleCatalogModal({
                               <button
                                 type="button"
                                 onClick={() => onOpenBag('bag')}
-                                className="w-full h-11 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
+                                className="w-full h-11 rounded-[12px] bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
                               >
                                 Finalizar compra (Ver Sacola)
                               </button>
@@ -1373,32 +1614,32 @@ export function AppleCatalogModal({
                                   setActiveProductUid(null);
                                   scrollContainerRef.current?.scrollTo({ top: 0 });
                                 }}
-                                className="w-full h-10 rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
+                                className="w-full h-10 rounded-[12px] bg-[#F5F5F7] hover:bg-black/[0.08] text-[#1D1D1F] text-[13px] font-medium transition-colors cursor-pointer"
                               >
                                 Continuar comprando
                               </button>
                             </div>
                           ) : (
                             <>
+                              {!isReadyToBuy && (
+                                <p className="text-[12px] font-medium text-[#48484E] text-center">
+                                  Selecione todas as opções obrigatórias ({completedCount} de {totalRequiredCount} concluídas)
+                                </p>
+                              )}
+
                               <button
                                 type="button"
-                                disabled={!isReadyToBuy}
-                                onClick={handleAddToBag}
-                                className={`w-full h-12 rounded-full text-[14px] font-semibold flex items-center justify-center gap-2 transition-all ${
+                                aria-disabled={!isReadyToBuy}
+                                onClick={handleAddToBagForActive}
+                                className={`w-full h-12 rounded-[12px] text-[14px] font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                                   isReadyToBuy
-                                    ? 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-[0_10px_24px_rgba(0,113,227,0.22)] cursor-pointer'
-                                    : 'bg-[#0071E3] text-white opacity-35 cursor-not-allowed'
+                                    ? 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-[0_10px_24px_rgba(0,113,227,0.22)]'
+                                    : 'bg-[#0071E3]/35 text-white'
                                 }`}
                               >
                                 <ShoppingBag className="w-4 h-4" />
                                 <span>Adicionar à Sacola</span>
                               </button>
-
-                              {!isReadyToBuy && (
-                                <p className="text-[11.5px] text-[#6E6E73] text-center">
-                                  Selecione {missingSteps.join(', ')} acima para liberar a compra.
-                                </p>
-                              )}
                             </>
                           )}
 
@@ -1662,7 +1903,7 @@ export function AppleCatalogModal({
                           key={tab.key}
                           type="button"
                           onClick={() => setConditionFilter(tab.key)}
-                          className={`h-8 px-3.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                          className={`h-8 px-3.5 rounded-[10px] text-[12px] font-medium transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#1D1D1F] text-white'
                               : 'bg-black/[0.05] text-[#48484E] hover:bg-black/[0.09]'
@@ -1728,21 +1969,11 @@ export function AppleCatalogModal({
                       return (
                         <article
                           key={item.uid}
-                          className="group rounded-[26px] bg-white border border-black/[0.06] hover:border-black/[0.14] hover:shadow-[0_18px_44px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-hidden"
+                          className="group rounded-[24px] bg-white border border-black/[0.06] hover:border-black/[0.14] hover:shadow-[0_18px_44px_rgba(0,0,0,0.06)] transition-all duration-300 flex flex-col overflow-hidden"
                         >
-                          <div
-                            onClick={() => openProductStudio(item)}
-                            className="relative h-56 sm:h-60 bg-[#F5F5F7] flex items-center justify-center p-6 cursor-pointer overflow-hidden"
-                          >
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 opacity-70 group-hover:opacity-100 transition-opacity duration-500"
-                              style={{
-                                background: `radial-gradient(circle at 50% 54%, ${activeColor.aura} 0%, transparent 68%)`,
-                              }}
-                            />
-
-                            <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-sm border border-black/[0.05] text-[10px] font-medium text-[#48484E]">
+                          {/* Cabeçalho limpo acima da foto (zero sobreposição sobre o aparelho) */}
+                          <div className="px-5 pt-4 pb-1 bg-[#F5F5F7] flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-medium text-[#6E6E73]">
                               {item.conditionLabel}
                             </span>
 
@@ -1753,10 +1984,10 @@ export function AppleCatalogModal({
                                 toggleCompare(item.uid);
                               }}
                               aria-pressed={isCompared}
-                              className={`absolute top-3.5 right-3.5 h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
+                              className={`inline-flex items-center gap-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
                                 isCompared
-                                  ? 'bg-[#0071E3] text-white'
-                                  : 'bg-white/85 backdrop-blur-sm border border-black/[0.06] text-[#48484E] hover:text-[#1D1D1F]'
+                                  ? 'text-[#0066CC]'
+                                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                               }`}
                             >
                               {isCompared ? (
@@ -1771,12 +2002,25 @@ export function AppleCatalogModal({
                                 </>
                               )}
                             </button>
+                          </div>
+
+                          <div
+                            onClick={() => openProductStudio(item)}
+                            className="relative h-48 sm:h-52 bg-[#F5F5F7] flex items-center justify-center px-6 pb-5 pt-2 cursor-pointer overflow-hidden"
+                          >
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 opacity-70 group-hover:opacity-100 transition-opacity duration-500"
+                              style={{
+                                background: `radial-gradient(circle at 50% 54%, ${activeColor.aura} 0%, transparent 68%)`,
+                              }}
+                            />
 
                             <AppleColorMorphImage
                               src={activeColor.image}
                               alt={item.variant.title}
                               accentHex={activeColor.hex}
-                              imgClassName="max-h-[168px] sm:max-h-[180px] group-hover:scale-[1.03] transition-transform duration-500"
+                              imgClassName="max-h-[162px] sm:max-h-[176px] group-hover:scale-[1.03] transition-transform duration-500"
                             />
                           </div>
 
@@ -1833,15 +2077,8 @@ export function AppleCatalogModal({
                               </button>
 
                               {item.variant.options.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 mt-3">
-                                  {item.variant.options.slice(0, 4).map((opt) => (
-                                    <span
-                                      key={opt}
-                                      className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#48484E]"
-                                    >
-                                      {opt}
-                                    </span>
-                                  ))}
+                                <div className="text-[11.5px] text-[#86868B] mt-2 truncate">
+                                  {item.variant.options.slice(0, 4).join(' · ')}
                                 </div>
                               )}
                             </div>
@@ -1850,7 +2087,7 @@ export function AppleCatalogModal({
                               <button
                                 type="button"
                                 onClick={() => openProductStudio(item)}
-                                className="h-9 px-4 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition-colors cursor-pointer"
+                                className="h-8 px-3.5 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium transition-colors cursor-pointer"
                               >
                                 Comprar
                               </button>
@@ -1859,7 +2096,7 @@ export function AppleCatalogModal({
                                 <button
                                   type="button"
                                   onClick={() => openProductSpotlight(item)}
-                                  className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-0.5 text-[12.5px] font-normal text-[#0066CC] hover:underline cursor-pointer"
                                 >
                                   <span>Explorar</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1871,7 +2108,7 @@ export function AppleCatalogModal({
                                     onClose();
                                     onOpenDrawer(item.variant.title);
                                   }}
-                                  className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-0.5 text-[12.5px] font-normal text-[#0066CC] hover:underline cursor-pointer"
                                 >
                                   <span>Consultar</span>
                                   <ChevronRight className="w-3.5 h-3.5" />

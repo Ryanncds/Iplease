@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ChevronRight, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Search, X } from 'lucide-react';
 import {
   FLAT_CATALOG_ITEMS,
   findCatalogItemByTitle,
@@ -413,10 +413,10 @@ export function AppleSearchOverlay({
                     <button
                       type="button"
                       onClick={handleOpenAllResults}
-                      className="inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-[10px] bg-[#1D1D1F] hover:bg-[#323236] text-white text-[13px] font-medium transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
                       <span>Ver todos os {totalMatches} resultados no Catálogo</span>
+                      <ChevronRight className="w-4 h-4" />
                     </button>
 
                     <button

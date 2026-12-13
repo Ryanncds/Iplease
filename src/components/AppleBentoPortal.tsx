@@ -1346,109 +1346,138 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
         </div>
       )}
 
-      {/* LOJA APPLE STORE — VITRINE DE CATEGORIAS + FOTOS EDITORIAIS OFICIAIS (PADRÃO APPLE) */}
+      {/* LOJA APPLE STORE — VITRINE ABERTA ESTILO apple.com/br/store */}
       {onOpenCatalog && (
-        <div className="max-w-[1380px] mx-auto px-5 sm:px-10 mt-14 sm:mt-20">
-          <div className="rounded-[28px] sm:rounded-[34px] bg-white border border-black/[0.06] p-6 sm:p-10 lg:p-12 shadow-[0_14px_40px_-24px_rgba(17,17,20,0.12)]">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
-              <div className="max-w-2xl">
-                <h3 className="text-[28px] sm:text-[38px] lg:text-[42px] font-semibold tracking-[-0.035em] leading-[1.06] text-[#1D1D1F]">
-                  Loja iPlease.{' '}
-                  <span className="font-normal text-[#6E6E73]">
-                    O jeito mais simples de escolher o seu Apple.
+        <div className="max-w-[1380px] mx-auto px-5 sm:px-10 mt-16 sm:mt-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <h3 className="text-[30px] sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F] max-w-2xl">
+              Loja iPlease.{' '}
+              <span className="text-[#6E6E73]">
+                O jeito mais simples de escolher o seu Apple.
+              </span>
+            </h3>
+
+            <button
+              type="button"
+              onClick={() => onOpenCatalog({ category: 'Todos' })}
+              className="inline-flex items-center gap-0.5 text-[15px] font-normal text-[#0066CC] hover:underline self-start sm:self-end shrink-0 cursor-pointer"
+            >
+              <span>Abrir catálogo completo</span>
+              <ChevronRight className="w-4 h-4 stroke-[2]" />
+            </button>
+          </div>
+
+          {/* Prateleira aberta de categorias (rf-productnav sem caixas cinza) */}
+          <div className="overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 mb-12 sm:mb-14">
+            <div className="inline-flex sm:grid sm:grid-cols-6 gap-4 min-w-full">
+              {[
+                { label: 'iPhone', category: 'iPhone', img: '/catalog/iphone-18-pro-bordo.webp' },
+                { label: 'Mac', category: 'Mac', img: '/catalog/macbook-air-prateado.webp' },
+                { label: 'iPad', category: 'iPad', img: '/catalog/ipad-pro-preto.webp' },
+                { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp' },
+                { label: 'AirPods', category: 'AirPods', img: '/catalog/airpods-pro-3.webp' },
+                { label: 'Acessórios', category: 'Acessórios', img: '/catalog/airtag.webp' },
+              ].map((cat) => (
+                <button
+                  key={cat.label}
+                  type="button"
+                  onClick={() => onOpenCatalog({ category: cat.category })}
+                  className="group shrink-0 w-[112px] sm:w-auto py-3 px-2 flex flex-col items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="h-[68px] sm:h-[78px] w-full flex items-center justify-center">
+                    <img
+                      src={cat.img}
+                      alt={cat.label}
+                      className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <span className="text-[13.5px] font-semibold tracking-[-0.015em] text-[#1D1D1F] group-hover:text-[#0066CC] transition-colors">
+                    {cat.label}
                   </span>
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onOpenCatalog({ category: 'Todos' })}
-                className="inline-flex items-center gap-1 text-[15px] sm:text-[16px] font-medium text-[#0071E3] hover:underline self-start sm:self-end shrink-0 cursor-pointer"
-              >
-                <span>Abrir catálogo completo</span>
-                <ChevronRight className="w-4 h-4 stroke-[2.2]" />
-              </button>
+                </button>
+              ))}
             </div>
+          </div>
 
-            {/* Prateleira oficial de categorias estilo apple.com/br/shop */}
-            <div className="overflow-x-auto no-scrollbar -mx-6 px-6 sm:mx-0 sm:px-0 mb-8 sm:mb-10">
-              <div className="inline-flex sm:grid sm:grid-cols-6 gap-3 min-w-full">
-                {[
-                  { label: 'iPhone', category: 'iPhone', img: '/catalog/iphone-18-pro-bordo.webp' },
-                  { label: 'Mac', category: 'Mac', img: '/catalog/macbook-air-prateado.webp' },
-                  { label: 'iPad', category: 'iPad', img: '/catalog/ipad-pro-preto.webp' },
-                  { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp' },
-                  { label: 'AirPods', category: 'AirPods', img: '/catalog/airpods-pro-3.webp' },
-                  { label: 'Acessórios', category: 'Acessórios', img: '/catalog/apple-pencil-pro.webp' },
-                ].map((cat) => (
-                  <button
-                    key={cat.label}
-                    type="button"
-                    onClick={() => onOpenCatalog({ category: cat.category })}
-                    className="group shrink-0 w-[124px] sm:w-auto rounded-[22px] bg-[#F5F5F7]/85 hover:bg-[#EFEFF4] border border-transparent hover:border-black/[0.08] p-4 flex flex-col items-center justify-between gap-3 transition-all duration-200 cursor-pointer"
-                  >
-                    <div className="h-16 sm:h-20 w-full flex items-center justify-center">
-                      <img
-                        src={cat.img}
-                        alt={cat.label}
-                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
-                    <span className="text-[13px] font-semibold tracking-[-0.015em] text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors">
-                      {cat.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {/* Prateleira de Destaques estilo rf-ccard da Apple Store */}
+          <div>
+            <h4 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.025em] leading-snug text-[#1D1D1F] mb-5">
+              Destaques.{' '}
+              <span className="text-[#6E6E73]">Veja o que acabou de chegar.</span>
+            </h4>
 
-            {/* Destaques editoriais com fotos oficiais Apple (sem recortes repetidos) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               {[
                 {
-                  eyebrow: 'iPhone',
+                  eyebrow: 'iPhone 18 Pro',
                   title: 'Design Pro em cada detalhe.',
-                  img: '/editorial/iphone-duo-editorial.webp',
+                  subtitle: 'Chip A20 Pro · Câmera Fusion 48 MP.',
+                  img: '/editorial/iphone-18-pro-camera.webp',
                   category: 'iPhone',
+                  dark: true,
+                  cover: true,
                 },
                 {
                   eyebrow: 'Mac',
                   title: 'Potência fina e silenciosa.',
-                  img: '/editorial/macbook-air-editorial.webp',
+                  subtitle: 'Apple Silicon · Até 18h de bateria.',
+                  img: '/editorial/macbook-air-gal-1.webp',
                   category: 'Mac',
+                  dark: false,
+                  cover: false,
                 },
                 {
                   eyebrow: 'Apple Watch',
                   title: 'Titânio feito para ir além.',
-                  img: '/editorial/watch-ultra-editorial.webp',
+                  subtitle: 'Caixa 49 mm · Safira · GPS duplo.',
+                  img: '/editorial/watch-ultra-gal-1.webp',
                   category: 'Apple Watch',
+                  dark: false,
+                  cover: false,
                 },
               ].map((card) => (
                 <button
                   key={card.title}
                   type="button"
                   onClick={() => onOpenCatalog({ category: card.category })}
-                  className="group relative h-48 sm:h-56 rounded-[24px] overflow-hidden bg-[#141418] text-left cursor-pointer border border-black/[0.06]"
+                  className={`group min-h-[370px] sm:min-h-[420px] rounded-[24px] overflow-hidden flex flex-col justify-between text-left cursor-pointer shadow-[2px_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[2px_8px_24px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 transition-all duration-300 ${
+                    card.dark ? 'bg-[#000000] text-white' : 'bg-white text-[#1D1D1F]'
+                  }`}
                 >
-                  <img
-                    src={card.img}
-                    alt={card.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
-                  />
-                  <div className="absolute bottom-4 inset-x-4 text-white">
-                    <div className="text-[11px] font-medium text-white/75">{card.eyebrow}</div>
-                    <div className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-snug mt-0.5 flex items-center justify-between gap-2">
-                      <span>{card.title}</span>
-                      <ChevronRight className="w-4 h-4 shrink-0 text-white/80 group-hover:translate-x-0.5 transition-transform" />
+                  <div className="p-6 sm:p-7">
+                    <div
+                      className={`text-[12px] font-semibold uppercase tracking-[0.04em] ${
+                        card.dark ? 'text-white/65' : 'text-[#6E6E73]'
+                      }`}
+                    >
+                      {card.eyebrow}
                     </div>
+                    <div className="text-[22px] sm:text-[25px] font-semibold tracking-[-0.025em] leading-[1.15] mt-1.5">
+                      {card.title}
+                    </div>
+                    <div
+                      className={`text-[13.5px] mt-1.5 ${
+                        card.dark ? 'text-white/75' : 'text-[#6E6E73]'
+                      }`}
+                    >
+                      {card.subtitle}
+                    </div>
+                  </div>
+
+                  <div className="w-full h-52 sm:h-60 flex items-end justify-center overflow-hidden">
+                    <img
+                      src={card.img}
+                      alt={card.title}
+                      className={
+                        card.cover
+                          ? 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500'
+                          : 'w-full h-full object-contain px-5 pb-5 group-hover:scale-[1.03] transition-transform duration-500'
+                      }
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                 </button>
               ))}

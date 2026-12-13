@@ -7,11 +7,8 @@ import {
   Check,
   ChevronRight,
   Cpu,
-  Maximize2,
-  Palette,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Truck,
   X,
 } from 'lucide-react';
@@ -644,11 +641,6 @@ export function AppleSpotlightPage({
         />
 
         <div className="max-w-[1120px] mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-medium text-white/80 mb-5">
-            <Sparkles className="w-3.5 h-3.5 text-[#FF9F68]" />
-            <span>{config.eyebrow}</span>
-          </div>
-
           <h1 className="text-[40px] sm:text-[64px] font-semibold tracking-[-0.04em] leading-[1.03] text-white">
             {config.headline}
           </h1>
@@ -760,15 +752,8 @@ export function AppleSpotlightPage({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-white">
-                        {feat.mode === 'colors' ? (
-                          <Palette className="w-4 h-4 text-[#2997FF]" />
-                        ) : feat.mode === 'sizes' ? (
-                          <Maximize2 className="w-4 h-4 text-[#2997FF]" />
-                        ) : (
-                          <Sparkles className="w-4 h-4 text-[#2997FF]" />
-                        )}
-                        <span>{feat.label}</span>
+                      <span className="text-[14px] font-semibold text-white">
+                        {feat.label}
                       </span>
                       <span
                         className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-[13px] transition-colors ${
