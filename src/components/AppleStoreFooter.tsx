@@ -39,8 +39,8 @@ const DIRECTORY_COLUMNS: DirectoryGroup[][] = [
         { label: 'iPhone 17 Pro', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17', vitrineVariantQuery: 'iPhone 17 Pro' }, footnotePreview: 'iPhone 17 Pro com Chip A19 Pro e sistema triplo de 48 MP disponível sob consulta.' },
         { label: 'iPhone Air', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17-air' }, footnotePreview: 'iPhone Air ultrafino em titânio (5,64 mm) com tela ProMotion 120 Hz.' },
         { label: 'iPhone 17', scrollTo: '#vitrine', navigateDetail: { vitrineFilter: 'todos', vitrineProductId: 'familia-iphone-17', vitrineVariantQuery: 'iPhone 17' }, footnotePreview: 'iPhone 17 com tela 120 Hz, 256 GB base e Chip A19.' },
-        { label: 'MacBook Pro M5 Max', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'macbook' }, footnotePreview: 'MacBook Pro M5 Max em Preto Espacial, Prateado ou Meia-Noite com tela Liquid Retina XDR.' },
-        { label: 'iPad Pro OLED', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'ipad' }, footnotePreview: 'iPad Pro com tela Ultra Retina XDR e compatibilidade com Apple Pencil Pro.' },
+        { label: 'MacBook Pro', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'macbook' }, footnotePreview: 'MacBook Pro em Preto Espacial ou Prateado com chip Apple Silicon e tela Liquid Retina XDR.' },
+        { label: 'iPad Pro', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'ipad' }, footnotePreview: 'iPad Pro com tela Ultra Retina XDR e compatibilidade com Apple Pencil Pro.' },
         { label: 'Apple Watch', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'watch' }, footnotePreview: 'Apple Watch Series 12 e Ultra em titânio com GPS de dupla frequência.' },
         { label: 'AirPods Pro 3', scrollTo: '#ecossistema', navigateDetail: { ecosystemPillarId: 'airpods' }, footnotePreview: 'AirPods Pro 3 com Cancelamento Ativo de Ruído 2x e Áudio Espacial.' },
       ],
@@ -59,8 +59,8 @@ const DIRECTORY_COLUMNS: DirectoryGroup[][] = [
     {
       title: 'Pagamento',
       items: [
-        { label: 'Pix à vista', drawerPreset: 'Simulação Pix à vista', footnotePreview: 'Condição especial para pagamentos no Pix confirmada na hora pelo WhatsApp.' },
-        { label: 'Cartão em até 18x', drawerPreset: 'Simulação 18x no Cartão', footnotePreview: 'Parcelamento transparente em até 18x no cartão de crédito.' },
+        { label: 'Pix à vista', drawerPreset: 'Simulação Pix à vista', footnotePreview: 'Valores de referência para apresentação sujeitos à cotação diária e estoque; condição diferenciada à vista no Pix negociada na hora via WhatsApp.' },
+        { label: 'Cartão em até 18x', drawerPreset: 'Simulação 18x no Cartão', footnotePreview: 'Parcelamento em até 18x em todas as bandeiras (Visa, Mastercard, Elo, Amex e Hipercard) com condição sob medida para você.' },
         { label: 'Entrada com usado', drawerPreset: 'Simulação de entrada com iPhone usado', footnotePreview: 'Combine seu iPhone usado + Pix + parcelamento no cartão na mesma compra.' },
       ],
     },
@@ -384,7 +384,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenMobileGroup(isOpen ? null : group.title)}
-                    className="w-full py-3 flex items-center justify-between text-[12px] font-medium text-black/[0.88] cursor-pointer"
+                    className="w-full min-h-[44px] py-3 flex items-center justify-between text-[12px] font-medium text-black/[0.88] cursor-pointer"
                   >
                     <span>{group.title}</span>
                     <ChevronDown
@@ -400,7 +400,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
                           <button
                             type="button"
                             onClick={() => handleNavigate(item, group.title)}
-                            className="w-full py-2 text-[13px] text-black/[0.76] hover:text-black text-left cursor-pointer"
+                            className="w-full min-h-[44px] py-2 flex items-center text-[13px] text-black/[0.76] hover:text-black text-left cursor-pointer"
                           >
                             {item.label}
                           </button>
@@ -441,7 +441,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
           <div className="pt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 flex-wrap">
               <p>
-                Copyright © {new Date().getFullYear()} iPlease®. Todos os direitos reservados.
+                {`Copyright © ${new Date().getFullYear()} iPlease®. Todos os direitos reservados.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-y-1">
@@ -455,7 +455,7 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
                     <button
                       type="button"
                       onClick={() => handleNavigate(link)}
-                      className="py-1.5 text-black/[0.76] hover:text-black hover:underline cursor-pointer"
+                      className="min-h-[44px] md:min-h-0 py-2 md:py-1.5 inline-flex items-center text-black/[0.76] hover:text-black hover:underline cursor-pointer"
                     >
                       {link.label}
                     </button>

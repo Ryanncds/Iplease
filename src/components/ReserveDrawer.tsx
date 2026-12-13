@@ -3,6 +3,21 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, MapPin, Search, ShieldCheck, Truck, X } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
+import { FLAT_CATALOG_ITEMS } from '../lib/catalogSearch';
+import {
+  PAYMENT_TERMS,
+  TRADE_IN_SUGGESTIONS,
+  getCapacityPrice,
+  getStartingPrice,
+  getTradeInEstimate,
+  type PricingCondition,
+} from '../data/pricing';
+import {
+  formatBRL,
+  formatDeltaBRL,
+  formatInstallment,
+  formatRangeBRL,
+} from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
 
@@ -50,396 +65,38 @@ function getModelCategoryLabel(opt: QuoteModelOption): string {
   return 'Acessórios';
 }
 
-const QUOTE_MODELS: QuoteModelOption[] = [
-  // ================= IPHONES LACRADOS & NOVA GERAÇÃO =================
-  {
-    label: 'iPhone 18 Pro Max',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '6,9" 120 Hz · Chip A20 Pro · Até 40h bateria',
-    colors: [
-      { name: 'Bordô Profundo', hex: '#5A2530', image: '/catalog/iphone-18-pro-bordo.webp' },
-      { name: 'Glacial', hex: '#DCE5F0', image: '/catalog/iphone-18-pro-glacial.webp' },
-      { name: 'Prateado', hex: '#D8DADF', image: '/catalog/iphone-18-pro-prateado.webp' },
-      { name: 'Preto Espacial', hex: '#23262C', image: '/catalog/iphone-18-pro-preto.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 18 Pro',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '6,3" 120 Hz · Chip A20 Pro · Titânio',
-    colors: [
-      { name: 'Glacial', hex: '#DCE5F0', image: '/catalog/iphone-18-pro-glacial.webp' },
-      { name: 'Bordô Profundo', hex: '#5A2530', image: '/catalog/iphone-18-pro-bordo.webp' },
-      { name: 'Prateado', hex: '#D8DADF', image: '/catalog/iphone-18-pro-prateado.webp' },
-      { name: 'Preto Espacial', hex: '#23262C', image: '/catalog/iphone-18-pro-preto.webp' },
-    ],
-  },
-  {
-    label: 'iPhone Duo (Dobrável)',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['512 GB', '1 TB'],
-    subtitle: 'Tela dupla OLED ProMotion · Edição exclusiva',
-    colors: [
-      { name: 'Branco-Estrela', hex: '#EAE8E3', image: '/catalog/iphone-duo-branco-estrela.webp' },
-      { name: 'Céu Noturno', hex: '#202634', image: '/catalog/iphone-duo-ceu-noturno.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 17 Pro Max',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '6,9" 120 Hz · Chip A19 Pro · Tripla 48 MP',
-    colors: [
-      { name: 'Laranja Cósmico', hex: '#D46D39', image: '/catalog/iphone-17-pro-laranja.webp' },
-      { name: 'Azul Profundo', hex: '#38485E', image: '/catalog/iphone-17-pro-azul.webp' },
-      { name: 'Prateado', hex: '#D9DBE0', image: '/catalog/iphone-17-pro-prateado.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 17 Pro',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '6,3" 120 Hz · Chip A19 Pro · Tripla 48 MP',
-    colors: [
-      { name: 'Azul Profundo', hex: '#38485E', image: '/catalog/iphone-17-pro-azul.webp' },
-      { name: 'Laranja Cósmico', hex: '#D46D39', image: '/catalog/iphone-17-pro-laranja.webp' },
-      { name: 'Prateado', hex: '#D9DBE0', image: '/catalog/iphone-17-pro-prateado.webp' },
-    ],
-  },
-  {
-    label: 'iPhone Air',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB'],
-    subtitle: '5,64 mm em Titânio · 6,5" 120 Hz',
-    colors: [
-      { name: 'Azul-Céu', hex: '#B9CCE0', image: '/catalog/iphone-17-air-azul.webp' },
-      { name: 'Branco-Nuvem', hex: '#F3F3F1', image: '/catalog/iphone-17-air-branco.webp' },
-      { name: 'Dourado-Claro', hex: '#EFE6D5', image: '/catalog/iphone-17-air-dourado.webp' },
-      { name: 'Preto Espacial', hex: '#282B30', image: '/catalog/iphone-17-air-preto.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 17',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB'],
-    subtitle: '6,3" 120 Hz · Chip A19 · Frontal 24 MP',
-    colors: [
-      { name: 'Azul-Névoa', hex: '#A8BFD6', image: '/catalog/iphone-17-azul-nevoa.webp' },
-      { name: 'Lavanda', hex: '#D4C7E0', image: '/catalog/iphone-17-lavanda.webp' },
-      { name: 'Sálvia', hex: '#B8C4B4', image: '/catalog/iphone-17-salvia.webp' },
-      { name: 'Branco', hex: '#F2F3F5', image: '/catalog/iphone-17-branco.webp' },
-      { name: 'Preto', hex: '#27292E', image: '/catalog/iphone-17-preto.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 17e',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: '6,1" OLED · Chip A19 · Fusion 48 MP',
-    colors: [
-      { name: 'Preto', hex: '#232427', image: '/catalog/iphone-17e-preto.webp' },
-      { name: 'Branco', hex: '#F2F3F5', image: '/catalog/iphone-17e-branco.webp' },
-      { name: 'Rosa', hex: '#F0D5DD', image: '/catalog/iphone-17e-rosa.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 16 Pro Max',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '6,9" Titânio · Chip A18 Pro · 4K 120 qps',
-    colors: [
-      { name: 'Titânio Deserto', hex: '#C6AF97', image: '/catalog/iphone-16-pro-deserto.webp' },
-      { name: 'Titânio Natural', hex: '#B6B1A8', image: '/catalog/iphone-16-pro-natural.webp' },
-      { name: 'Titânio Branco', hex: '#EBEAE6', image: '/catalog/iphone-16-pro-branco.webp' },
-      { name: 'Titânio Preto', hex: '#292A2D', image: '/catalog/iphone-16-pro-preto.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 16 Pro',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: '6,3" Titânio · Chip A18 Pro · Zoom 5x',
-    colors: [
-      { name: 'Titânio Natural', hex: '#B6B1A8', image: '/catalog/iphone-16-pro-natural.webp' },
-      { name: 'Titânio Deserto', hex: '#C6AF97', image: '/catalog/iphone-16-pro-deserto.webp' },
-      { name: 'Titânio Branco', hex: '#EBEAE6', image: '/catalog/iphone-16-pro-branco.webp' },
-      { name: 'Titânio Preto', hex: '#292A2D', image: '/catalog/iphone-16-pro-preto.webp' },
-    ],
-  },
-  {
-    family: 'iphone',
-    label: 'iPhone 16 / 16 Plus',
-    subtitle: '6,1" ou 6,7" · Chip A18 · Câmera Dupla Vertical 48 MP',
-    tier: 'Lacrado · Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    colors: [
-      { name: 'Ultramarino', hex: '#6B7FF5', image: '/catalog/iphone-16-ultramarino.webp' },
-      { name: 'Preto', hex: '#242529', image: '/catalog/iphone-16-preto.webp' },
-      { name: 'Branco', hex: '#F2F3F5', image: '/catalog/iphone-16-branco.webp' },
-      { name: 'Rosa', hex: '#F2A9C8', image: '/catalog/iphone-16-rosa.webp' },
-      { name: 'Verde-acinzentado', hex: '#89B7B5', image: '/catalog/iphone-16-verde.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 16e',
-    family: 'iphone',
-    tier: 'Lacrado · Seminovo',
-    storages: ['128 GB', '256 GB'],
-    subtitle: '6,1" OLED · Chip A18 · Apple Intelligence',
-    colors: [
-      { name: 'Branco', hex: '#EFEFF2', image: '/catalog/iphone-16e-branco.webp' },
-      { name: 'Preto', hex: '#25262A', image: '/catalog/iphone-16e-preto.webp' },
-    ],
-  },
-  // ================= IPHONES SEMINOVOS =================
-  {
-    label: 'iPhone 15 Pro / Pro Max',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: 'Titânio · Chip A17 Pro · USB-C',
-    colors: [
-      { name: 'Titânio Natural', hex: '#B7B2A8', image: '/catalog/iphone-15-pro-natural.webp' },
-      { name: 'Titânio Azul', hex: '#3D4858', image: '/catalog/iphone-15-pro-azul.webp' },
-      { name: 'Titânio Branco', hex: '#ECECE8', image: '/catalog/iphone-15-pro-branco.webp?v=2' },
-      { name: 'Titânio Preto', hex: '#28292D', image: '/catalog/iphone-15-pro-preto.webp?v=2' },
-    ],
-  },
-  {
-    label: 'iPhone 15 / 15 Plus',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: '6,1" ou 6,7" Dynamic Island · 48 MP · USB-C',
-    colors: [
-      { name: 'Preto', hex: '#2D2E32', image: '/catalog/iphone-15-preto.webp' },
-      { name: 'Azul', hex: '#D5E1EC', image: '/catalog/iphone-15-plus-azul.webp' },
-      { name: 'Rosa', hex: '#E8C6D0', image: '/catalog/iphone-15-rosa.webp' },
-      { name: 'Amarelo', hex: '#F3E8C8', image: '/catalog/iphone-15-amarelo.webp?v=2' },
-      { name: 'Verde', hex: '#D4E4D4', image: '/catalog/iphone-15-verde.webp?v=2' },
-    ],
-  },
-  {
-    label: 'iPhone 14 Pro / Pro Max',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: 'ProMotion 120 Hz · Dynamic Island · 48 MP',
-    colors: [
-      { name: 'Roxo-Profundo', hex: '#594F63', image: '/catalog/iphone-14-pro-roxo.webp' },
-      { name: 'Dourado', hex: '#DFCFAF', image: '/catalog/iphone-14-pro-dourado.webp' },
-      { name: 'Prateado', hex: '#E6E7E9', image: '/catalog/iphone-14-pro-prateado.webp?v=2' },
-      { name: 'Preto Espacial', hex: '#2B2B2F', image: '/catalog/iphone-14-pro-preto.webp' },
-    ],
-  },
-  {
-    family: 'iphone',
-    label: 'iPhone 14 / 14 Plus',
-    subtitle: '6,1" ou 6,7" OLED · Chip A15 · Revisado 30 pontos',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    colors: [
-      { name: 'Meia-noite', hex: '#222832', image: '/catalog/iphone-14-meianoite.webp' },
-      { name: 'Estelar', hex: '#EFECE6', image: '/catalog/iphone-14-estelar.webp' },
-      { name: 'Azul', hex: '#9EB4C7', image: '/catalog/iphone-14-azul.webp' },
-      { name: 'Roxo', hex: '#E4D8EB', image: '/catalog/iphone-14-roxo.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 13 Pro / Pro Max',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: 'ProMotion 120 Hz · Tripla 12 MP + Macro',
-    colors: [
-      { name: 'Azul-Sierra', hex: '#9BB5CE', image: '/catalog/iphone-13-pro-azul.webp' },
-      { name: 'Grafite', hex: '#4C4B49', image: '/catalog/iphone-13-pro-grafite.webp' },
-      { name: 'Prateado', hex: '#E4E5E2', image: '/catalog/iphone-13-pro-prateado.webp' },
-      { name: 'Dourado', hex: '#E6D6BC', image: '/catalog/iphone-13-pro-dourado.webp' },
-      { name: 'Verde-Alpino', hex: '#576856', image: '/catalog/iphone-13-pro-verde.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 13 / 13 mini',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: '6,1" ou 5,4" OLED · Chip A15 Bionic · 5G',
-    colors: [
-      { name: 'Meia-Noite', hex: '#232A34', image: '/catalog/iphone-13-meianoite.webp' },
-      { name: 'Estelar', hex: '#EAE5DC', image: '/catalog/iphone-13-estelar.webp' },
-      { name: 'Azul', hex: '#366789', image: '/catalog/iphone-13-mini-azul.webp' },
-      { name: 'Rosa', hex: '#F2D2D8', image: '/catalog/iphone-13-rosa.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 12 Pro / Pro Max',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['128 GB', '256 GB'],
-    subtitle: 'OLED · LiDAR · Aço Inoxidável · 5G',
-    colors: [
-      { name: 'Azul-Pacífico', hex: '#2D4D5E', image: '/catalog/iphone-12-pro-azul.webp' },
-      { name: 'Grafite', hex: '#4B4B4E', image: '/catalog/iphone-12-pro-grafite.webp' },
-      { name: 'Prateado', hex: '#E5E6E4', image: '/catalog/iphone-12-pro-prateado.webp' },
-      { name: 'Dourado', hex: '#E7D4B5', image: '/catalog/iphone-12-pro-dourado.webp' },
-    ],
-  },
-  {
-    family: 'iphone',
-    label: 'iPhone 12 / 12 mini',
-    subtitle: '6,1" ou 5,4" OLED 5G · MagSafe · Revisado 30 pontos',
-    tier: 'Seminovo',
-    storages: ['64 GB', '128 GB', '256 GB'],
-    colors: [
-      { name: 'Preto', hex: '#232428', image: '/catalog/iphone-12-preto.webp' },
-      { name: 'Branco', hex: '#F2F2F0', image: '/catalog/iphone-12-branco.webp' },
-      { name: 'Azul', hex: '#1F4970', image: '/catalog/iphone-12-azul.webp' },
-      { name: 'Roxo', hex: '#C4B7E8', image: '/catalog/iphone-12-roxo.webp' },
-    ],
-  },
-  {
-    label: 'iPhone 11 Pro / Pro Max',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['64 GB', '256 GB', '512 GB'],
-    subtitle: '5,8" ou 6,5" OLED · Tripla 12 MP · Revisado 30 pontos',
-    colors: [
-      { name: 'Cinza-espacial', hex: '#4D4E52', image: '/catalog/iphone-11-pro-cinza.webp' },
-      { name: 'Dourado', hex: '#DFCEB4', image: '/catalog/iphone-11-pro-dourado.webp' },
-      { name: 'Prateado', hex: '#E8E8E6', image: '/catalog/iphone-11-pro-prateado.webp?v=2' },
-      { name: 'Verde Meia-Noite', hex: '#4E5851', image: '/catalog/iphone-11-pro-verde.webp?v=2' },
-    ],
-  },
-  {
-    label: 'iPhone 11',
-    family: 'iphone',
-    tier: 'Seminovo',
-    storages: ['64 GB', '128 GB', '256 GB'],
-    subtitle: '6,1" Liquid Retina · Dual 12 MP · Revisado 30 pontos',
-    colors: [
-      { name: 'Preto', hex: '#242528', image: '/catalog/iphone-11-preto.webp' },
-      { name: 'Branco', hex: '#F3F3F1', image: '/catalog/iphone-11-branco.webp' },
-      { name: 'Roxo', hex: '#D4CBE6', image: '/catalog/iphone-11-roxo.webp' },
-    ],
-  },
-  // ================= MACBOOKS =================
-  {
-    label: 'MacBook Pro M5 Max / M4 Pro',
-    family: 'mac',
-    tier: 'Lacrado',
-    storages: ['512 GB', '1 TB', '2 TB'],
-    subtitle: '14" ou 16" Liquid Retina XDR · Até 24h bateria',
-    colors: [
-      { name: 'Preto Espacial', hex: '#25282E', image: '/catalog/macbook-pro-preto.webp' },
-      { name: 'Prateado', hex: '#C6CBD4', image: '/catalog/macbook-pro-prateado.webp' },
-    ],
-  },
-  {
-    label: 'MacBook Air M4 / M5',
-    family: 'mac',
-    tier: 'Lacrado · Seminovo',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: '13" ou 15" · Ultrafino · Silencioso',
-    colors: [
-      { name: 'Azul-Céu', hex: '#C4D4E4', image: '/catalog/macbook-air-azul.webp' },
-      { name: 'Prateado', hex: '#CFD3DA', image: '/catalog/macbook-air-prateado.webp' },
-      { name: 'Estelar', hex: '#E6DFD3', image: '/catalog/macbook-air-estelar.webp' },
-      { name: 'Meia-Noite', hex: '#28303D', image: '/catalog/macbook-air-meianoite.webp' },
-    ],
-  },
-  // ================= IPADS =================
-  {
-    label: 'iPad Pro OLED (11" / 13")',
-    family: 'ipad',
-    tier: 'Lacrado',
-    storages: ['256 GB', '512 GB', '1 TB'],
-    subtitle: 'Ultra Retina XDR · Apple Pencil Pro',
-    colors: [
-      { name: 'Preto Espacial', hex: '#262930', image: '/catalog/ipad-pro-preto.webp' },
-      { name: 'Prateado', hex: '#C8CDD6', image: '/catalog/ipad-pro-prateado.webp' },
-    ],
-  },
-  {
-    label: 'iPad Air M3 / M4 & iPad mini',
-    family: 'ipad',
-    tier: 'Lacrado · Seminovo',
-    storages: ['128 GB', '256 GB', '512 GB'],
-    subtitle: 'Linha completa sob encomenda ou pronta entrega',
-    colors: [
-      { name: 'Prateado', hex: '#C8CDD6', image: '/catalog/ipad-pro-prateado.webp' },
-      { name: 'Preto Espacial', hex: '#262930', image: '/catalog/ipad-pro-preto.webp' },
-    ],
-  },
-  // ================= WATCH & ÁUDIO =================
-  {
-    label: 'Apple Watch Ultra (49 mm)',
-    family: 'audio',
-    tier: 'Lacrado',
-    storages: ['GPS + Cellular'],
-    subtitle: 'Titânio · Cristal de Safira · GPS Duplo',
-    colors: [
-      { name: 'Titânio Natural', hex: '#C4BFB6', image: '/catalog/watch-ultra-natural.webp?v=2' },
-      { name: 'Titânio Preto', hex: '#2B2D30', image: '/catalog/watch-ultra-deserto.webp?v=2' },
-    ],
-  },
-  {
-    label: 'Apple Watch Series 12 / Series 10',
-    family: 'audio',
-    tier: 'Lacrado · Seminovo',
-    storages: ['42 mm', '46 mm'],
-    subtitle: 'Tela OLED ampla · Saúde e treinos',
-    colors: [
-      { name: 'Preto Brilhante', hex: '#1F2024', image: '/catalog/watch-s12-preto.webp' },
-      { name: 'Prateado', hex: '#D0D3D8', image: '/catalog/watch-s12-prateado.webp?v=2' },
-      { name: 'Titânio', hex: '#AFA99F', image: '/catalog/watch-s12-titanio.webp?v=2' },
-    ],
-  },
-  {
-    label: 'AirPods Pro 3',
-    family: 'audio',
-    tier: 'Lacrado',
-    storages: ['USB-C MagSafe'],
-    subtitle: 'Cancelamento Ativo 2x · Áudio Espacial',
-    colors: [{ name: 'Branco', hex: '#ECEEF2', image: '/catalog/airpods-pro-3.webp' }],
-  },
-  {
-    label: 'AirPods 4',
-    family: 'audio',
-    tier: 'Lacrado',
-    storages: ['Com ANC', 'Padrão'],
-    subtitle: 'Conforto aberto · Estojo USB-C',
-    colors: [{ name: 'Branco', hex: '#ECEEF2', image: '/catalog/airpods-4.webp' }],
-  },
-  {
-    label: 'AirPods Max (USB-C)',
-    family: 'audio',
-    tier: 'Lacrado',
-    storages: ['USB-C'],
-    subtitle: 'Alta fidelidade · Alumínio anodizado',
-    colors: [
-      { name: 'Meia-Noite', hex: '#2B313C', image: '/catalog/airpods-max-meianoite.webp' },
-      { name: 'Azul', hex: '#6F88A2', image: '/catalog/airpods-max-azul.webp' },
-      { name: 'Laranja', hex: '#E09A7B', image: '/catalog/airpods-max-laranja.webp' },
-    ],
-  },
-];
+const QUOTE_MODELS: QuoteModelOption[] = FLAT_CATALOG_ITEMS.map((item) => {
+  const family: FamilyKey =
+    item.category === 'iPhone'
+      ? 'iphone'
+      : item.category === 'Mac'
+      ? 'mac'
+      : item.category === 'iPad'
+      ? 'ipad'
+      : 'audio';
+  const tier: QuoteModelOption['tier'] =
+    item.condition === 'seminovo'
+      ? 'Seminovo'
+      : item.supportsSeminovo
+      ? 'Lacrado · Seminovo'
+      : 'Lacrado';
+  return {
+    label: item.variant.title,
+    family,
+    tier,
+    storages: item.variant.options.length > 0 ? item.variant.options : ['Padrão'],
+    subtitle: item.variant.specLine,
+    colors: item.variant.colors.map((c) => ({
+      name: c.name,
+      hex: c.hex,
+      image: c.image,
+    })),
+  };
+});
 
 const CONDITIONS = [
   { id: 'lacrado', label: 'Novo Lacrado', desc: '1 ano de garantia mundial Apple' },
-  { id: 'seminovo', label: 'Seminovo', desc: '6 meses de garantia · 30 pontos' },
+  { id: 'seminovo', label: 'Seminovo', desc: '6 meses de garantia · bateria conforme estoque' },
   { id: 'troca', label: 'Troca Inteligente', desc: 'Use seu usado como entrada' },
 ] as const;
 
@@ -473,8 +130,11 @@ function resolveExplicitOption(raw?: string): QuoteModelOption | null {
   if (lower.includes('macbook') || lower.includes('mac')) {
     return QUOTE_MODELS.find((m) => m.family === 'mac') ?? null;
   }
-  if (lower.includes('ipad air') || lower.includes('ipad mini')) {
-    return QUOTE_MODELS.find((m) => m.label.toLowerCase().includes('ipad air')) ?? QUOTE_MODELS.find((m) => m.family === 'ipad') ?? null;
+  if (lower.includes('ipad air')) {
+    return QUOTE_MODELS.find((m) => m.label.toLowerCase().includes('ipad air')) ?? null;
+  }
+  if (lower.includes('ipad mini')) {
+    return QUOTE_MODELS.find((m) => m.label.toLowerCase().includes('ipad mini')) ?? null;
   }
   if (lower.includes('ipad')) {
     return QUOTE_MODELS.find((m) => m.family === 'ipad') ?? null;
@@ -482,15 +142,24 @@ function resolveExplicitOption(raw?: string): QuoteModelOption | null {
   if (lower.includes('watch series') || lower.includes('s12') || lower.includes('series 1')) {
     return QUOTE_MODELS.find((m) => m.label.toLowerCase().includes('watch series')) ?? QUOTE_MODELS.find((m) => m.label.includes('Watch')) ?? null;
   }
+  if (lower.includes('watch se')) {
+    return QUOTE_MODELS.find((m) => m.label.toLowerCase().includes('watch se')) ?? null;
+  }
   if (lower.includes('watch')) {
     return QUOTE_MODELS.find((m) => m.label.includes('Watch')) ?? null;
   }
   if (lower.includes('airpods max')) {
     return QUOTE_MODELS.find((m) => m.label.includes('AirPods Max')) ?? null;
   }
+  if (lower.includes('airpods 4')) {
+    return QUOTE_MODELS.find((m) => m.label === 'AirPods 4') ?? null;
+  }
   if (lower.includes('airpods')) {
     return QUOTE_MODELS.find((m) => m.label.includes('AirPods Pro')) ?? null;
   }
+  if (lower.includes('pencil')) return QUOTE_MODELS.find((m) => m.label.includes('Pencil')) ?? null;
+  if (lower.includes('airtag')) return QUOTE_MODELS.find((m) => m.label.includes('AirTag')) ?? null;
+  if (lower.includes('magsafe')) return QUOTE_MODELS.find((m) => m.label.includes('MagSafe')) ?? null;
   if (lower.includes('duo')) return QUOTE_MODELS.find((m) => m.label.includes('Duo')) ?? null;
   if (lower.includes('18 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 18 Pro Max') ?? null;
   if (lower.includes('18 pro') || lower.includes('iphone 18')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 18 Pro') ?? null;
@@ -502,17 +171,27 @@ function resolveExplicitOption(raw?: string): QuoteModelOption | null {
   if (lower.includes('16e')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 16e') ?? null;
   if (lower.includes('16 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 16 Pro Max') ?? null;
   if (lower.includes('16 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 16 Pro') ?? null;
-  if (lower.includes('16')) return QUOTE_MODELS.find((m) => m.label.includes('16 / 16 Plus')) ?? null;
-  if (lower.includes('15 pro')) return QUOTE_MODELS.find((m) => m.label.includes('15 Pro')) ?? null;
-  if (lower.includes('15')) return QUOTE_MODELS.find((m) => m.label.startsWith('iPhone 15 /')) ?? null;
-  if (lower.includes('14 pro')) return QUOTE_MODELS.find((m) => m.label.includes('14 Pro')) ?? null;
-  if (lower.includes('14')) return QUOTE_MODELS.find((m) => m.label.includes('14 / 14 Plus')) ?? null;
-  if (lower.includes('13 pro')) return QUOTE_MODELS.find((m) => m.label.includes('13 Pro')) ?? null;
-  if (lower.includes('13')) return QUOTE_MODELS.find((m) => m.label.startsWith('iPhone 13 /')) ?? null;
-  if (lower.includes('12 pro')) return QUOTE_MODELS.find((m) => m.label.includes('12 Pro')) ?? null;
-  if (lower.includes('12')) return QUOTE_MODELS.find((m) => m.label.includes('12 / 12 mini')) ?? null;
-  if (lower.includes('11 pro')) return QUOTE_MODELS.find((m) => m.label.includes('11 Pro')) ?? null;
-  if (lower.includes('11')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 11') ?? QUOTE_MODELS.find((m) => m.label.includes('11')) ?? null;
+  if (lower.includes('16 plus')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 16 Plus') ?? null;
+  if (lower.includes('16')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 16') ?? null;
+  if (lower.includes('15 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 15 Pro Max') ?? null;
+  if (lower.includes('15 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 15 Pro') ?? null;
+  if (lower.includes('15 plus')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 15 Plus') ?? null;
+  if (lower.includes('15')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 15') ?? null;
+  if (lower.includes('14 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 14 Pro Max') ?? null;
+  if (lower.includes('14 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 14 Pro') ?? null;
+  if (lower.includes('14 plus')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 14 Plus') ?? null;
+  if (lower.includes('14')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 14') ?? null;
+  if (lower.includes('13 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 13 Pro Max') ?? null;
+  if (lower.includes('13 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 13 Pro') ?? null;
+  if (lower.includes('13 mini')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 13 mini') ?? null;
+  if (lower.includes('13')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 13') ?? null;
+  if (lower.includes('12 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 12 Pro Max') ?? null;
+  if (lower.includes('12 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 12 Pro') ?? null;
+  if (lower.includes('12 mini')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 12 mini') ?? null;
+  if (lower.includes('12')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 12') ?? null;
+  if (lower.includes('11 pro max')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 11 Pro Max') ?? null;
+  if (lower.includes('11 pro')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 11 Pro') ?? null;
+  if (lower.includes('11')) return QUOTE_MODELS.find((m) => m.label === 'iPhone 11') ?? null;
   return null;
 }
 
@@ -658,13 +337,39 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     availableConditions.find((c) => c.id === conditionId) ?? availableConditions[0];
   const selectedLocation = LOCATIONS.find((l) => l.id === locationId) ?? LOCATIONS[0];
 
+  const activePricingCond: PricingCondition =
+    conditionId === 'seminovo' || currentModel.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
+  const baseCapPrice = getCapacityPrice(
+    currentModel.label,
+    currentModel.storages[0] ?? '',
+    activePricingCond
+  );
+  const currentCapPrice =
+    getCapacityPrice(currentModel.label, storage, activePricingCond) ??
+    getStartingPrice(currentModel.label, activePricingCond);
+  const tradeInEstimate =
+    conditionId === 'troca' && tradeInDevice.trim()
+      ? getTradeInEstimate(tradeInDevice)
+      : null;
+
   const handleConfirm = () => {
+    const priceLine = currentCapPrice?.precoPix
+      ? `\n• Ref. site: ${formatBRL(currentCapPrice.precoPix)} Pix${
+          currentCapPrice.precoCartao
+            ? ` ou ${formatInstallment(currentCapPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} (${formatBRL(currentCapPrice.precoCartao)})`
+            : ''
+        }`
+      : '';
     const tradeLine =
       conditionId === 'troca' && tradeInDevice.trim()
-        ? `\n• Aparelho na troca: ${tradeInDevice.trim()}`
+        ? `\n• Aparelho na troca: ${tradeInDevice.trim()}${
+            tradeInEstimate
+              ? ` (abatimento estimado ${formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)} após avaliação)`
+              : ''
+          }`
         : '';
 
-    const msg = `Olá iPlease! Quero receber o orçamento de hoje para:\n• Produto: ${currentModel.label} · ${activeColor.name} (${storage})\n• Modalidade: ${selectedCondition.label}${tradeLine}\n• Atendimento: ${selectedLocation.label}`;
+    const msg = `Olá iPlease! Quero receber o orçamento de hoje para:\n• Produto: ${currentModel.label} · ${activeColor.name} (${storage})\n• Modalidade: ${selectedCondition.label}${priceLine}${tradeLine}\n• Atendimento: ${selectedLocation.label}`;
     window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
     onClose();
   };
@@ -674,7 +379,14 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[1100] flex items-end md:items-center justify-center md:p-6">
+        <motion.div
+          key="reserve-drawer-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.2 } }}
+          exit={{ opacity: 0, transition: { duration: 0.18 } }}
+          style={{ pointerEvents: 'auto' }}
+          className="fixed inset-0 z-[1100] flex items-end md:items-center justify-center md:p-6"
+        >
           {/* Backdrop cinematográfico */}
           <motion.div
             key="reserve-backdrop"
@@ -786,7 +498,10 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                     </div>
                   ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5">
-                    {familyModels.map((opt) => (
+                    {familyModels.map((opt) => {
+                      const tileCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
+                      const tileStart = getStartingPrice(opt.label, tileCond);
+                      return (
                       <button
                         key={`tile-${opt.label}`}
                         type="button"
@@ -817,10 +532,11 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                           {opt.label}
                         </span>
                         <span className="mt-0.5 text-[10.5px] text-[#6E6E73]">
-                          {opt.tier}
+                          {tileStart?.precoPix ? `Desde ${formatBRL(tileStart.precoPix)} Pix` : opt.tier}
                         </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   )}
                 </div>
@@ -1189,29 +905,48 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
 
                 {/* ARMAZENAMENTO — Controle segmentado iOS/Apple */}
                 <div>
-                  <span className="block text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F] mb-2">
-                    Armazenamento
-                  </span>
+                  <div className="flex items-baseline justify-between mb-2 gap-2">
+                    <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
+                      Armazenamento
+                    </span>
+                    <span className="text-[11px] text-[#6E6E73] tabular-nums">
+                      {currentCapPrice?.precoPix
+                        ? `${formatBRL(currentCapPrice.precoPix)} Pix`
+                        : 'Confirmar via WhatsApp'}
+                    </span>
+                  </div>
                   <div
                     className="p-1 rounded-[12px] bg-[#F2F2F7] grid gap-1"
                     style={{
                       gridTemplateColumns: `repeat(${Math.min(currentModel.storages.length, 3)}, minmax(0, 1fr))`,
                     }}
                   >
-                    {currentModel.storages.map((cap) => {
+                    {currentModel.storages.map((cap, capIdx) => {
                       const active = cap === storage;
+                      const capP = getCapacityPrice(currentModel.label, cap, activePricingCond);
+                      const delta =
+                        capIdx > 0 && capP?.precoPix && baseCapPrice?.precoPix
+                          ? capP.precoPix - baseCapPrice.precoPix
+                          : null;
                       return (
                         <button
                           key={cap}
                           type="button"
                           onClick={() => setStorage(cap)}
-                          className={`h-9 rounded-[9px] text-[13px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
+                          className={`min-h-[42px] py-1 px-1.5 rounded-[9px] text-center transition-all cursor-pointer ${
                             active
                               ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]'
                               : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                           }`}
                         >
-                          {cap}
+                          <div className="text-[12.5px] font-medium tracking-[-0.01em] leading-tight">
+                            {cap}
+                          </div>
+                          {capP?.precoPix ? (
+                            <div className="text-[10px] text-[#6E6E73] tabular-nums leading-tight mt-0.5">
+                              {delta !== null && delta !== 0 ? formatDeltaBRL(delta) : formatBRL(capP.precoPix)}
+                            </div>
+                          ) : null}
                         </button>
                       );
                     })}
@@ -1261,15 +996,45 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                       >
-                        <div className="pt-2.5">
+                        <div className="pt-2.5 space-y-2">
                           <input
                             type="text"
+                            list="reserve-tradein-models"
                             aria-label="Modelo e estado do seu aparelho para troca"
                             value={tradeInDevice}
                             onChange={(e) => setTradeInDevice(e.target.value)}
                             placeholder="Seu aparelho atual (ex: iPhone 15 Pro)"
                             className="w-full h-11 px-3.5 rounded-[12px] bg-[#F5F5F7] border border-transparent text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:bg-white focus:border-[#0071E3]/45 transition-colors"
                           />
+                          <datalist id="reserve-tradein-models">
+                            {TRADE_IN_SUGGESTIONS.map((m) => (
+                              <option key={m} value={m} />
+                            ))}
+                          </datalist>
+                          {tradeInEstimate ? (
+                            <div className="px-3 py-2 rounded-xl bg-[#F5F5F7] text-[11.5px] text-[#1D1D1F] space-y-0.5">
+                              <div>
+                                Abatimento estimado ({tradeInEstimate.modelo}):{' '}
+                                <strong className="text-[#007A22] tabular-nums">
+                                  {formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)}
+                                </strong>
+                              </div>
+                              {currentCapPrice?.precoPix && (
+                                <div className="text-[#48484E] tabular-nums">
+                                  Diferença estimada Pix:{' '}
+                                  <strong>
+                                    {formatRangeBRL(
+                                      Math.max(0, currentCapPrice.precoPix - tradeInEstimate.max),
+                                      Math.max(0, currentCapPrice.precoPix - tradeInEstimate.min)
+                                    )}
+                                  </strong>
+                                </div>
+                              )}
+                              <div className="text-[10.5px] text-[#6E6E73]">
+                                Valor final após avaliação na loja.
+                              </div>
+                            </div>
+                          ) : null}
                         </div>
                       </motion.div>
                     )}
@@ -1318,11 +1083,21 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
 
               {/* Rodapé Fixo */}
               <div className="px-5 sm:px-6 md:px-8 pt-3.5 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.06] bg-white shrink-0">
-                <div className="hidden md:flex items-center justify-between text-[12px] mb-3 gap-3">
-                  <span className="font-medium text-[#1D1D1F] truncate">
-                    {currentModel.label} · {activeColor.name} · {storage}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-[#6E6E73]">
+                <div className="flex items-center justify-between text-[12px] mb-2.5 gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#1D1D1F] truncate">
+                      {currentCapPrice?.precoPix
+                        ? `${formatBRL(currentCapPrice.precoPix)} Pix`
+                        : 'Confirmar via WhatsApp'}
+                      {currentCapPrice?.precoCartao
+                        ? ` · ${formatInstallment(currentCapPrice.precoCartao, PAYMENT_TERMS.maxInstallments)}`
+                        : ''}
+                    </div>
+                    <div className="text-[11px] text-[#6E6E73] truncate">
+                      {currentModel.label} · {activeColor.name} · {storage}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-[#6E6E73] hidden sm:inline">
                     {selectedLocation.label}
                   </span>
                 </div>
@@ -1336,16 +1111,16 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
                 </button>
 
-                <div className="hidden md:flex mt-2.5 items-center justify-center gap-1.5 text-[11px] text-[#6E6E73]">
+                <div className="hidden md:flex mt-2 items-center justify-center gap-1.5 text-[11px] text-[#6E6E73]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00A82D]" />
-                  <span>Garantia Apple · Encomendamos qualquer modelo sob consulta.</span>
+                  <span>Todas as bandeiras em até 18× · {PAYMENT_TERMS.referenceDisclaimer}</span>
                 </div>
               </div>
             </div>
             </>
             )}
           </motion.section>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>,
     document.body

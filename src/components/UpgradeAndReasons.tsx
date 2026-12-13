@@ -15,6 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
+import { getStartingPrice, getTradeInEstimate, PAYMENT_TERMS } from '../data/pricing';
+import { formatBRL, formatInstallment, formatRangeBRL } from '../lib/pricingFormat';
 import { dispatchFooterContext, IPLEASE_NAVIGATE_EVENT, type IPleaseNavigateDetail } from '../lib/footerContext';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 import { PhysicsRgbText } from './PhysicsRgbText';
@@ -687,7 +689,7 @@ const TARGET_MODELS: ComparePhoneSpec[] = [
     screenSize: '6,3"',
     display: 'OLED ProMotion 120 Hz · Always-On',
     refreshHz: 120,
-    chip: 'Chip A18 Pro · 4K 120 qps',
+    chip: 'Chip A18 Pro · 4K 120 fps',
     perfScore: 238,
     camera: 'Tripla 48 MP Pro + Teleobjetiva 5x',
     batteryHours: 27,
@@ -994,7 +996,7 @@ const TARGET_MODELS: ComparePhoneSpec[] = [
     screenSize: '6,3"',
     display: 'OLED ProMotion 120 Hz · Always-On',
     refreshHz: 120,
-    chip: 'Chip A18 Pro · 4K 120 qps',
+    chip: 'Chip A18 Pro · 4K 120 fps',
     perfScore: 238,
     camera: 'Tripla 48 MP Pro + Teleobjetiva 5x',
     batteryHours: 27,
@@ -1442,19 +1444,19 @@ const EDITORIAL_CARDS: AppleEditorialCard[] = [
     id: 'pagamento-flexivel',
     category: 'Pagamento',
     title: 'Pix com condição especial ou cartão em até 18x.',
-    subtitle: 'Combine troca, Pix e parcelamento com total transparência.',
+    subtitle: 'Aceitamos todas as bandeiras e montamos a condição conforme o que você precisa.',
     surface: 'light',
     image: '/catalog/iphone-18-pro-glacial.webp',
     imageAlt: 'iPhone 18 Pro Max Glacial',
-    modalHeadline: 'Condições claras antes de você bater o martelo.',
+    modalHeadline: 'Condições claras e sob medida antes de fechar.',
     modalBody:
-      'Simulamos na hora exatamente quanto fica no Pix, em até 18x no cartão ou abatendo o valor do seu aparelho usado como entrada. Sem taxas escondidas nem letras miúdas.',
+      'Simulamos na hora os valores de referência no Pix, em até 18x em todas as bandeiras (Visa, Mastercard, Elo, Amex e Hipercard) ou abatendo o seu aparelho usado na Troca Inteligente — combinando entrada, Pix e cartão conforme a sua necessidade.',
     modalFacts: [
-      { label: 'Pix', value: 'Condição diferenciada à vista' },
-      { label: 'Cartão', value: 'Parcelamento em até 18x' },
-      { label: 'Combinado', value: 'Usado + Pix + Cartão na mesma compra' },
+      { label: 'Pix à vista', value: 'Condição diferenciada no atendimento' },
+      { label: 'Cartão', value: 'Até 18x em todas as bandeiras' },
+      { label: 'Combinado', value: 'Usado + Pix + Cartão sob medida' },
     ],
-    waMessage: 'Olá iPlease! Quero simular condições no Pix e parcelado em até 18x.',
+    waMessage: 'Olá iPlease! Quero simular condições personalizadas no Pix e parcelado em até 18x.',
     ctaLabel: 'Simular minha condição',
   },
   {
@@ -1703,6 +1705,22 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
         ? `${leftPerfRatio.toFixed(1).replace('.', ',')}x mais desempenho`
         : 'Chip superior';
 
+    const currentTradeIn = getTradeInEstimate(currentModel.label);
+    const targetCondition: 'lacrado' | 'seminovo' = targetModel.tierLabel
+      .toLowerCase()
+      .includes('seminovo')
+      ? 'seminovo'
+      : 'lacrado';
+    const targetStarting =
+      getStartingPrice(targetModel.label, targetCondition) ??
+      getStartingPrice(targetModel.label);
+    const targetPix = targetStarting?.precoPix ?? null;
+    const targetCartao = targetStarting?.precoCartao ?? null;
+    const estimatedDiffFrom =
+      !sameModel && targetPix !== null && currentTradeIn
+        ? Math.max(0, targetPix - currentTradeIn.max)
+        : null;
+
     return {
       sameModel,
       isDowngrade,
@@ -1713,6 +1731,10 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
       displayTone,
       batteryDiff,
       gains120Hz,
+      currentTradeIn,
+      targetPix,
+      targetCartao,
+      estimatedDiffFrom,
       highlights: highlights.slice(0, 4),
       verdictEyebrow,
       verdictTitle,
@@ -2311,6 +2333,11 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 >
                   {currentModel.screenSize} · {currentModel.tierLabel}
                 </p>
+                {comparison.currentTradeIn && !comparison.sameModel && (
+                  <p className="mt-1 text-[11px] sm:text-[12px] font-medium text-[#007A22] tabular-nums">
+                    Troca estimada: {formatRangeBRL(comparison.currentTradeIn.min, comparison.currentTradeIn.max)}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -2414,6 +2441,11 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                 >
                   {targetModel.screenSize} · {targetModel.tierLabel}
                 </p>
+                {comparison.targetPix !== null && (
+                  <p className="mt-1 text-[11px] sm:text-[12px] font-semibold text-[#1D1D1F] tabular-nums">
+                    A partir de {formatBRL(comparison.targetPix)} no Pix
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -2650,6 +2682,36 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
               {comparison.verdictSubtitle}
             </p>
 
+            {!comparison.sameModel && comparison.targetPix !== null && (
+              <div className="mt-5 inline-flex flex-col items-center rounded-2xl bg-white border border-black/[0.06] px-5 py-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+                {comparison.estimatedDiffFrom !== null && comparison.estimatedDiffFrom > 0 ? (
+                  <>
+                    <span className="text-[13.5px] sm:text-[15px] font-semibold text-[#1D1D1F] tabular-nums">
+                      Diferença estimada a partir de{' '}
+                      <span className="text-[#007A22]">{formatBRL(comparison.estimatedDiffFrom)}</span> no Pix
+                    </span>
+                    <span className="mt-0.5 text-[11px] sm:text-[12px] text-[#6E6E73]">
+                      {`Ref. ${targetModel.label} a partir de ${formatBRL(comparison.targetPix)} · ${
+                        comparison.targetCartao !== null
+                          ? formatInstallment(comparison.targetCartao)
+                          : `até ${PAYMENT_TERMS.maxInstallments}x`
+                      }`}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[13px] sm:text-[14px] font-semibold text-[#1D1D1F] tabular-nums">
+                    {targetModel.label}: a partir de {formatBRL(comparison.targetPix)} no Pix
+                    {comparison.targetCartao !== null
+                      ? ` · ou ${formatInstallment(comparison.targetCartao)}`
+                      : ''}
+                  </span>
+                )}
+                <span className="mt-1 text-[10.5px] text-[#86868B]">
+                  Valores de referência para apresentação · valor final do usado confirmado após avaliação na loja
+                </span>
+              </div>
+            )}
+
             {comparison.highlights.length > 0 && (
               <dl
                 className={`mt-8 sm:mt-10 pt-7 sm:pt-8 border-t border-black/[0.08] max-w-3xl mx-auto grid grid-cols-2 gap-y-6 gap-x-4 sm:gap-8 ${
@@ -2676,7 +2738,17 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
             <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-7">
               <a
                 href={buildWhatsAppUrl(
-                  `Olá iPlease! Tenho um ${currentModel.label} e quero avaliar na troca pelo ${targetModel.label}.`
+                  `Olá iPlease! Tenho um ${currentModel.label}${
+                    comparison.currentTradeIn
+                      ? ` (troca estimada ${formatRangeBRL(comparison.currentTradeIn.min, comparison.currentTradeIn.max)})`
+                      : ''
+                  } e quero avaliar na troca pelo ${targetModel.label}${
+                    comparison.estimatedDiffFrom !== null && comparison.estimatedDiffFrom > 0
+                      ? ` (diferença estimada a partir de ${formatBRL(comparison.estimatedDiffFrom)} no Pix)`
+                      : comparison.targetPix !== null
+                      ? ` (a partir de ${formatBRL(comparison.targetPix)} no Pix)`
+                      : ''
+                  }.`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

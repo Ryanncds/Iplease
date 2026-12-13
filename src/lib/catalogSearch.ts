@@ -7,9 +7,11 @@ export interface FlatCatalogItem {
   category: string;
   condition: CatalogCondition;
   conditionLabel: string;
+  supportsSeminovo: boolean;
   variantIndex: number;
   variant: CatalogVariant;
   searchHaystack: string;
+  searchTokens: string[];
   isFeatured: boolean;
 }
 
@@ -104,6 +106,10 @@ export const FLAT_CATALOG_ITEMS: FlatCatalogItem[] = CATALOG_PRODUCTS.flatMap((p
       ].join(' ')
     );
 
+    const searchTokens = Array.from(
+      new Set(searchHaystack.split(/[^a-z0-9]+/).filter(Boolean))
+    );
+
     return {
       uid: `${product.id}__${slugify(variant.title)}__${variantIndex}`,
       familyId: product.id,
@@ -111,9 +117,15 @@ export const FLAT_CATALOG_ITEMS: FlatCatalogItem[] = CATALOG_PRODUCTS.flatMap((p
       category: product.category,
       condition: product.condition,
       conditionLabel: product.conditionLabel,
+      supportsSeminovo: Boolean(
+        product.supportsSeminovo ||
+          product.condition === 'seminovo' ||
+          normalizeQuery(product.conditionLabel).includes('seminovo')
+      ),
       variantIndex,
       variant,
       searchHaystack,
+      searchTokens,
       isFeatured: FEATURED_TITLES.has(variant.title),
     };
   })
@@ -212,8 +224,7 @@ export function searchCatalogItems(
       const lbl = normalizeQuery(item.conditionLabel);
       if (item.condition !== 'lacrado' && !lbl.includes('lacrado')) return false;
     } else if (condition === 'seminovo') {
-      const lbl = normalizeQuery(item.conditionLabel);
-      if (item.condition !== 'seminovo' && !lbl.includes('seminovo')) return false;
+      if (!item.supportsSeminovo) return false;
     }
     return true;
   });
@@ -257,6 +268,7 @@ export function searchCatalogItems(
     const titleNorm = normalizeQuery(item.variant.title);
     const familyNorm = normalizeQuery(item.familyTitle);
     const catNorm = normalizeQuery(item.category);
+    const titleTokens = titleNorm.split(/[^a-z0-9]+/).filter(Boolean);
 
     let matchedAll = true;
     let score = 0;
@@ -266,11 +278,16 @@ export function searchCatalogItems(
     else if (titleNorm.includes(normalized)) score += 90;
 
     for (const token of tokens) {
-      if (!item.searchHaystack.includes(token)) {
+      const isNumeric = /^\d+$/.test(token);
+      const tokenMatches = isNumeric
+        ? item.searchTokens.includes(token)
+        : item.searchTokens.some((st) => st.startsWith(token)) || item.searchHaystack.includes(token);
+
+      if (!tokenMatches) {
         matchedAll = false;
         break;
       }
-      if (titleNorm.includes(token)) score += 35;
+      if (titleTokens.includes(token) || (!isNumeric && titleNorm.includes(token))) score += 45;
       else if (familyNorm.includes(token)) score += 22;
       else if (catNorm.includes(token)) score += 18;
       else score += 8;

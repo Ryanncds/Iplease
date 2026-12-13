@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
+import { getCapacityPrice, getStartingPrice, PAYMENT_TERMS } from '../data/pricing';
+import { formatBRL, formatInstallment } from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 import {
   STORE_CHANGE_EVENT,
@@ -88,28 +90,65 @@ export function AppleBagDrawer({
 
   const totalUnits = bagItems.reduce((acc, item) => acc + item.quantity, 0);
 
+  const pricedLines = bagItems.map((item) => {
+    const cond: 'lacrado' | 'seminovo' =
+      item.condition === 'Seminovo' ? 'seminovo' : 'lacrado';
+    const capPrice =
+      getCapacityPrice(item.title, item.storage || '', cond) ??
+      getStartingPrice(item.title, cond) ??
+      getStartingPrice(item.title);
+    const unitPix = capPrice?.precoPix ?? null;
+    const unitCartao = capPrice?.precoCartao ?? null;
+    const linePix = unitPix !== null ? unitPix * item.quantity : null;
+    const lineCartao = unitCartao !== null ? unitCartao * item.quantity : null;
+    return { item, unitPix, unitCartao, linePix, lineCartao };
+  });
+
+  const subtotalPix = pricedLines.reduce((acc, p) => acc + (p.linePix ?? 0), 0);
+  const subtotalCartao = pricedLines.reduce((acc, p) => acc + (p.lineCartao ?? 0), 0);
+  const hasPricedItems = pricedLines.some((p) => p.linePix !== null);
+  const hasUnpricedItems = pricedLines.some((p) => p.linePix === null);
+
   const checkoutWhatsAppUrl = (() => {
-    const lines = bagItems.map((item, idx) => {
+    const lines = pricedLines.map(({ item, linePix, lineCartao }, idx) => {
       const specs = [
         item.colorName,
         item.storage,
         item.condition,
-        item.includeTradeIn ? 'Com Troca Inteligente' : null,
+        item.includeTradeIn
+          ? item.tradeInDevice
+            ? `Troca Inteligente (${item.tradeInDevice})`
+            : 'Com Troca Inteligente'
+          : null,
       ]
         .filter(Boolean)
         .join(' · ');
-      return `${idx + 1}. ${item.quantity}× ${item.title} (${specs})`;
+      const priceText =
+        linePix !== null && lineCartao !== null
+          ? `${formatBRL(linePix)} no Pix ou ${formatInstallment(lineCartao)} no cartão`
+          : 'Confirmar valor via WhatsApp';
+      return `${idx + 1}. ${item.quantity}× ${item.title} (${specs}) — ${priceText}`;
     });
+    const totalsText = hasPricedItems
+      ? `\n\n• Subtotal referência Pix: ${formatBRL(subtotalPix)}\n• Subtotal referência cartão: ${formatBRL(subtotalCartao)} (${formatInstallment(subtotalCartao)})${
+          hasUnpricedItems ? ' (+ itens a confirmar)' : ''
+        }`
+      : '';
     const msg = `Olá equipe iPlease! Montei minha Sacola no site e quero finalizar a consulta/compra:\n\n${lines.join(
       '\n'
-    )}\n\n• Pagamento: ${paymentPref}\n• Entrega: ${deliveryPref}\n\nPodem confirmar disponibilidade e condições de hoje?`;
+    )}${totalsText}\n\n• Pagamento: ${paymentPref}\n• Entrega: ${deliveryPref}\n• Cartões aceitos: ${PAYMENT_TERMS.acceptedBrands}\n\nPodem confirmar disponibilidade e condições de hoje?`;
     return buildWhatsAppUrl(msg);
   })();
 
   const drawerContent = (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="apple-bag-drawer-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           role="dialog"
           aria-modal="true"
           aria-label="Sua Sacola e Itens Salvos"
@@ -145,7 +184,7 @@ export function AppleBagDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar sacola"
-                  className="w-9 h-9 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center transition-colors cursor-pointer"
+                  className="relative before:content-[''] before:absolute before:-inset-1.5 w-9 h-9 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4 stroke-[2]" />
                 </button>
@@ -217,7 +256,7 @@ export function AppleBagDrawer({
                                 type="button"
                                 onClick={() => removeBagItem(item.bagId)}
                                 aria-label={`Remover ${item.title}`}
-                                className="text-[#86868B] hover:text-[#1D1D1F] p-1 cursor-pointer"
+                                className="relative before:content-[''] before:absolute before:-inset-2 text-[#86868B] hover:text-[#1D1D1F] p-1 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -229,17 +268,21 @@ export function AppleBagDrawer({
                               </div>
                               <div>
                                 {item.condition}
-                                {item.includeTradeIn ? ' · Com Troca Inteligente' : ''}
+                                {item.includeTradeIn
+                                  ? item.tradeInDevice
+                                    ? ` · Troca (${item.tradeInDevice})`
+                                    : ' · Com Troca Inteligente'
+                                  : ''}
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between mt-3">
+                            <div className="flex items-center justify-between gap-2 mt-3">
                               <div className="inline-flex items-center rounded-full border border-black/[0.1] bg-[#F5F5F7]">
                                 <button
                                   type="button"
                                   onClick={() => updateBagItemQuantity(item.bagId, -1)}
                                   aria-label="Diminuir quantidade"
-                                  className="w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
+                                  className="relative before:content-[''] before:absolute before:-inset-2 w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
@@ -250,15 +293,39 @@ export function AppleBagDrawer({
                                   type="button"
                                   onClick={() => updateBagItemQuantity(item.bagId, 1)}
                                   aria-label="Aumentar quantidade"
-                                  className="w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
+                                  className="relative before:content-[''] before:absolute before:-inset-2 w-7 h-7 flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] rounded-full cursor-pointer"
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
                               </div>
 
-                              <span className="text-[11px] font-medium text-[#00A82D]">
-                                Sob consulta de estoque
-                              </span>
+                              {(() => {
+                                const cond: 'lacrado' | 'seminovo' =
+                                  item.condition === 'Seminovo' ? 'seminovo' : 'lacrado';
+                                const capPrice =
+                                  getCapacityPrice(item.title, item.storage || '', cond) ??
+                                  getStartingPrice(item.title, cond) ??
+                                  getStartingPrice(item.title);
+                                if (!capPrice || capPrice.precoPix === null || capPrice.precoCartao === null) {
+                                  return (
+                                    <span className="text-[11px] font-medium text-[#0066CC] text-right">
+                                      Confirmar via WhatsApp
+                                    </span>
+                                  );
+                                }
+                                const linePix = capPrice.precoPix * item.quantity;
+                                const lineCartao = capPrice.precoCartao * item.quantity;
+                                return (
+                                  <div className="text-right">
+                                    <div className="text-[13px] font-semibold text-[#1D1D1F] tabular-nums">
+                                      {formatBRL(linePix)} <span className="text-[11px] font-medium text-[#00A82D]">no Pix</span>
+                                    </div>
+                                    <div className="text-[10.5px] text-[#6E6E73] tabular-nums">
+                                      ou {formatInstallment(lineCartao)}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -421,6 +488,31 @@ export function AppleBagDrawer({
             {/* Footer fixo com Finalizar Compra / Continuar Comprando */}
             {activeTab === 'bag' && bagItems.length > 0 && (
               <div className="shrink-0 p-5 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.07] bg-white space-y-2.5">
+                {hasPricedItems && (
+                  <div className="rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 space-y-1 text-[12px]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#6E6E73]">Subtotal à vista no Pix</span>
+                      <span className="text-[15px] font-semibold text-[#1D1D1F] tabular-nums">
+                        {formatBRL(subtotalPix)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#6E6E73]">
+                      <span>Parcelado ({PAYMENT_TERMS.acceptedBrands})</span>
+                      <span className="font-medium text-[#1D1D1F] tabular-nums">
+                        {formatInstallment(subtotalCartao)} ({formatBRL(subtotalCartao)})
+                      </span>
+                    </div>
+                    {hasUnpricedItems && (
+                      <div className="text-[10.5px] text-[#0066CC]">
+                        + item(ns) com valor confirmado via WhatsApp
+                      </div>
+                    )}
+                    <p className="text-[10px] text-[#86868B] leading-snug pt-0.5">
+                      Valores de referência sujeitos à cotação e avaliação presencial de troca.
+                    </p>
+                  </div>
+                )}
+
                 <a
                   href={checkoutWhatsAppUrl}
                   target="_blank"
@@ -444,7 +536,7 @@ export function AppleBagDrawer({
               </div>
             )}
           </motion.aside>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

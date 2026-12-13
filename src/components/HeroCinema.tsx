@@ -68,9 +68,9 @@ const FIRST_UNBOX_KEY = 'iplease_hero_unboxed_v1';
 const IPHONE_MODELS: ModelSpec[] = [
   {
     id: '18pmaxglacier',
-    label: '18 Pro Max Glacier',
+    label: '18 Pro Max Glacial',
     frameFinish: 'matte-aluminum',
-    shortLabel: '18 PM Glacier',
+    shortLabel: '18 PM Glacial',
     modelPath: '/models/18pmaxglacier.glb',
     swatch: '#5B7491',
     ring: '#3E5570',

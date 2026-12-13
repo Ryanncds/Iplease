@@ -267,6 +267,7 @@ export interface CatalogProduct {
   category: string;
   condition: CatalogCondition;
   conditionLabel: string;
+  supportsSeminovo?: boolean;
   familyTitle: string;
   variants: CatalogVariant[];
   keywords?: string;
@@ -526,7 +527,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-18',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado',
+    conditionLabel: 'Lacrado / Seminovo',
+    supportsSeminovo: true,
     familyTitle: 'iPhone 18',
     keywords: 'iphone 18 pro pro max duo dobravel a20 lacrado lancamento',
     variants: [
@@ -558,7 +560,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-duo',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado · Pronta Entrega',
+    conditionLabel: 'Lacrado / Seminovo',
+    supportsSeminovo: true,
     familyTitle: 'iPhone Duo Fold',
     keywords: 'iphone duo fold dobravel titanio a20 pro pronta entrega lacrado lancamento',
     variants: [
@@ -594,7 +597,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-17-air',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado · Pronta Entrega',
+    conditionLabel: 'Lacrado / Seminovo',
+    supportsSeminovo: true,
     familyTitle: 'iPhone Air',
     keywords: 'iphone air iphone 17 air ultrafino 5.64mm titanio pronta entrega lacrado',
     variants: [
@@ -644,7 +648,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-17',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado',
+    conditionLabel: 'Lacrado / Seminovo',
+    supportsSeminovo: true,
     familyTitle: 'iPhone 17',
     keywords: 'iphone 17 pro pro max 17e a19 lacrado seminovo',
     variants: [
@@ -725,7 +730,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
           'A porta de entrada da geração A19 com Apple Intelligence, Ceramic Shield 2, USB-C e câmera Fusion de 48 MP com teleobjetiva 2x.',
         image: APPLE_IMG.iphone17ePreto,
         blendMultiply: false,
-        options: ['128 GB', '256 GB', '512 GB'],
+        options: ['256 GB', '512 GB'],
         colors: [
           {
             name: 'Preto',
@@ -757,6 +762,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     category: 'iPhone',
     condition: 'lacrado',
     conditionLabel: 'Lacrado / Seminovo',
+    supportsSeminovo: true,
     familyTitle: 'iPhone 16',
     keywords: 'iphone 16 plus pro pro max 16e titanio a18 lacrado seminovo',
     variants: [
@@ -765,7 +771,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
         title: 'iPhone 16 Pro Max',
         specLine: '6,9" Titânio · Chip A18 Pro · 256 GB – 1 TB',
         description:
-          'A tela de 6,9" em titânio com bordas ultrafinas, chip A18 Pro, gravação 4K Dolby Vision a 120 qps e bateria para o dia inteiro com folga.',
+          'A tela de 6,9" em titânio com bordas ultrafinas, chip A18 Pro, gravação 4K Dolby Vision a 120 fps e bateria para o dia inteiro com folga.',
         image: APPLE_IMG.iphone16ProDeserto,
         blendMultiply: false,
         options: ['256 GB', '512 GB', '1 TB'],
@@ -774,9 +780,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       {
         label: '16 Pro · 6,3"',
         title: 'iPhone 16 Pro',
-        specLine: '6,3" Titânio · Chip A18 Pro · 4K 120 qps',
+        specLine: '6,3" Titânio · Chip A18 Pro · 4K 120 fps',
         description:
-          'Acabamento em Titânio Grau 5, Controle da Câmera dedicado, gravação 4K Dolby Vision a 120 qps e zoom óptico de 5x.',
+          'Acabamento em Titânio Grau 5, Controle da Câmera dedicado, gravação 4K Dolby Vision a 120 fps e zoom óptico de 5x.',
         image: APPLE_IMG.iphone16ProDeserto,
         blendMultiply: false,
         options: ['128 GB', '256 GB', '512 GB', '1 TB'],
@@ -1950,20 +1956,20 @@ export const EXTRA_REAL_PHOTOS = [
 
 export const FAQ_ITEMS = [
   {
-    q: 'Como funciona a consulta de preço e estoque?',
-    a: 'Como os valores acompanham a cotação diária e o estoque gira rápido, você clica no aparelho desejado e já cai no nosso WhatsApp com a mensagem pronta para receber o valor exato do dia na hora.',
+    q: 'Como funcionam os preços, o Pix e o parcelamento em até 18×?',
+    a: 'Os valores exibidos no site servem como referência transparente de mercado (Pix à vista com condição especial e parcelamento em até 18× aceitando todas as bandeiras: Visa, Mastercard, Elo, Amex e Hipercard). Como o estoque gira diariamente, você confirma disponibilidade e simula a melhor condição pelo WhatsApp.',
   },
   {
     q: 'Vocês aceitam meu iPhone usado na troca?',
-    a: 'Sim. Fazemos a avaliação justa do seu aparelho atual para abatimento imediato na compra de um lacrado ou seminovo.',
+    a: 'Sim. Fazemos a avaliação justa do seu aparelho atual para abatimento imediato na compra de um lacrado ou seminovo, com valor final confirmado após avaliação presencial na loja.',
   },
   {
     q: 'Onde ficam as unidades presenciais da iPlease?',
     a: 'Atendemos com horário agendado no Golden Office em Jundiaí e em Campo Limpo Paulista, das 09h às 20h, além de atendimento online e envio segurado para todo o Brasil.',
   },
   {
-    q: 'Os aparelhos seminovos têm garantia e procedência?',
-    a: '100%. Todos os aparelhos passam por inspeção técnica completa (bateria, câmeras, Face ID e originalidade) e contam com garantia real iPlease.',
+    q: 'Os aparelhos seminovos têm garantia e como funciona a bateria?',
+    a: 'Todos os seminovos contam com 6 meses de garantia real iPlease® e passam por revisão técnica de 30 pontos (bateria checada conforme disponibilidade de estoque, tela, câmeras, Face ID e procedência).',
   },
 ];
 

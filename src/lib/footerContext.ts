@@ -44,15 +44,15 @@ export const DEFAULT_FOOTER_CONTEXT: FooterContextPayload = {
   footnotes: [
     {
       symbol: '*',
-      text: 'Estoque, cores e parcelamento em até 18x confirmados em tempo real no WhatsApp (11) 95090-5981.',
+      text: 'Preços exibidos são valores de referência para apresentação, sujeitos à cotação diária e estoque. Parcelamento em até 18x em todas as bandeiras (Visa, Mastercard, Elo, Amex e Hipercard) e condições personalizadas no WhatsApp (11) 95090-5981.',
     },
     {
       symbol: '1.',
-      text: 'Lacrados (iPhone 16 ao 18 Pro Max) têm 1 ano de garantia mundial Apple. Seminovos (iPhone 11 ao 18 Pro Max) têm 6 meses de garantia e revisão de 30 pontos.',
+      text: 'Lacrados acompanham 1 ano de garantia mundial Apple. Seminovos contam com 6 meses de garantia iPlease®, revisão de 30 pontos e bateria conforme disponibilidade do estoque. Troca Inteligente tem avaliação final realizada presencialmente na loja.',
     },
     {
       symbol: '2.',
-      text: 'Atendimento presencial com hora marcada no Golden Office Jundiaí e em Campo Limpo Paulista (09h às 20h) e envio segurado para todo o Brasil.',
+      text: 'iPlease Lab: assistência técnica independente especializada em produtos Apple (não homologada pela Apple), com peças de alta qualidade e garantia conforme fabricante da peça. Atendimento em Jundiaí e Campo Limpo Paulista (09h às 20h).',
     },
   ],
   quickLinks: [

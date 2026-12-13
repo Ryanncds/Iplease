@@ -154,13 +154,14 @@ export default function App() {
     setSearchOpen(false);
     setHasOpenedCatalog(true);
     catalogNavTickRef.current += 1;
+    const viewMode = params?.viewMode === 'explore' ? 'explore' : 'buy';
     const nextState: CatalogModalState = {
       open: true,
       query: params?.query,
       category: params?.category ?? 'Todos',
       condition: 'todos',
       productUid: params?.productUid,
-      viewMode: 'buy',
+      viewMode,
       compareOpen: false,
       restoreScrollTop: null,
       navTick: catalogNavTickRef.current,
@@ -169,7 +170,7 @@ export default function App() {
     syncUrlNavState(
       params?.productUid
         ? {
-            view: 'buy',
+            view: viewMode,
             productUid: params.productUid,
             category: params.category,
             query: params.query,
@@ -416,6 +417,7 @@ export default function App() {
             onClose={handleCloseCatalog}
             onOpenDrawer={handleOpenDrawer}
             onOpenBag={handleOpenBag}
+            hasUpperOverlayOpen={bagState.open || drawerOpen || searchOpen}
           />
         </Suspense>
       )}

@@ -23,6 +23,8 @@ import type { FlatCatalogItem } from '../lib/catalogSearch';
 import { getProductEditorialSlides } from '../lib/storeState';
 import { isPageReload, patchSessionSnapshot, readSessionSnapshot } from '../lib/navigationState';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
+import { PAYMENT_TERMS, getProductPricing, getStartingPrice } from '../data/pricing';
+import { formatBRL, formatInstallment } from '../lib/pricingFormat';
 
 gsap.registerPlugin(ScrollTrigger);
 const APPLE_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
@@ -78,7 +80,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
     subheadline:
       'Estrutura unibody em alumínio aeroespacial, chip A20 Pro e câmera Fusion Pro de 48 MP com teleobjetiva de qualidade óptica 8x.',
     manifesto:
-      'Forjado em alumínio aeroespacial com resfriamento interno a vapor — potência sustentada para gravar em 4K 120 qps e atravessar dias inteiros longe da tomada.',
+      'Forjado em alumínio aeroespacial com resfriamento interno a vapor — potência sustentada para gravar em 4K 120 fps e atravessar dias inteiros longe da tomada.',
     accentGradient: 'from-[#FF9F68] via-[#E86F52] to-[#9E2B44]',
     glowColor: 'rgba(158, 43, 68, 0.34)',
     hasTwoSizes: {
@@ -116,7 +118,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         id: 'camera',
         label: 'Câmera Fusion 48 MP',
         title: 'Oito lentes profissionais no bolso.',
-        body: 'Sistema triplo Fusion de 48 MP com teleobjetiva tetraprisma de até 8x de qualidade óptica e gravação 4K Dolby Vision a 120 qps.',
+        body: 'Sistema triplo Fusion de 48 MP com teleobjetiva tetraprisma de até 8x de qualidade óptica e gravação 4K Dolby Vision a 120 fps.',
         mode: 'editorial',
         editorialImage: '/editorial/iphone-18-pro-camera.webp',
       },
@@ -181,7 +183,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
           { label: 'Bateria', value: '+11 horas', note: 'Salto expressivo em autonomia real' },
           { label: 'Tela', value: '6,3" / 6,9"', note: 'Bordas ainda mais finas e brilho de 3.000 nits' },
           { label: 'Câmera', value: 'Tripla 48 MP', note: 'Ultra-angular e teleobjetiva agora em 48 MP' },
-          { label: 'Vídeo', value: '4K 120 qps', note: 'Dolby Vision com controle de câmera dedicado' },
+          { label: 'Vídeo', value: '4K 120 fps', note: 'Dolby Vision com controle de câmera dedicado' },
           { label: 'Térmica', value: 'Câmara de vapor', note: 'Desempenho sustentado sem aquecer' },
           { label: 'Troca Inteligente', value: 'Alta valorização', note: 'Seu 15 Pro entra com ótima avaliação na iPlease®' },
         ],
@@ -308,7 +310,7 @@ const SPOTLIGHT_BY_KEY: Record<string, SpotlightConfig> = {
         id: 'camera',
         label: 'Câmera Tripla 48 MP',
         title: 'Todas as lentes em 48 MP.',
-        body: 'Teleobjetiva tetraprisma 48 MP, ultra-angular macro 48 MP e vídeo 4K 120 qps com áudio de estúdio.',
+        body: 'Teleobjetiva tetraprisma 48 MP, ultra-angular macro 48 MP e vídeo 4K 120 fps com áudio de estúdio.',
         mode: 'editorial',
         editorialImage: '/editorial/iphone-17-pro-gal-1.webp',
       },
@@ -1036,7 +1038,7 @@ export function AppleSpotlightPage({
             transition={{ duration: 0.65, ease: APPLE_EASE }}
             className="text-[40px] sm:text-[64px] font-semibold tracking-[-0.04em] leading-[1.03] text-white"
           >
-            {config.headline}
+            {item.variant.title}.
           </motion.h1>
 
           {/* Palco com Wordmark Gigante (parallax atrás do hardware) */}
@@ -1083,7 +1085,7 @@ export function AppleSpotlightPage({
                       type="button"
                       onClick={() => setColorIdx(idx)}
                       aria-label={`Ver em ${c.name}`}
-                      className={`w-5 h-5 rounded-full p-[2px] transition-transform cursor-pointer ${
+                      className={`relative before:content-[''] before:absolute before:-inset-2.5 w-5 h-5 rounded-full p-[2px] transition-transform cursor-pointer ${
                         selected ? 'ring-2 ring-white ring-offset-2 ring-offset-black scale-110' : 'opacity-80 hover:opacity-100'
                       }`}
                     >
@@ -1102,6 +1104,31 @@ export function AppleSpotlightPage({
           <p className="mt-6 text-[16px] sm:text-[20px] text-[#A1A1A6] max-w-2xl mx-auto leading-relaxed">
             {config.subheadline}
           </p>
+
+          {(() => {
+            const spStart = getStartingPrice(item.variant.title, 'lacrado');
+            const spPricing = getProductPricing(item.variant.title, 'lacrado');
+            if (!spStart?.precoPix) return null;
+            const capsLine = (spPricing?.capacidades ?? [])
+              .filter((c) => typeof c.precoPix === 'number')
+              .map((c) => `${c.gb}: ${formatBRL(c.precoPix!)}`)
+              .join(' · ');
+            return (
+              <div className="mt-4 space-y-1 text-center">
+                <div className="text-[14px] sm:text-[15px] text-white/90 font-medium tabular-nums">
+                  A partir de <strong>{formatBRL(spStart.precoPix)}</strong> no Pix
+                  {spStart.precoCartao
+                    ? ` · ou ${formatInstallment(spStart.precoCartao, PAYMENT_TERMS.maxInstallments)} no cartão`
+                    : ''}
+                </div>
+                {capsLine && (
+                  <div className="text-[11.5px] text-white/55 tabular-nums">
+                    {capsLine}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -1705,7 +1732,17 @@ export function AppleSpotlightPage({
                 Configure seu {item.variant.title}.
               </h3>
               <p className="text-[13.5px] text-[#A1A1A6] mt-1">
-                Escolha cor, armazenamento, modalidade e adicione à sua Sacola iPlease®.
+                {(() => {
+                  const spStart = getStartingPrice(item.variant.title, 'lacrado');
+                  if (spStart?.precoPix) {
+                    return `A partir de ${formatBRL(spStart.precoPix)} no Pix${
+                      spStart.precoCartao
+                        ? ` ou ${formatInstallment(spStart.precoCartao, PAYMENT_TERMS.maxInstallments)}`
+                        : ''
+                    } · Escolha cor, armazenamento e adicione à Sacola.`;
+                  }
+                  return 'Escolha cor, armazenamento, modalidade e adicione à sua Sacola iPlease®.';
+                })()}
               </p>
             </div>
             <button

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Pause, Play } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
+import { LAB_REPAIR_DISCLAIMER, LAB_REPAIR_PRICING, type LabServicePricingGroup } from '../data/pricing';
+import { formatBRL } from '../lib/pricingFormat';
 
 interface IPleaseLabSectionProps {
   onOpenDrawer?: (presetModel?: string) => void;
@@ -31,6 +33,10 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
   const userPausedRef = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const [selectedServiceId, setSelectedServiceId] = useState<LabServicePricingGroup['id']>('tela');
+
+  const activePricingGroup =
+    LAB_REPAIR_PRICING.find((group) => group.id === selectedServiceId) ?? LAB_REPAIR_PRICING[0];
 
   // Só baixa o MP4 (2,4 MB) quando o usuário se aproxima da seção — evita baixar 4,9 MB no carregamento inicial
   useEffect(() => {
@@ -105,11 +111,11 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
           <h2 className="text-[28px] sm:text-[44px] lg:text-[50px] font-semibold tracking-[-0.04em] leading-[1.06] text-[#1D1D1F] max-w-[660px]">
             <span className="font-light text-[#00A82D]">i</span>Please Lab.
             <br />
-            <span className="text-[#6E6E73]">Assistência técnica de fábrica, por dentro.</span>
+            <span className="text-[#6E6E73]">Assistência técnica especializada, por dentro.</span>
           </h2>
 
-          <p className="text-[14px] sm:text-[16px] leading-[1.52] sm:leading-[1.58] text-[#6E6E73] max-w-[380px] lg:pb-1">
-            Bancada técnica própria em Jundiaí e Campo Limpo Paulista para cuidar do seu iPhone sem perder seus dados.
+          <p className="text-[14px] sm:text-[16px] leading-[1.52] sm:leading-[1.58] text-[#6E6E73] max-w-[400px] lg:pb-1">
+            Assistência técnica independente especializada em produtos Apple (não homologada pela Apple) em Jundiaí e Campo Limpo Paulista — peças de alta qualidade e preservação dos seus dados.
           </p>
         </div>
 
@@ -153,6 +159,80 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
               </p>
             </div>
           ))}
+        </div>
+
+        {/* Tabela de valores de referência da bancada (iPlease Lab) */}
+        <div className="mt-5 sm:mt-7 rounded-[18px] sm:rounded-[22px] bg-white border border-black/[0.06] p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-black/[0.07]">
+            <div>
+              <h3 className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                Tabela de referência · Serviços iPlease Lab
+              </h3>
+              <p className="text-[12px] sm:text-[13px] text-[#6E6E73] mt-0.5">
+                {activePricingGroup.subtitle}
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Serviços da assistência técnica"
+              className="flex flex-wrap gap-1.5"
+            >
+              {LAB_REPAIR_PRICING.map((group) => {
+                const active = group.id === activePricingGroup.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedServiceId(group.id)}
+                    className={`min-h-[44px] sm:min-h-9 px-3.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                        : 'bg-[#F5F5F7] text-[#1D1D1F]/80 border-black/[0.06] hover:bg-black/[0.06]'
+                    }`}
+                  >
+                    {group.title}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="divide-y divide-black/[0.06]">
+            {activePricingGroup.rows.map((row) => (
+              <div
+                key={`${activePricingGroup.id}-${row.familia}`}
+                className="py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4"
+              >
+                <div className="min-w-0">
+                  <div className="text-[13.5px] sm:text-[14.5px] font-medium text-[#1D1D1F]">
+                    {row.familia}
+                  </div>
+                  <div className="text-[11.5px] sm:text-[12px] text-[#6E6E73] mt-0.5">
+                    Prazo estimado: {row.prazo} · Garantia: {row.garantia}
+                  </div>
+                </div>
+
+                <div className="shrink-0 sm:text-right">
+                  {row.aPartirDe !== null ? (
+                    <span className="text-[13.5px] sm:text-[14.5px] font-semibold text-[#1D1D1F] tabular-nums">
+                      A partir de {formatBRL(row.aPartirDe)}
+                    </span>
+                  ) : (
+                    <span className="text-[12.5px] sm:text-[13px] font-medium text-[#0066CC]">
+                      Confirmar via WhatsApp
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-3 pt-3 border-t border-black/[0.06] text-[11px] sm:text-[11.5px] text-[#6E6E73] leading-relaxed">
+            {LAB_REPAIR_DISCLAIMER}
+          </p>
         </div>
 
         <div className="mt-6 sm:mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4">

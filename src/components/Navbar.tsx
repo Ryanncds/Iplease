@@ -316,7 +316,7 @@ export function Navbar({
               aria-expanded={searchOpen}
               aria-hidden={mobileMenuOpen}
               tabIndex={mobileMenuOpen ? -1 : 0}
-              className={`w-10 h-10 md:w-8 md:h-8 flex items-center justify-center transition-[opacity,color] duration-200 cursor-pointer ${
+              className={`w-11 h-11 md:w-8 md:h-8 flex items-center justify-center transition-[opacity,color] duration-200 cursor-pointer ${
                 searchOpen ? 'text-[#0071E3]' : 'text-[#1D1D1F]/85 hover:text-[#1D1D1F]'
               } ${
                 mobileMenuOpen
@@ -354,7 +354,7 @@ export function Navbar({
               aria-label={bagCount > 0 ? `Sacola com ${bagCount} itens` : 'Abrir sacola'}
               aria-hidden={mobileMenuOpen}
               tabIndex={mobileMenuOpen ? -1 : 0}
-              className={`relative w-10 h-10 md:w-8 md:h-8 flex items-center justify-center text-[#1D1D1F]/85 hover:text-[#1D1D1F] transition-[opacity,color] duration-200 cursor-pointer ${
+              className={`relative w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-[#1D1D1F]/85 hover:text-[#1D1D1F] transition-[opacity,color] duration-200 cursor-pointer ${
                 mobileMenuOpen
                   ? 'opacity-0 pointer-events-none md:opacity-100 md:pointer-events-auto'
                   : 'opacity-100 delay-150 md:delay-0'
@@ -401,7 +401,7 @@ export function Navbar({
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={mobileMenuOpen}
               aria-controls="iplease-mobile-nav"
-              className="md:hidden relative w-10 h-10 -mr-2 flex items-center justify-center text-[#1D1D1F] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] focus-visible:ring-offset-1 rounded-md"
+              className="md:hidden relative w-11 h-11 -mr-2 flex items-center justify-center text-[#1D1D1F] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] focus-visible:ring-offset-1 rounded-md"
             >
               <span className="relative w-[17px] h-[17px] block" aria-hidden="true">
                 <motion.span
@@ -519,7 +519,7 @@ export function Navbar({
                   <button
                     type="button"
                     onClick={handleBagClick}
-                    className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-0.5 text-[15px] font-medium text-[#0071E3] hover:underline cursor-pointer"
                   >
                     <span>{bagCount > 0 ? `Sacola (${bagCount})` : 'Abrir sacola'}</span>
                     <ChevronRight className="w-4 h-4 stroke-[2]" />
@@ -527,7 +527,7 @@ export function Navbar({
                   <button
                     type="button"
                     onClick={handleSearchClick}
-                    className="inline-flex items-center gap-0.5 text-[15px] font-medium text-[#1D1D1F]/75 hover:text-[#1D1D1F] cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-0.5 text-[15px] font-medium text-[#1D1D1F]/75 hover:text-[#1D1D1F] cursor-pointer"
                   >
                     <span>Buscar modelo</span>
                     <ChevronRight className="w-4 h-4 stroke-[2]" />

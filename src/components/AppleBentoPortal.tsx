@@ -27,10 +27,17 @@ import { AppleColorMorphImage } from './AppleColorMorphImage';
 import { FLAT_CATALOG_ITEMS, findCatalogItemByTitle } from '../lib/catalogSearch';
 import { getDevicePhysicalScale } from '../lib/deviceScale';
 import { isPageReload, patchSessionSnapshot, readSessionSnapshot } from '../lib/navigationState';
+import { PAYMENT_TERMS, getCapacityPrice, getStartingPrice } from '../data/pricing';
+import { formatBRL, formatInstallment } from '../lib/pricingFormat';
 
 interface AppleBentoPortalProps {
   onOpenDrawer: (presetModel?: string) => void;
-  onOpenCatalog?: (params?: { query?: string; category?: string; productUid?: string }) => void;
+  onOpenCatalog?: (params?: {
+    query?: string;
+    category?: string;
+    productUid?: string;
+    viewMode?: 'buy' | 'explore';
+  }) => void;
 }
 
 type FilterKey = 'todos' | CatalogCondition;
@@ -182,6 +189,11 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
         return CATALOG_PRODUCTS.filter(
           (item) => item.condition === 'ecossistema' || item.id === 'familia-iphone-18'
         );
+      }
+      if (activeFilter === 'seminovo') {
+        return CATALOG_PRODUCTS.filter(
+          (item) => item.condition === 'seminovo' || item.supportsSeminovo
+        ).sort((a, b) => (a.condition === 'seminovo' ? 0 : 1) - (b.condition === 'seminovo' ? 0 : 1));
       }
       return CATALOG_PRODUCTS.filter((item) => item.condition === activeFilter);
     }
@@ -420,6 +432,14 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
       setActiveProduct(item);
     },
     [markManualInteract, getActiveVariant, onOpenCatalog]
+  );
+
+  const openSpecSheet = useCallback(
+    (item: CatalogProduct) => {
+      markManualInteract();
+      setActiveProduct(item);
+    },
+    [markManualInteract]
   );
 
   // Escuta navegação contextual vinda do Rodapé (ex: clicar em um modelo/categoria no footer)
@@ -740,7 +760,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                     aria-selected={isSelected}
                     type="button"
                     onClick={() => handleFilterChange(tab.key)}
-                    className={`shrink-0 h-8 px-4 rounded-full text-[12px] sm:text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
+                    className={`relative before:content-[''] before:absolute before:-inset-y-1.5 before:inset-x-0 shrink-0 h-8 px-4 rounded-full text-[12px] sm:text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
                       isSelected
                         ? 'bg-[#1D1D1F] text-white'
                         : 'text-[#48484E] hover:text-[#1D1D1F]'
@@ -802,6 +822,13 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
               const activeColor = activeVariant.colors[cIdx] ?? activeVariant.colors[0];
               const resolvedImage = activeColor?.image || activeVariant.image;
               const resolvedBlend = activeColor?.blendMultiply ?? activeVariant.blendMultiply ?? false;
+              const pricingCond =
+                activeFilter === 'seminovo' && item.supportsSeminovo
+                  ? 'seminovo'
+                  : item.condition === 'seminovo'
+                  ? 'seminovo'
+                  : 'lacrado';
+              const startPrice = getStartingPrice(activeVariant.title, pricingCond);
 
               return (
                 <article
@@ -809,12 +836,12 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                   tabIndex={0}
                   role="button"
                   aria-label={`Ver ficha técnica de ${activeVariant.title}`}
-                  onClick={() => openInAppleBuyPage(item)}
+                  onClick={() => openSpecSheet(item)}
                   onKeyDown={(e) => {
                     if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      openInAppleBuyPage(item);
+                      openSpecSheet(item);
                     }
                   }}
                   className="group rounded-[26px] bg-white border border-black/[0.07] overflow-hidden flex flex-col cursor-pointer hover:shadow-[0_22px_50px_-24px_rgba(17,17,20,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] transition-shadow duration-300"
@@ -908,7 +935,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                                 title={c.name}
                                 aria-label={`Cor ${c.name}`}
                                 onClick={() => selectColor(item.id, vIdx, idx)}
-                                className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform cursor-pointer ${
+                                className={`relative before:content-[''] before:absolute before:-inset-3 w-4 h-4 rounded-full border border-black/15 transition-transform cursor-pointer ${
                                   selected
                                     ? 'ring-2 ring-[#111114] ring-offset-1 scale-110'
                                     : 'hover:scale-110'
@@ -935,7 +962,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                               type="button"
                               title={v.title}
                               onClick={() => selectVariant(item, idx)}
-                              className={`h-6 px-2.5 rounded-full text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                              className={`relative before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0 h-6 px-2.5 rounded-full text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
                                 idx === vIdx
                                   ? 'bg-[#111114] text-white shadow-[0_2px_6px_rgba(17,17,20,0.18)]'
                                   : 'text-[#58585E] hover:text-[#111114]'
@@ -946,6 +973,35 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                           ))}
                         </div>
                       )}
+
+                      {/* Preço em padrão Apple discreto */}
+                      <div className="mt-3 pt-2.5 border-t border-black/[0.06]">
+                        {startPrice?.precoPix ? (
+                          <>
+                            <div className="text-[12.5px] text-[#1D1D1F] leading-tight">
+                              A partir de{' '}
+                              <strong className="font-semibold tabular-nums">
+                                {formatBRL(startPrice.precoPix)}
+                              </strong>{' '}
+                              <span className="text-[#6E6E73]">no Pix</span>
+                            </div>
+                            {startPrice.precoCartao && (
+                              <div className="text-[11px] text-[#6E6E73] mt-0.5 tabular-nums">
+                                ou {formatInstallment(startPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} no cartão
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-[12px] font-medium text-[#0066CC]">
+                            Confirmar via WhatsApp
+                          </div>
+                        )}
+                        {pricingCond === 'seminovo' && (
+                          <div className="text-[10.5px] font-medium text-[#007A22] mt-1">
+                            Bateria conforme estoque · 6 meses de garantia
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2 pt-2">
@@ -1074,7 +1130,14 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                 const cIdx = getColorIdx(item, vIdx);
                 const activeColor = activeVariant.colors[cIdx] ?? activeVariant.colors[0];
                 const resolvedImage = activeColor?.image || activeVariant.image;
-              const resolvedBlend = activeColor?.blendMultiply ?? activeVariant.blendMultiply ?? false;
+                const resolvedBlend = activeColor?.blendMultiply ?? activeVariant.blendMultiply ?? false;
+                const pricingCond =
+                  activeFilter === 'seminovo' && item.supportsSeminovo
+                    ? 'seminovo'
+                    : item.condition === 'seminovo'
+                    ? 'seminovo'
+                    : 'lacrado';
+                const startPrice = getStartingPrice(activeVariant.title, pricingCond);
 
                 return (
                   <article
@@ -1086,7 +1149,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                       if (pointerStateRef.current.moved || performance.now() - lastDragEndRef.current < 120) return;
                       if (isCenter) {
                         markManualInteract();
-                        openInAppleBuyPage(item);
+                        openSpecSheet(item);
                       } else {
                         markManualInteract();
                         setActiveIndex(idx);
@@ -1098,7 +1161,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                         e.preventDefault();
                         markManualInteract();
                         if (isCenter) {
-                          openInAppleBuyPage(item);
+                          openSpecSheet(item);
                         } else {
                           setActiveIndex(idx);
                         }
@@ -1122,7 +1185,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                           : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease',
                       willChange: isVisible && (isDragging || isCenter) ? 'transform, opacity' : 'auto',
                     }}
-                    className={`absolute w-[292px] sm:w-[348px] h-[500px] sm:h-[546px] rounded-[28px] overflow-hidden bg-white border border-black/[0.08] flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] ${
+                    className={`absolute w-[292px] sm:w-[348px] h-[526px] sm:h-[572px] rounded-[28px] overflow-hidden bg-white border border-black/[0.08] flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] ${
                       isCenter
                         ? 'shadow-[0_32px_72px_-26px_rgba(17,17,20,0.22)]'
                         : 'shadow-[0_16px_38px_-22px_rgba(17,17,20,0.12)]'
@@ -1130,7 +1193,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                   >
                     {/* Palco Ciclorama de Estúdio Apple — Luz Superior + Aura da Cor + Sombra de Contato */}
                     <div
-                      className="relative h-[53%] w-full flex items-center justify-center overflow-hidden shrink-0 px-6 sm:px-7 pt-11 pb-5"
+                      className="relative h-[49%] w-full flex items-center justify-center overflow-hidden shrink-0 px-6 sm:px-7 pt-11 pb-5"
                       style={{
                         background: 'linear-gradient(180deg, #F8F9FB 0%, #EEF0F5 56%, #E4E8F0 100%)',
                       }}
@@ -1225,7 +1288,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                                   title={c.name}
                                   aria-label={`Selecionar cor ${c.name}`}
                                   onClick={() => selectColor(item.id, vIdx, idxColor)}
-                                  className={`relative before:content-[''] before:absolute before:-inset-2 w-4 h-4 rounded-full border border-black/15 transition-transform duration-150 cursor-pointer ${
+                                  className={`relative before:content-[''] before:absolute before:-inset-3 w-4 h-4 rounded-full border border-black/15 transition-transform duration-150 cursor-pointer ${
                                     selected
                                       ? 'ring-2 ring-[#111114] ring-offset-2 scale-110'
                                       : 'hover:scale-110 opacity-85 hover:opacity-100'
@@ -1255,7 +1318,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                                   type="button"
                                   title={v.title}
                                   onClick={() => selectVariant(item, idxVar)}
-                                  className={`h-6 px-2.5 rounded-full text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                                  className={`relative before:content-[''] before:absolute before:-inset-y-2 before:inset-x-0 h-6 px-2.5 rounded-full text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
                                     selected
                                       ? 'bg-[#111114] text-white shadow-[0_2px_6px_rgba(17,17,20,0.18)]'
                                       : 'text-[#58585E] hover:text-[#111114]'
@@ -1267,6 +1330,35 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                             })}
                           </div>
                         )}
+
+                        {/* Preço de referência discreto no padrão Apple */}
+                        <div className="mt-2 pt-2 border-t border-black/[0.06]">
+                          {startPrice?.precoPix ? (
+                            <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                              <span className="text-[12px] text-[#1D1D1F] leading-tight">
+                                A partir de{' '}
+                                <strong className="font-semibold tabular-nums">
+                                  {formatBRL(startPrice.precoPix)}
+                                </strong>{' '}
+                                <span className="text-[#6E6E73]">Pix</span>
+                              </span>
+                              {startPrice.precoCartao && (
+                                <span className="text-[10.5px] text-[#6E6E73] tabular-nums">
+                                  {formatInstallment(startPrice.precoCartao, PAYMENT_TERMS.maxInstallments)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="text-[11.5px] font-medium text-[#0066CC]">
+                              Confirmar via WhatsApp
+                            </div>
+                          )}
+                          {pricingCond === 'seminovo' && (
+                            <div className="text-[10px] font-medium text-[#007A22] mt-0.5">
+                              Bateria conforme estoque · 6 meses de garantia
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {(() => {
@@ -1347,12 +1439,16 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
               onClick={() =>
                 onOpenCatalog ? onOpenCatalog({ category: 'Todos' }) : setViewMode('grid')
               }
-              className="py-2 px-3 text-xs font-semibold text-[#0071E3] hover:underline inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] py-2 px-3 text-xs font-semibold text-[#0071E3] hover:underline inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Ver todos ({FLAT_CATALOG_ITEMS.length})</span>
               <ChevronRight className="w-3.5 h-3.5 stroke-[2.2]" />
             </button>
           </div>
+
+          <p className="max-w-[1380px] mx-auto px-5 sm:px-10 mt-3 text-center text-[11px] text-[#6E6E73]">
+            {PAYMENT_TERMS.referenceDisclaimer} {PAYMENT_TERMS.cardSummary}.
+          </p>
         </div>
       )}
 
@@ -1558,6 +1654,19 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
         const modalColor = modalVariant.colors[cIdx] ?? modalVariant.colors[0];
         const resolvedImage = modalColor?.image || modalVariant.image;
         const resolvedBlend = modalColor?.blendMultiply ?? modalVariant.blendMultiply ?? false;
+        const modalCond =
+          activeFilter === 'seminovo' && activeProduct.supportsSeminovo
+            ? 'seminovo'
+            : activeProduct.condition === 'seminovo'
+            ? 'seminovo'
+            : 'lacrado';
+        const modalCapPrice = getCapacityPrice(
+          modalVariant.title,
+          selectedStorage || modalVariant.options[0] || '',
+          modalCond
+        );
+        const modalFallbackStart = getStartingPrice(modalVariant.title, modalCond);
+        const activeModalPrice = modalCapPrice?.precoPix ? modalCapPrice : modalFallbackStart;
 
         const modalNode = (
           <div
@@ -1704,7 +1813,7 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                             key={opt}
                             type="button"
                             onClick={() => setSelectedStorage(opt)}
-                            className={`h-9 px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                            className={`min-h-[40px] px-3.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                               selectedStorage === opt
                                 ? 'bg-[#111114] text-white border-[#111114]'
                                 : 'bg-white text-[#111114] border-black/[0.14] hover:border-[#111114]'
@@ -1717,22 +1826,68 @@ export function AppleBentoPortal({ onOpenDrawer, onOpenCatalog }: AppleBentoPort
                     </div>
                   )}
 
+                  {/* Preço de referência na Ficha Técnica */}
+                  <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.05] space-y-1">
+                    {activeModalPrice?.precoPix ? (
+                      <>
+                        <div className="text-[15px] text-[#1D1D1F]">
+                          A partir de{' '}
+                          <strong className="font-semibold tabular-nums">
+                            {formatBRL(activeModalPrice.precoPix)}
+                          </strong>{' '}
+                          <span className="text-[12px] text-[#6E6E73]">no Pix à vista</span>
+                        </div>
+                        {activeModalPrice.precoCartao && (
+                          <div className="text-[12px] text-[#6E6E73] tabular-nums">
+                            ou {formatInstallment(activeModalPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} ({formatBRL(activeModalPrice.precoCartao)} · todas as bandeiras)
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-[13px] font-medium text-[#0066CC]">
+                        Confirmar disponibilidade e valor via WhatsApp
+                      </div>
+                    )}
+                    <div className="text-[11px] text-[#6E6E73]">
+                      {modalCond === 'seminovo'
+                        ? 'Seminovo revisado 30 pontos · Bateria conforme estoque · 6 meses de garantia. '
+                        : ''}
+                      {PAYMENT_TERMS.referenceDisclaimer}
+                    </div>
+                  </div>
+
                   <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetProd = activeProduct;
+                        setActiveProduct(null);
+                        openInAppleBuyPage(targetProd);
+                      }}
+                      className="w-full sm:w-auto sm:flex-1 h-12 min-h-[48px] shrink-0 rounded-full bg-[#0071E3] text-white hover:bg-[#0077ED] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <span>Configurar e comprar</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+
                     <a
                       href={buildWhatsAppUrl(
-                        `Olá iPlease! Quero consultar disponibilidade e valor do ${modalVariant.title} (${[
+                        `Olá iPlease! Quero consultar disponibilidade do ${modalVariant.title} (${[
                           modalColor.name,
                           selectedStorage,
                           activeProduct.conditionLabel,
+                          activeModalPrice?.precoPix
+                            ? `ref. ${formatBRL(activeModalPrice.precoPix)} Pix`
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}) hoje.`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full sm:w-auto sm:flex-1 h-12 min-h-[48px] shrink-0 rounded-full bg-[#111114] text-white hover:bg-[#2A2A30] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                      className="h-12 px-5 rounded-full bg-[#111114] text-white hover:bg-[#2A2A30] font-medium text-sm inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <span>Consultar no WhatsApp</span>
+                      <span>WhatsApp</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </a>
 

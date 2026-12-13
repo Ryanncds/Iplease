@@ -46,6 +46,20 @@ import {
   readSessionSnapshot,
   type UrlNavState,
 } from '../lib/navigationState';
+import {
+  PAYMENT_TERMS,
+  TRADE_IN_SUGGESTIONS,
+  getCapacityPrice,
+  getStartingPrice,
+  getTradeInEstimate,
+  type PricingCondition,
+} from '../data/pricing';
+import {
+  formatBRL,
+  formatDeltaBRL,
+  formatInstallment,
+  formatRangeBRL,
+} from '../lib/pricingFormat';
 
 interface AppleCatalogModalProps {
   open: boolean;
@@ -58,6 +72,7 @@ interface AppleCatalogModalProps {
   initialCompareOpen?: boolean;
   initialRestoreScrollTop?: number | null;
   initialNavTick?: number;
+  hasUpperOverlayOpen?: boolean;
   onSyncNavState?: (state: UrlNavState, mode?: 'push' | 'replace') => void;
   onClose: () => void;
   onOpenDrawer: (presetModel?: string) => void;
@@ -155,19 +170,19 @@ function getBoxAccessory(category: string, title = ''): { title: string; subtitl
 const BUY_FAQ_ITEMS = [
   {
     q: 'Qual a diferença entre Lacrado e Seminovo na iPlease®?',
-    a: 'Os aparelhos lacrados vêm na caixa selada de fábrica com 1 ano de garantia mundial Apple ativada no primeiro uso. Os seminovos passam pela auditoria presencial de 30 pontos no nosso laboratório (saúde de bateria, peças 100% originais, Face ID/Touch ID, câmeras e procedência IMEI) e acompanham garantia iPlease®.',
+    a: 'Os aparelhos lacrados vêm na caixa selada de fábrica com 1 ano de garantia mundial Apple ativada no primeiro uso. Os seminovos contam com 6 meses de garantia iPlease® e passam pela auditoria presencial de 30 pontos no nosso laboratório (bateria checada conforme estoque, peças originais, Face ID/Touch ID, câmeras e procedência IMEI).',
   },
   {
-    q: 'É fácil transferir meus dados e configurar o aparelho novo?',
-    a: 'Sim. Com o Início Rápido da Apple ou backup no iCloud, todas as suas fotos, conversas, apps e ajustes migram sem cabos em poucos minutos. Se retirar presencialmente em Jundiaí ou Campo Limpo Paulista, nossa equipe acompanha toda a transferência com você na hora.',
+    q: 'Como funcionam os preços, Pix e parcelamento em até 18×?',
+    a: 'Todos os valores exibidos no site são referências de mercado para apresentação — Pix à vista com condição especial e parcelamento em até 18× em todas as bandeiras (Visa, Mastercard, Elo, Amex e Hipercard). Ao adicionar à sacola, você confirma a cotação do dia e estoque direto no WhatsApp.',
   },
   {
     q: 'Posso usar meu iPhone ou Apple atual como parte do pagamento?',
-    a: 'Sim. Na Troca Inteligente iPlease®, avaliamos seu aparelho atual na hora e abatemos o valor direto na compra do novo modelo, podendo parcelar apenas a diferença em até 18× no cartão.',
+    a: 'Sim. Na Troca Inteligente iPlease®, você vê uma faixa estimada na hora e o valor final é confirmado após avaliação presencial na loja, podendo parcelar apenas a diferença em até 18× no cartão.',
   },
   {
     q: 'Como funciona a retirada presencial e o envio para o Brasil?',
-    a: 'Você pode retirar com agendamento no Golden Office Jundiaí ou em Campo Limpo Paulista (atendimento das 09h às 20h), ou receber em qualquer estado do Brasil com envio segurado e código de rastreio acompanhado pela equipe.',
+    a: 'Você pode retirar com agendamento no Golden Office Jundiaí ou em Campo Limpo Paulista (atendimento das 09h às 20h, seg a sáb), ou receber em qualquer estado do Brasil com envio segurado e código de rastreio acompanhado pela equipe.',
   },
 ];
 
@@ -182,6 +197,7 @@ export function AppleCatalogModal({
   initialCompareOpen,
   initialRestoreScrollTop,
   initialNavTick,
+  hasUpperOverlayOpen = false,
   onSyncNavState,
   onClose,
   onOpenDrawer,
@@ -201,6 +217,7 @@ export function AppleCatalogModal({
   const [detailOptionIdx, setDetailOptionIdx] = useState<number | null>(null);
   const [detailCondition, setDetailCondition] = useState<'Lacrado' | 'Seminovo' | null>(null);
   const [includeTradeIn, setIncludeTradeIn] = useState<boolean | null>(null);
+  const [tradeInDevice, setTradeInDevice] = useState<string>('');
 
   // Galeria multi-ângulo no palco sticky (0 = produto na cor, 1+ = fotos editoriais Apple)
   const [galleryIdx, setGalleryIdx] = useState<number>(0);
@@ -309,7 +326,7 @@ export function AppleCatalogModal({
 
   // Escape inteligente separado do lockPageScroll
   useEffect(() => {
-    if (!open) return;
+    if (!open || hasUpperOverlayOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -324,6 +341,8 @@ export function AppleCatalogModal({
           },
           'replace'
         );
+      } else if (activeProductUid && initialProductUid === activeProductUid) {
+        onCloseRef.current();
       } else if (activeProductUid) {
         setProductViewMode('buy');
         setActiveProductUid(null);
@@ -342,7 +361,7 @@ export function AppleCatalogModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, compareOpen, activeProductUid, onSyncNavState, selectedCategory, query, conditionFilter]);
+  }, [open, hasUpperOverlayOpen, compareOpen, activeProductUid, productViewMode, initialProductUid, initialViewMode, onSyncNavState, selectedCategory, query, conditionFilter]);
 
   // Garante scroll síncrono no topo ANTES do paint e antes do ScrollTrigger (evita Explorar abrir no meio)
   useLayoutEffect(() => {
@@ -573,6 +592,7 @@ export function AppleCatalogModal({
       storage: activeReadiness.chosenOption ?? '',
       condition: activeReadiness.resolvedCondition ?? activeProduct.conditionLabel,
       includeTradeIn: Boolean(includeTradeIn),
+      tradeInDevice: includeTradeIn && tradeInDevice.trim() ? tradeInDevice.trim() : undefined,
     });
     setJustAddedToBag(true);
   };
@@ -899,6 +919,16 @@ export function AppleCatalogModal({
                 checkoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               };
 
+              const stickyCond: PricingCondition =
+                activeReadiness.resolvedCondition?.toLowerCase().includes('seminovo')
+                  ? 'seminovo'
+                  : activeProduct.condition === 'seminovo'
+                  ? 'seminovo'
+                  : 'lacrado';
+              const stickyPrice = chosenOption
+                ? getCapacityPrice(activeProduct.variant.title, chosenOption, stickyCond)
+                : getStartingPrice(activeProduct.variant.title, stickyCond);
+
               return (
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
@@ -910,12 +940,18 @@ export function AppleCatalogModal({
                     <div className="min-w-0">
                       <div className="text-[14px] sm:text-[15px] font-semibold tracking-[-0.02em] text-[#1D1D1F] truncate">
                         {activeProduct.variant.title}
+                        {stickyPrice?.precoPix ? (
+                          <span className="ml-2 text-[12.5px] font-semibold text-[#1D1D1F] tabular-nums">
+                            · {formatBRL(stickyPrice.precoPix)} Pix
+                          </span>
+                        ) : null}
                       </div>
                       <div className="text-[11px] sm:text-[12px] text-[#6E6E73] truncate">
                         {[
                           chosenColor?.name ?? 'Escolha a cor',
                           chosenOption ?? (activeProduct.variant.options.length > 0 ? 'Escolha a capacidade' : null),
                           includeTradeIn === true ? 'Com Troca' : includeTradeIn === false ? 'Sem troca' : null,
+                          stickyPrice?.precoCartao ? formatInstallment(stickyPrice.precoCartao, PAYMENT_TERMS.maxInstallments) : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -972,6 +1008,9 @@ export function AppleCatalogModal({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {compareItems.map((item) => {
                     const thumb = item.variant.colors[0]?.image ?? item.variant.image;
+                    const itemCond: PricingCondition =
+                      item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
+                    const startPrice = getStartingPrice(item.variant.title, itemCond);
                     return (
                       <div
                         key={item.uid}
@@ -986,7 +1025,7 @@ export function AppleCatalogModal({
                               type="button"
                               onClick={() => toggleCompare(item.uid)}
                               aria-label={`Remover ${item.variant.title}`}
-                              className="text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
+                              className="relative before:content-[''] before:absolute before:-inset-2 text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -1006,6 +1045,24 @@ export function AppleCatalogModal({
                           <h3 className="text-[20px] font-semibold tracking-[-0.025em] mt-0.5">
                             {item.variant.title}
                           </h3>
+                          <div className="mt-2 text-[13px] text-[#1D1D1F]">
+                            {startPrice?.precoPix ? (
+                              <>
+                                A partir de{' '}
+                                <strong className="font-semibold tabular-nums">
+                                  {formatBRL(startPrice.precoPix)}
+                                </strong>{' '}
+                                <span className="text-[#6E6E73]">no Pix</span>
+                                {startPrice.precoCartao && (
+                                  <div className="text-[11.5px] text-[#6E6E73] tabular-nums">
+                                    ou {formatInstallment(startPrice.precoCartao, PAYMENT_TERMS.maxInstallments)}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[#0066CC] font-medium">Confirmar via WhatsApp</span>
+                            )}
+                          </div>
 
                           <div className="mt-4 pt-4 border-t border-black/[0.06] space-y-3 text-[13px]">
                             <div>
@@ -1095,6 +1152,30 @@ export function AppleCatalogModal({
                 } = activeReadiness;
                 const isSaved = savedUids.includes(activeProduct.uid);
 
+                const activePricingCond: PricingCondition =
+                  resolvedCondition?.toLowerCase().includes('seminovo')
+                    ? 'seminovo'
+                    : activeProduct.condition === 'seminovo'
+                    ? 'seminovo'
+                    : 'lacrado';
+                const startPriceForCond = getStartingPrice(activeProduct.variant.title, activePricingCond);
+                const selectedCapPrice = chosenOption
+                  ? getCapacityPrice(activeProduct.variant.title, chosenOption, activePricingCond)
+                  : null;
+                const displayPrice =
+                  selectedCapPrice?.precoPix !== undefined && selectedCapPrice !== null
+                    ? selectedCapPrice
+                    : startPriceForCond;
+                const baseCapPrice = getCapacityPrice(
+                  activeProduct.variant.title,
+                  activeProduct.variant.options[0] ?? '',
+                  activePricingCond
+                );
+                const tradeInEstimate =
+                  includeTradeIn && tradeInDevice.trim()
+                    ? getTradeInEstimate(tradeInDevice)
+                    : null;
+
                 // Galeria diversificada com fotos oficiais Apple (recorte + fotos editoriais reais!)
                 const editorialSlides = getProductEditorialSlides(
                   activeProduct.variant.title,
@@ -1131,7 +1212,20 @@ export function AppleCatalogModal({
                           Configurar {activeProduct.variant.title}
                         </h1>
                         <p className="text-[13px] sm:text-[14px] text-[#6E6E73] mt-2">
-                          Em até 18× no cartão · Condição especial à vista no Pix · Retirada SP ou envio segurado
+                          {displayPrice?.precoPix ? (
+                            <>
+                              {chosenOption ? 'Total estimado:' : 'A partir de'}{' '}
+                              <strong className="text-[#1D1D1F] font-semibold tabular-nums">
+                                {formatBRL(displayPrice.precoPix)} no Pix
+                              </strong>
+                              {displayPrice.precoCartao
+                                ? ` · ou ${formatInstallment(displayPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} (todas as bandeiras)`
+                                : ''}{' '}
+                              · Retirada SP ou envio segurado
+                            </>
+                          ) : (
+                            'Confirmar via WhatsApp · Parcelamento em até 18× em todas as bandeiras · Retirada SP ou envio segurado'
+                          )}
                         </p>
                       </div>
 
@@ -1248,7 +1342,7 @@ export function AppleCatalogModal({
                                 type="button"
                                 onClick={() => setGalleryIdx(i)}
                                 aria-label={`Ver foto ${i + 1}`}
-                                className={`h-2 rounded-full transition-all cursor-pointer ${
+                                className={`relative before:content-[''] before:absolute before:-inset-y-3 before:-inset-x-1.5 h-2 rounded-full transition-all cursor-pointer ${
                                   safeSlideIdx === i
                                     ? 'w-6 bg-[#1D1D1F]'
                                     : 'w-2 bg-black/20 hover:bg-black/40'
@@ -1286,6 +1380,14 @@ export function AppleCatalogModal({
                             <div className="space-y-2.5">
                               {familySiblings.map((sibling) => {
                                 const isCurrent = sibling.uid === activeProduct.uid;
+                                const sibStart = getStartingPrice(
+                                  sibling.variant.title,
+                                  activePricingCond
+                                );
+                                const badgeText = getDevicePhysicalScale(
+                                  sibling.variant.title,
+                                  sibling.variant.specLine
+                                ).sizeBadge;
                                 return (
                                   <button
                                     key={sibling.uid}
@@ -1302,14 +1404,22 @@ export function AppleCatalogModal({
                                         {sibling.variant.title}
                                       </div>
                                       <div className="text-[12px] text-[#6E6E73] mt-0.5 truncate">
+                                        {badgeText ? `Tela ${badgeText} · ` : ''}
                                         {sibling.variant.specLine}
                                       </div>
                                     </div>
-                                    <span className="text-[12px] font-medium text-[#6E6E73] shrink-0 tabular-nums">
-                                      {getDevicePhysicalScale(sibling.variant.title, sibling.variant.specLine).sizeBadge
-                                        ? `Tela ${getDevicePhysicalScale(sibling.variant.title, sibling.variant.specLine).sizeBadge}`
-                                        : ''}
-                                    </span>
+                                    <div className="text-right shrink-0 tabular-nums">
+                                      <div className="text-[12.5px] font-semibold text-[#1D1D1F]">
+                                        {sibStart?.precoPix
+                                          ? `Desde ${formatBRL(sibStart.precoPix)}`
+                                          : 'Sob consulta'}
+                                      </div>
+                                      {sibStart?.precoCartao && (
+                                        <div className="text-[10.5px] text-[#6E6E73]">
+                                          {formatInstallment(sibStart.precoCartao, PAYMENT_TERMS.maxInstallments)}
+                                        </div>
+                                      )}
+                                    </div>
                                   </button>
                                 );
                               })}
@@ -1443,6 +1553,17 @@ export function AppleCatalogModal({
                             <div className="space-y-2.5">
                               {activeProduct.variant.options.map((opt, idx) => {
                                 const isSelected = detailOptionIdx === idx;
+                                const capEntry = getCapacityPrice(
+                                  activeProduct.variant.title,
+                                  opt,
+                                  activePricingCond
+                                );
+                                const deltaFromBase =
+                                  idx > 0 &&
+                                  capEntry?.precoPix &&
+                                  baseCapPrice?.precoPix
+                                    ? capEntry.precoPix - baseCapPrice.precoPix
+                                    : null;
                                 return (
                                   <button
                                     key={opt}
@@ -1459,7 +1580,7 @@ export function AppleCatalogModal({
                                         : 'border-black/[0.14] bg-white hover:border-black/[0.3]'
                                     }`}
                                   >
-                                    <div>
+                                    <div className="min-w-0">
                                       <div className="text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
                                         {opt}
                                       </div>
@@ -1467,9 +1588,26 @@ export function AppleCatalogModal({
                                         {getStorageHint(opt)}
                                       </div>
                                     </div>
-                                    <span className="text-[11px] font-medium text-[#6E6E73] shrink-0">
-                                      {isSelected ? 'Selecionado' : 'Escolher'}
-                                    </span>
+                                    <div className="text-right shrink-0 tabular-nums">
+                                      {capEntry?.precoPix ? (
+                                        <>
+                                          <div className="text-[13px] font-semibold text-[#1D1D1F]">
+                                            {formatBRL(capEntry.precoPix)} Pix
+                                          </div>
+                                          <div className="text-[10.5px] text-[#6E6E73]">
+                                            {deltaFromBase !== null && deltaFromBase !== 0
+                                              ? `${formatDeltaBRL(deltaFromBase)} vs base`
+                                              : capEntry.precoCartao
+                                              ? formatInstallment(capEntry.precoCartao, PAYMENT_TERMS.maxInstallments)
+                                              : ''}
+                                          </div>
+                                        </>
+                                      ) : (
+                                        <span className="text-[11.5px] font-medium text-[#0066CC]">
+                                          Confirmar via WhatsApp
+                                        </span>
+                                      )}
+                                    </div>
                                   </button>
                                 );
                               })}
@@ -1531,6 +1669,10 @@ export function AppleCatalogModal({
                             <div className="grid grid-cols-2 gap-2.5">
                               {(['Lacrado', 'Seminovo'] as const).map((mode) => {
                                 const isSelected = detailCondition === mode;
+                                const modeStart = getStartingPrice(
+                                  activeProduct.variant.title,
+                                  mode === 'Lacrado' ? 'lacrado' : 'seminovo'
+                                );
                                 return (
                                   <button
                                     key={mode}
@@ -1547,11 +1689,16 @@ export function AppleCatalogModal({
                                         : 'border-black/[0.14] bg-white hover:border-black/[0.3]'
                                     }`}
                                   >
-                                    <div className="text-[14px] font-semibold text-[#1D1D1F]">{mode}</div>
+                                    <div className="flex items-baseline justify-between gap-1.5">
+                                      <span className="text-[14px] font-semibold text-[#1D1D1F]">{mode}</span>
+                                      <span className="text-[11.5px] font-semibold text-[#1D1D1F] tabular-nums">
+                                        {modeStart?.precoPix ? formatBRL(modeStart.precoPix) : 'WhatsApp'}
+                                      </span>
+                                    </div>
                                     <div className="text-[11px] text-[#6E6E73] mt-0.5 leading-snug">
                                       {mode === 'Lacrado'
                                         ? 'Caixa selada · Garantia Apple 1 ano'
-                                        : 'Auditado em 30 pontos · Garantia iPlease'}
+                                        : '6 meses de garantia · Bateria conforme estoque'}
                                     </div>
                                   </button>
                                 );
@@ -1633,6 +1780,56 @@ export function AppleCatalogModal({
                               </div>
                             </button>
                           </div>
+
+                          {includeTradeIn === true && (
+                            <div className="mt-3 p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.06] space-y-2.5">
+                              <label className="block text-[11.5px] font-medium text-[#1D1D1F]">
+                                Qual é o seu aparelho atual? (para estimar o abatimento)
+                              </label>
+                              <input
+                                type="text"
+                                list="iplease-tradein-models"
+                                value={tradeInDevice}
+                                onChange={(e) => setTradeInDevice(e.target.value)}
+                                placeholder="Ex: iPhone 13 Pro, iPhone 14, iPhone 15..."
+                                className="w-full h-10 px-3 rounded-xl bg-white border border-black/[0.12] text-[16px] sm:text-[13px] text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:border-[#0071E3]"
+                              />
+                              <datalist id="iplease-tradein-models">
+                                {TRADE_IN_SUGGESTIONS.map((m) => (
+                                  <option key={m} value={m} />
+                                ))}
+                              </datalist>
+
+                              {tradeInEstimate ? (
+                                <div className="text-[12px] text-[#1D1D1F] space-y-0.5 pt-0.5">
+                                  <div>
+                                    Abatimento estimado para <strong>{tradeInEstimate.modelo}</strong>:{' '}
+                                    <strong className="text-[#007A22] tabular-nums">
+                                      {formatRangeBRL(tradeInEstimate.min, tradeInEstimate.max)}
+                                    </strong>
+                                  </div>
+                                  {displayPrice?.precoPix && (
+                                    <div className="text-[11.5px] text-[#48484E] tabular-nums">
+                                      Diferença estimada no Pix:{' '}
+                                      <strong>
+                                        {formatRangeBRL(
+                                          Math.max(0, displayPrice.precoPix - tradeInEstimate.max),
+                                          Math.max(0, displayPrice.precoPix - tradeInEstimate.min)
+                                        )}
+                                      </strong>
+                                    </div>
+                                  )}
+                                  <div className="text-[10.5px] text-[#6E6E73]">
+                                    Valor final após avaliação na loja (saúde de bateria, tela e estado físico).
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-[11px] text-[#6E6E73]">
+                                  Informe seu modelo para ver uma estimativa — valor final após avaliação na loja.
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </section>
                       </div>
                     </div>
@@ -1770,6 +1967,37 @@ export function AppleCatalogModal({
                         </div>
 
                         <div className="lg:col-span-4 space-y-3">
+                          <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] space-y-1">
+                            {displayPrice?.precoPix ? (
+                              <>
+                                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6E6E73]">
+                                  {chosenOption ? 'Total estimado' : 'A partir de'}
+                                </div>
+                                <div className="text-[20px] font-semibold tracking-[-0.025em] text-[#1D1D1F] tabular-nums">
+                                  {formatBRL(displayPrice.precoPix)}{' '}
+                                  <span className="text-[12.5px] font-medium text-[#6E6E73]">no Pix</span>
+                                </div>
+                                {displayPrice.precoCartao && (
+                                  <div className="text-[12px] text-[#48484E] tabular-nums">
+                                    ou {formatInstallment(displayPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} ({formatBRL(displayPrice.precoCartao)})
+                                  </div>
+                                )}
+                                {tradeInEstimate && (
+                                  <div className="text-[11.5px] font-medium text-[#007A22] pt-1 border-t border-black/[0.05] tabular-nums">
+                                    Com {tradeInEstimate.modelo}: dif. {formatRangeBRL(Math.max(0, displayPrice.precoPix - tradeInEstimate.max), Math.max(0, displayPrice.precoPix - tradeInEstimate.min))}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="text-[13px] font-semibold text-[#0066CC]">
+                                Confirmar valor via WhatsApp
+                              </div>
+                            )}
+                            <div className="text-[10.5px] text-[#6E6E73] leading-snug pt-0.5">
+                              Todas as bandeiras · {PAYMENT_TERMS.referenceDisclaimer}
+                            </div>
+                          </div>
+
                           {justAddedToBag ? (
                             <div className="p-4 rounded-2xl bg-white border border-[#00A82D]/30 space-y-3">
                               <div className="flex items-center gap-2 text-[14px] font-semibold text-[#00A82D]">
@@ -1973,7 +2201,12 @@ export function AppleCatalogModal({
                           ref={ecoCarouselRef}
                           className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 -mx-5 px-5 sm:mx-0 sm:px-0"
                         >
-                          {ecosystemCarouselItems.map((rel) => (
+                          {ecosystemCarouselItems.map((rel) => {
+                            const relStart = getStartingPrice(
+                              rel.variant.title,
+                              rel.condition === 'seminovo' ? 'seminovo' : 'lacrado'
+                            );
+                            return (
                             <button
                               key={rel.uid}
                               type="button"
@@ -1997,11 +2230,14 @@ export function AppleCatalogModal({
                                   {rel.variant.title}
                                 </div>
                                 <div className="text-[11.5px] text-[#6E6E73] line-clamp-1 mt-0.5">
-                                  {rel.variant.specLine}
+                                  {relStart?.precoPix
+                                    ? `A partir de ${formatBRL(relStart.precoPix)} no Pix`
+                                    : rel.variant.specLine}
                                 </div>
                               </div>
                             </button>
-                          ))}
+                            );
+                          })}
                         </div>
                       </section>
                     )}
@@ -2142,6 +2378,13 @@ export function AppleCatalogModal({
                         aura: 'rgba(29,29,31,0.12)',
                       };
                       const isCompared = compareUids.includes(item.uid);
+                      const cardCond: PricingCondition =
+                        conditionFilter === 'seminovo' && item.supportsSeminovo
+                          ? 'seminovo'
+                          : item.condition === 'seminovo'
+                          ? 'seminovo'
+                          : 'lacrado';
+                      const cardStartPrice = getStartingPrice(item.variant.title, cardCond);
 
                       return (
                         <article
@@ -2221,7 +2464,7 @@ export function AppleCatalogModal({
                                               [item.uid]: idx,
                                             }))
                                           }
-                                          className={`w-4 h-4 rounded-full p-[1.5px] transition-transform cursor-pointer ${
+                                          className={`relative before:content-[''] before:absolute before:-inset-2.5 w-4 h-4 rounded-full p-[1.5px] transition-transform cursor-pointer ${
                                             active
                                               ? 'ring-[1.5px] ring-[#1D1D1F] ring-offset-1 scale-110'
                                               : 'hover:scale-110'
@@ -2259,6 +2502,34 @@ export function AppleCatalogModal({
                                   {item.variant.options.slice(0, 4).join(' · ')}
                                 </div>
                               )}
+
+                              <div className="mt-3 pt-2.5 border-t border-black/[0.06]">
+                                {cardStartPrice?.precoPix ? (
+                                  <>
+                                    <div className="text-[13px] text-[#1D1D1F] leading-tight">
+                                      A partir de{' '}
+                                      <strong className="font-semibold tabular-nums">
+                                        {formatBRL(cardStartPrice.precoPix)}
+                                      </strong>{' '}
+                                      <span className="text-[11.5px] text-[#6E6E73]">no Pix</span>
+                                    </div>
+                                    {cardStartPrice.precoCartao && (
+                                      <div className="text-[11px] text-[#6E6E73] mt-0.5 tabular-nums">
+                                        ou {formatInstallment(cardStartPrice.precoCartao, PAYMENT_TERMS.maxInstallments)} no cartão
+                                      </div>
+                                    )}
+                                  </>
+                                ) : (
+                                  <div className="text-[12px] font-medium text-[#0066CC]">
+                                    Confirmar via WhatsApp
+                                  </div>
+                                )}
+                                {cardCond === 'seminovo' && (
+                                  <div className="text-[10.5px] font-medium text-[#007A22] mt-1">
+                                    Bateria conforme estoque · 6 meses de garantia
+                                  </div>
+                                )}
+                              </div>
                             </div>
 
                             <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2">

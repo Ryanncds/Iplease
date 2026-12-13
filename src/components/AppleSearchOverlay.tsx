@@ -7,12 +7,15 @@ import {
   searchCatalogItems,
   type FlatCatalogItem,
 } from '../lib/catalogSearch';
+import { getStartingPrice } from '../data/pricing';
+import { formatBRL } from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
 
 export interface CatalogOpenParams {
   query?: string;
   category?: string;
   productUid?: string;
+  viewMode?: 'buy' | 'explore';
 }
 
 interface AppleSearchOverlayProps {
@@ -38,13 +41,13 @@ const QUICK_LINKS: Array<{
   { label: 'Apple Watch Ultra & Series', action: 'catalog', category: 'Apple Watch' },
   { label: 'AirPods Pro 3 & Max', action: 'catalog', category: 'AirPods' },
   { label: 'Simular Troca Inteligente', action: 'section', sectionHref: '#upgrade' },
-  { label: 'Unidades SP · Jundiaí & Campo Limpo Paulista', action: 'section', sectionHref: '#experiencia' },
+  { label: 'Unidades · Jundiaí e Campo Limpo Paulista', action: 'section', sectionHref: '#experiencia' },
 ];
 
 const FEATURED_SPOTLIGHT_TITLES = [
   'iPhone 18 Pro Max',
   'iPhone 17 Pro Max',
-  'MacBook Air M4',
+  'MacBook Air',
   'AirPods Pro 3',
 ];
 
@@ -172,10 +175,15 @@ export function AppleSearchOverlay({
   return (
     <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          key="apple-search-overlay-root"
           role="dialog"
           aria-modal="true"
           aria-label="Buscar na iPlease"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.18, ease: APPLE_EASE } }}
+          exit={{ opacity: 0, transition: { duration: 0.16, ease: APPLE_EASE } }}
+          style={{ pointerEvents: 'auto' }}
           className="fixed inset-0 z-[65]"
         >
           {/* Backdrop blur Apple sobre o site (desktop) */}
@@ -224,7 +232,7 @@ export function AppleSearchOverlay({
             </div>
 
             <div className="w-full max-w-[980px] mx-auto px-6 sm:px-8 pt-2 md:pt-8 pb-[max(32px,env(safe-area-inset-bottom))] md:pb-10">
-              {/* Campo de busca estilo Apple GlobalNav */}
+                {/* Campo de busca estilo Apple GlobalNav */}
               <div className="flex items-center gap-3 pb-4 border-b border-black/[0.08]">
                 <Search className="w-5 h-5 md:w-6 md:h-6 text-[#6E6E73] shrink-0 stroke-[1.8]" />
                 <input
@@ -248,7 +256,7 @@ export function AppleSearchOverlay({
                       inputRef.current?.focus();
                     }}
                     aria-label="Limpar busca"
-                    className="w-7 h-7 rounded-full bg-black/[0.07] hover:bg-black/[0.12] text-[#1D1D1F] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    className="relative before:content-[''] before:absolute before:-inset-2 w-7 h-7 rounded-full bg-black/[0.07] hover:bg-black/[0.12] text-[#1D1D1F] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5 stroke-[2.2]" />
                   </button>
@@ -281,10 +289,10 @@ export function AppleSearchOverlay({
                           <button
                             type="button"
                             onClick={() => handleQuickLink(link)}
-                            className="group w-full py-2 px-2 -mx-2 rounded-xl hover:bg-black/[0.04] flex items-center gap-2.5 text-left text-[15px] font-medium text-[#1D1D1F] transition-colors cursor-pointer"
+                            className="group w-full min-h-[44px] sm:min-h-0 py-2 px-2 -mx-2 rounded-xl hover:bg-black/[0.04] flex items-center gap-2.5 text-left text-[15px] font-medium text-[#1D1D1F] transition-colors cursor-pointer"
                           >
                             <ArrowRight className="w-3.5 h-3.5 text-[#86868B] group-hover:text-[#0071E3] group-hover:translate-x-0.5 transition-all shrink-0" />
-                            <span className="truncate">{link.label}</span>
+                            <span className="leading-snug">{link.label}</span>
                           </button>
                         </motion.li>
                       ))}
@@ -308,7 +316,12 @@ export function AppleSearchOverlay({
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      {spotlightItems.map((item, idx) => (
+                      {spotlightItems.map((item, idx) => {
+                        const startPrice = getStartingPrice(
+                          item.variant.title,
+                          item.condition === 'seminovo' ? 'seminovo' : 'lacrado'
+                        );
+                        return (
                         <motion.button
                           key={item.uid}
                           type="button"
@@ -326,7 +339,6 @@ export function AppleSearchOverlay({
                               src={item.variant.colors[0]?.image ?? item.variant.image}
                               alt={item.variant.title}
                               className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
-                              loading="lazy"
                               decoding="async"
                             />
                           </div>
@@ -338,11 +350,14 @@ export function AppleSearchOverlay({
                               {item.variant.title}
                             </div>
                             <div className="text-[11px] text-[#6E6E73] line-clamp-1 mt-0.5">
-                              {item.variant.options.slice(0, 3).join(' · ')}
+                              {startPrice?.precoPix
+                                ? `A partir de ${formatBRL(startPrice.precoPix)} no Pix`
+                                : item.variant.options.slice(0, 3).join(' · ')}
                             </div>
                           </div>
                         </motion.button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -366,6 +381,10 @@ export function AppleSearchOverlay({
                     {results.map((item, idx) => {
                       const isHighlighted = idx === activeIndex;
                       const thumb = item.variant.colors[0]?.image ?? item.variant.image;
+                      const startPrice = getStartingPrice(
+                        item.variant.title,
+                        item.condition === 'seminovo' ? 'seminovo' : 'lacrado'
+                      );
                       return (
                         <button
                           key={item.uid}
@@ -377,12 +396,13 @@ export function AppleSearchOverlay({
                           }`}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-12 h-12 rounded-xl bg-white border border-black/[0.06] flex items-center justify-center p-1.5 shrink-0">
+                            <div className="w-12 h-12 rounded-xl bg-[#F5F5F7] border border-black/[0.06] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
                               <img
                                 src={thumb}
                                 alt={item.variant.title}
                                 className="max-h-full max-w-full object-contain"
                                 decoding="async"
+                                loading="eager"
                               />
                             </div>
                             <div className="min-w-0">
@@ -395,7 +415,9 @@ export function AppleSearchOverlay({
                                 </span>
                               </div>
                               <div className="text-[12px] text-[#6E6E73] truncate mt-0.5">
-                                {item.variant.specLine}
+                                {startPrice?.precoPix
+                                  ? `A partir de ${formatBRL(startPrice.precoPix)} no Pix · ${item.variant.specLine}`
+                                  : `Confirmar via WhatsApp · ${item.variant.specLine}`}
                               </div>
                             </div>
                           </div>
@@ -476,7 +498,7 @@ export function AppleSearchOverlay({
               )}
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

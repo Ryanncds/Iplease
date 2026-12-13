@@ -9,6 +9,7 @@ export interface BagItem {
   storage: string;
   condition: string;
   includeTradeIn: boolean;
+  tradeInDevice?: string;
   quantity: number;
 }
 
@@ -96,7 +97,7 @@ export function addItemToBag(item: Omit<BagItem, 'bagId' | 'quantity'>): BagItem
     item.colorName,
     item.storage,
     item.condition,
-    item.includeTradeIn ? 'troca' : 'direto',
+    item.includeTradeIn ? `troca:${item.tradeInDevice ?? ''}` : 'direto',
   ]
     .join('__')
     .toLowerCase();
@@ -234,7 +235,7 @@ const EDITORIAL_GALLERIES: Record<string, EditorialSlide[]> = {
   'iphone-16-pro': [
     { src: '/editorial/iphone-16-pro-gal-1.webp', caption: 'iPhone 16 Pro em Titânio Deserto frente e verso', darkBg: true },
     { src: '/editorial/iphone-16-pro-gal-2.webp', caption: 'Quatro acabamentos em titânio grau 5', darkBg: true },
-    { src: '/editorial/iphone-16-pro-gal-3.webp', caption: 'Câmera tripla Pro de 48 MP com vídeo 4K 120 qps', darkBg: true },
+    { src: '/editorial/iphone-16-pro-gal-3.webp', caption: 'Câmera tripla Pro de 48 MP com vídeo 4K 120 fps', darkBg: true },
   ],
   'iphone-16e': [
     { src: '/editorial/iphone-16e-gal-1.webp', caption: 'iPhone 16e com tela OLED 6,1" e Face ID', darkBg: false },

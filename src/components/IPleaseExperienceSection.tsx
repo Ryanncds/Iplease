@@ -1,6 +1,7 @@
-import { ArrowUpRight, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { PhysicsRgbText } from './PhysicsRgbText';
-import { buildWhatsAppUrl } from '../data/iplease';
+import { buildWhatsAppUrl, FAQ_ITEMS } from '../data/iplease';
 import { dispatchFooterContext } from '../lib/footerContext';
 
 interface IPleaseExperienceSectionProps {
@@ -8,6 +9,7 @@ interface IPleaseExperienceSectionProps {
 }
 
 export function IPleaseExperienceSection({ onOpenDrawer }: IPleaseExperienceSectionProps) {
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const emitClosingContext = () => {
     dispatchFooterContext({
       id: 'closing-iplease',
@@ -195,6 +197,46 @@ export function IPleaseExperienceSection({ onOpenDrawer }: IPleaseExperienceSect
             </svg>
             <PhysicsRgbText palette="intelligence">@ipleaseoficial</PhysicsRgbText>
           </a>
+        </div>
+
+        {/* FAQ direto na home (mesmos dados do configurador, padrão editorial limpo) */}
+        <div className="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-black/[0.08] text-left max-w-[760px] mx-auto">
+          <div className="text-center mb-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
+              Dúvidas frequentes
+            </p>
+            <h3 className="mt-1.5 text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+              Preços, troca, garantia e assistência.
+            </h3>
+          </div>
+
+          <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={item.q}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    className="w-full min-h-[48px] py-3.5 sm:py-4 flex items-center justify-between gap-4 text-left text-[14px] sm:text-[15px] font-medium text-[#1D1D1F] hover:text-black cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 text-[#6E6E73] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <p className="pb-4 pr-6 text-[13px] sm:text-[14px] leading-relaxed text-[#6E6E73]">
+                      {item.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

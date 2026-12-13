@@ -223,7 +223,7 @@ export function AppleDotNavPill({
               aria-label={`Ir para ${item.label}`}
               title={item.label}
               onClick={() => onSelect(idx)}
-              className="relative h-8 inline-flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] rounded-full"
+              className="relative before:content-[''] before:absolute before:-inset-y-2 before:-inset-x-1.5 h-8 inline-flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] rounded-full"
             >
               <span
                 className="relative block h-2 rounded-full overflow-hidden"

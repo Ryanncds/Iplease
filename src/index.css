@@ -52,7 +52,14 @@ section[id] {
 h1, h2, h3 {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
   letter-spacing: -0.03em;
+  word-spacing: 0.04em;
   text-wrap: balance;
+}
+
+.font-display,
+[class*="tracking-[-0.03"],
+[class*="tracking-[-0.04"] {
+  word-spacing: 0.04em;
 }
 
 :focus-visible {
