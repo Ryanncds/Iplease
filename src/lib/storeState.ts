@@ -14,6 +14,7 @@ export interface BagItem {
 }
 
 export interface SavedItem {
+  savedId: string;
   productUid: string;
   title: string;
   category: string;
@@ -21,11 +22,24 @@ export interface SavedItem {
   image: string;
   colorName?: string;
   storage?: string;
+  condition?: string;
   savedAt: number;
+}
+
+export type BagPaymentPref = 'Pix à vista' | 'Cartão em até 18×';
+export type BagDeliveryPref =
+  | 'Retirada Golden Office Jundiaí'
+  | 'Retirada Campo Limpo Paulista'
+  | 'Envio segurado Brasil';
+
+export interface BagPreferences {
+  paymentPref: BagPaymentPref;
+  deliveryPref: BagDeliveryPref;
 }
 
 const BAG_KEY = 'iplease_bag_items_v1';
 const SAVED_KEY = 'iplease_saved_items_v2';
+const BAG_PREFS_KEY = 'iplease_bag_prefs_v1';
 export const STORE_CHANGE_EVENT = 'iplease-store-change';
 
 const UPDATED_CATALOG_V2_FILES = new Set([
@@ -38,9 +52,53 @@ const UPDATED_CATALOG_V2_FILES = new Set([
   '/catalog/iphone-15-pro-branco.webp',
   '/catalog/iphone-15-pro-preto.webp',
   '/catalog/iphone-15-verde.webp',
+  '/catalog/iphone-11-pro-cinza.webp',
   '/catalog/iphone-11-pro-prateado.webp',
   '/catalog/iphone-11-pro-verde.webp',
+  '/catalog/macbook-air-azul.webp',
+  '/catalog/macbook-air-estelar.webp',
+  '/catalog/macbook-air-meianoite.webp',
 ]);
+
+function normKeyPart(value?: string | null): string {
+  return (value ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function buildBagId(item: {
+  productUid: string;
+  colorName?: string;
+  storage?: string;
+  condition?: string;
+  includeTradeIn?: boolean;
+  tradeInDevice?: string;
+}): string {
+  return [
+    normKeyPart(item.productUid),
+    normKeyPart(item.colorName),
+    normKeyPart(item.storage),
+    normKeyPart(item.condition),
+    item.includeTradeIn ? `troca:${normKeyPart(item.tradeInDevice)}` : 'direto',
+  ].join('__');
+}
+
+export function buildSavedId(item: {
+  productUid: string;
+  colorName?: string;
+  storage?: string;
+  condition?: string;
+}): string {
+  return [
+    normKeyPart(item.productUid),
+    normKeyPart(item.colorName),
+    normKeyPart(item.storage),
+    normKeyPart(item.condition),
+  ].join('__');
+}
 
 export function normalizeCatalogAssetUrl(url: string): string {
   if (!url) return url;
@@ -53,6 +111,48 @@ export function normalizeCatalogAssetUrl(url: string): string {
 
 let memoryBagCache: BagItem[] | null = null;
 let memorySavedCache: SavedItem[] | null = null;
+let memoryBagPrefsCache: BagPreferences | null = null;
+
+const DEFAULT_BAG_PREFS: BagPreferences = {
+  paymentPref: 'Cartão em até 18×',
+  deliveryPref: 'Retirada Golden Office Jundiaí',
+};
+
+export function readBagPreferences(): BagPreferences {
+  if (typeof window === 'undefined') return DEFAULT_BAG_PREFS;
+  try {
+    const raw = window.localStorage.getItem(BAG_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<BagPreferences>;
+      const paymentPref: BagPaymentPref =
+        parsed.paymentPref === 'Pix à vista' || parsed.paymentPref === 'Cartão em até 18×'
+          ? parsed.paymentPref
+          : DEFAULT_BAG_PREFS.paymentPref;
+      const deliveryPref: BagDeliveryPref =
+        parsed.deliveryPref === 'Retirada Golden Office Jundiaí' ||
+        parsed.deliveryPref === 'Retirada Campo Limpo Paulista' ||
+        parsed.deliveryPref === 'Envio segurado Brasil'
+          ? parsed.deliveryPref
+          : DEFAULT_BAG_PREFS.deliveryPref;
+      const next = { paymentPref, deliveryPref };
+      memoryBagPrefsCache = next;
+      return next;
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return memoryBagPrefsCache ?? DEFAULT_BAG_PREFS;
+}
+
+export function writeBagPreferences(prefs: BagPreferences): void {
+  memoryBagPrefsCache = prefs;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BAG_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage write errors
+  }
+}
 
 function notifyStoreChange() {
   if (typeof window !== 'undefined') {
@@ -64,12 +164,34 @@ export function readBagItems(): BagItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(BAG_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
+    if (!raw) {
+      memoryBagCache = [];
+      return [];
+    }
+    const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      const normalized = (parsed as BagItem[]).map((entry) => ({
-        ...entry,
-        image: normalizeCatalogAssetUrl(entry.image),
-      }));
+      const normalized = (parsed as BagItem[])
+        .filter((entry) => Boolean(entry && typeof entry.productUid === 'string' && entry.quantity > 0))
+        .map((entry) => {
+          const cleanCondition =
+            entry.condition && entry.condition.toLowerCase() === 'ecossistema'
+              ? 'Lacrado'
+              : entry.condition || 'Lacrado';
+          const canonicalBagId = buildBagId({
+            productUid: entry.productUid,
+            colorName: entry.colorName,
+            storage: entry.storage,
+            condition: cleanCondition,
+            includeTradeIn: entry.includeTradeIn,
+            tradeInDevice: entry.tradeInDevice,
+          });
+          return {
+            ...entry,
+            bagId: canonicalBagId,
+            condition: cleanCondition,
+            image: normalizeCatalogAssetUrl(entry.image),
+          };
+        });
       memoryBagCache = normalized;
       return normalized;
     }
@@ -92,22 +214,23 @@ export function writeBagItems(items: BagItem[]) {
 
 export function addItemToBag(item: Omit<BagItem, 'bagId' | 'quantity'>): BagItem[] {
   const current = readBagItems();
-  const bagId = [
-    item.productUid,
-    item.colorName,
-    item.storage,
-    item.condition,
-    item.includeTradeIn ? `troca:${item.tradeInDevice ?? ''}` : 'direto',
-  ]
-    .join('__')
-    .toLowerCase();
+  const cleanCondition =
+    item.condition && item.condition.toLowerCase() === 'ecossistema'
+      ? 'Lacrado'
+      : item.condition || 'Lacrado';
+  const normalizedItem = {
+    ...item,
+    condition: cleanCondition,
+    image: normalizeCatalogAssetUrl(item.image),
+  };
+  const bagId = buildBagId(normalizedItem);
 
   const existing = current.find((entry) => entry.bagId === bagId);
   const next = existing
     ? current.map((entry) =>
         entry.bagId === bagId ? { ...entry, quantity: entry.quantity + 1 } : entry
       )
-    : [{ ...item, bagId, quantity: 1 }, ...current];
+    : [{ ...normalizedItem, bagId, quantity: 1 }, ...current];
 
   writeBagItems(next);
   return next;
@@ -139,12 +262,19 @@ export function readSavedItems(): SavedItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(SAVED_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
+    if (!raw) {
+      memorySavedCache = [];
+      return [];
+    }
+    const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      const normalized = (parsed as SavedItem[]).map((entry) => ({
-        ...entry,
-        image: normalizeCatalogAssetUrl(entry.image),
-      }));
+      const normalized = (parsed as Partial<SavedItem>[])
+        .filter((entry): entry is SavedItem => Boolean(entry && typeof entry.productUid === 'string'))
+        .map((entry) => ({
+          ...entry,
+          savedId: entry.savedId || buildSavedId(entry),
+          image: normalizeCatalogAssetUrl(entry.image),
+        }));
       memorySavedCache = normalized;
       return normalized;
     }
@@ -154,15 +284,16 @@ export function readSavedItems(): SavedItem[] {
   return memorySavedCache ?? [];
 }
 
-export function toggleSavedItem(item: Omit<SavedItem, 'savedAt'>): {
+export function toggleSavedItem(item: Omit<SavedItem, 'savedAt' | 'savedId'>): {
   items: SavedItem[];
   saved: boolean;
 } {
   const current = readSavedItems();
-  const exists = current.some((entry) => entry.productUid === item.productUid);
+  const savedId = buildSavedId(item);
+  const exists = current.some((entry) => entry.savedId === savedId);
   const next = exists
-    ? current.filter((entry) => entry.productUid !== item.productUid)
-    : [{ ...item, savedAt: Date.now() }, ...current];
+    ? current.filter((entry) => entry.savedId !== savedId)
+    : [{ ...item, savedId, image: normalizeCatalogAssetUrl(item.image), savedAt: Date.now() }, ...current];
 
   memorySavedCache = next;
   if (typeof window !== 'undefined') {
@@ -177,8 +308,10 @@ export function toggleSavedItem(item: Omit<SavedItem, 'savedAt'>): {
   return { items: next, saved: !exists };
 }
 
-export function removeSavedItem(productUid: string): SavedItem[] {
-  const next = readSavedItems().filter((entry) => entry.productUid !== productUid);
+export function removeSavedItem(savedIdOrUid: string): SavedItem[] {
+  const next = readSavedItems().filter(
+    (entry) => entry.savedId !== savedIdOrUid && entry.productUid !== savedIdOrUid
+  );
   memorySavedCache = next;
   if (typeof window !== 'undefined') {
     try {

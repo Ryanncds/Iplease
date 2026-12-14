@@ -19,6 +19,7 @@ import { evaluateTradeIn, getStartingPrice, getTradeInEstimate, PAYMENT_TERMS } 
 import { formatBRL, formatInstallment, formatRangeBRL } from '../lib/pricingFormat';
 import { dispatchFooterContext, IPLEASE_NAVIGATE_EVENT, type IPleaseNavigateDetail } from '../lib/footerContext';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { PhysicsRgbText } from './PhysicsRgbText';
 
 interface UpgradeAndReasonsProps {
@@ -843,133 +844,7 @@ const TARGET_MODELS: ComparePhoneSpec[] = [
     tierLabel: 'Topo da linha · Máxima bateria',
     group: 'lacrado',
   },
-  // SEMINOVOS (linha completa do iPhone 18 Pro Max até o iPhone 11)
-  {
-    id: 'semi-iphone-18-pro-max',
-    label: 'iPhone 18 Pro Max (Seminovo)',
-    year: 2026,
-    image: '/catalog/iphone-18-pro-bordo.webp',
-    screenSize: '6,9"',
-    display: 'OLED ProMotion 120 Hz · Tela máxima 6,9"',
-    refreshHz: 120,
-    chip: 'Chip A20 Pro · Neural Engine',
-    perfScore: 320,
-    camera: 'Sistema Pro Triplo 48 MP + Zoom Óptico Pro',
-    batteryHours: 40,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Topo da linha',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-18-pro',
-    label: 'iPhone 18 Pro (Seminovo)',
-    year: 2026,
-    image: '/catalog/iphone-18-pro-glacial.webp',
-    screenSize: '6,3"',
-    display: 'OLED ProMotion 120 Hz · Antirreflexo',
-    refreshHz: 120,
-    chip: 'Chip A20 Pro · Neural Engine',
-    perfScore: 315,
-    camera: 'Sistema Pro Triplo 48 MP',
-    batteryHours: 35,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Geração Pro 6,3"',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-duo',
-    label: 'iPhone Duo (Seminovo)',
-    year: 2026,
-    image: '/catalog/iphone-duo-branco-estrela.webp',
-    screenSize: '7,8"',
-    display: 'OLED Dobrável ProMotion 120 Hz',
-    refreshHz: 120,
-    chip: 'Chip A20 Pro · Neural Engine',
-    perfScore: 316,
-    camera: 'Sistema Duplo Fusion 48 MP Pro',
-    batteryHours: 36,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Tela dobrável 7,8"',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-17-pro-max',
-    label: 'iPhone 17 Pro Max (Seminovo)',
-    year: 2025,
-    image: '/catalog/iphone-17-pro-prateado.webp',
-    screenSize: '6,9"',
-    display: 'OLED ProMotion 120 Hz · Antirreflexo',
-    refreshHz: 120,
-    chip: 'Chip A19 Pro · Câmara de Vapor',
-    perfScore: 290,
-    camera: 'Tripla 48 MP Pro + Teleobjetiva 48 MP',
-    batteryHours: 37,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Unibody 6,9"',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-17-pro',
-    label: 'iPhone 17 Pro (Seminovo)',
-    year: 2025,
-    image: '/catalog/iphone-17-pro-laranja.webp',
-    screenSize: '6,3"',
-    display: 'OLED ProMotion 120 Hz · Antirreflexo',
-    refreshHz: 120,
-    chip: 'Chip A19 Pro · Câmara de Vapor',
-    perfScore: 285,
-    camera: 'Tripla 48 MP Pro + Teleobjetiva 48 MP',
-    batteryHours: 33,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Potência Pro',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-17-air',
-    label: 'iPhone Air (Seminovo)',
-    year: 2025,
-    image: '/catalog/iphone-17-air-azul.webp',
-    screenSize: '6,5"',
-    display: 'OLED ProMotion 120 Hz · 5,64 mm ultrafino',
-    refreshHz: 120,
-    chip: 'Chip A19 · Design em Titânio',
-    perfScore: 260,
-    camera: 'Fusion 48 MP com Teleobjetiva 2x',
-    batteryHours: 28,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · Ultrafino 5,64 mm',
-    group: 'seminovo',
-  },
-  {
-    id: 'semi-iphone-17',
-    label: 'iPhone 17 (Seminovo)',
-    year: 2025,
-    image: '/catalog/iphone-17-azul-nevoa.webp',
-    screenSize: '6,3"',
-    display: 'OLED ProMotion 120 Hz · Brilho Pro',
-    refreshHz: 120,
-    chip: 'Chip A19 · Apple Intelligence',
-    perfScore: 256,
-    camera: 'Dupla Fusion 48 MP + Frontal 24 MP',
-    batteryHours: 29,
-    port: 'USB-C',
-    appleIntelligence: true,
-    baseStorage: '256 GB',
-    tierLabel: 'Seminovo · 120 Hz + A19',
-    group: 'seminovo',
-  },
+  // SEMINOVOS (somente modelos com disponibilidade real de seminovo: linha 16 até linha 11)
   {
     id: 'semi-iphone-16-pro-max',
     label: 'iPhone 16 Pro Max (Seminovo)',
@@ -1511,6 +1386,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
   const targetPickerRef = useRef<HTMLDivElement | null>(null);
   const mobileSheetRef = useRef<HTMLDivElement | null>(null);
   const [activeCard, setActiveCard] = useState<AppleEditorialCard | null>(null);
+  const reasonModalRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(reasonModalRef, Boolean(activeCard));
 
   useEffect(() => {
     if (!currentPopoverOpen && !targetPopoverOpen) return;
@@ -1706,18 +1583,17 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
         : 'Chip superior';
 
     const currentTradeIn = getTradeInEstimate(currentModel.label);
-    const targetCondition: 'lacrado' | 'seminovo' = targetModel.tierLabel
-      .toLowerCase()
-      .includes('seminovo')
+    const targetCondition: 'lacrado' | 'seminovo' = targetModel.group === 'seminovo'
       ? 'seminovo'
       : 'lacrado';
-    const targetStarting =
-      getStartingPrice(targetModel.label, targetCondition) ??
-      getStartingPrice(targetModel.label);
+    const pricingTargetName = targetModel.label
+      .replace(/\s*\((Seminovo|Dobrável)\)\s*/gi, '')
+      .trim();
+    const targetStarting = getStartingPrice(pricingTargetName, targetCondition);
     const targetPix = targetStarting?.precoPix ?? null;
     const targetCartao = targetStarting?.precoCartao ?? null;
     const tradeInEval = evaluateTradeIn({
-      targetModel: targetModel.label,
+      targetModel: pricingTargetName,
       targetCondition,
       targetPix,
       targetCartao,
@@ -2094,6 +1970,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
           <AnimatePresence mode="wait">
             {activeCard && (
               <motion.div
+                ref={reasonModalRef}
+                tabIndex={-1}
                 key={`iplease-reason-backdrop-${activeCard.id}`}
                 role="dialog"
                 aria-modal="true"
@@ -2290,7 +2168,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       </button>
                     </div>
 
-                    <div className="py-1.5 max-h-[268px] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="relative">
+                    <div className="py-1.5 max-h-[268px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(29,29,31,0.28)_transparent] pr-0.5">
                       {CURRENT_MODELS.filter((m) =>
                         currentEraTab === 'recente' ? m.year >= 2023 : m.year <= 2022
                       ).map((m) => {
@@ -2316,6 +2195,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                           </button>
                         );
                       })}
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white via-white/80 to-transparent" />
                     </div>
                   </div>
                 )}
@@ -2398,7 +2279,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                       </button>
                     </div>
 
-                    <div className="py-1.5 max-h-[268px] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="relative">
+                    <div className="py-1.5 max-h-[268px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(29,29,31,0.28)_transparent] pr-0.5">
                       {TARGET_MODELS.filter((m) => (m.group ?? 'lacrado') === targetGroupTab).map((m) => {
                         const picked = m.id === targetModel.id;
                         return (
@@ -2420,6 +2302,8 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                           </button>
                         );
                       })}
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white via-white/80 to-transparent" />
                     </div>
                   </div>
                 )}
@@ -3012,9 +2896,11 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
           >
             {loopedCards.map((card, idx) => {
               const isDark = card.surface === 'dark';
+              const isClone = idx >= EDITORIAL_CARDS.length;
               return (
                 <article
                   key={`${card.id}-${idx}`}
+                  aria-hidden={isClone || undefined}
                   onClick={() => handleOpenCard(card)}
                   className={`group relative shrink-0 w-[300px] sm:w-[370px] h-[430px] sm:h-[470px] rounded-[24px] overflow-hidden p-7 sm:p-8 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 cursor-pointer ${
                     isDark
@@ -3056,6 +2942,7 @@ export function UpgradeAndReasons({ onOpenDrawer }: UpgradeAndReasonsProps) {
                   {/* Botão "+" estilo Apple: transição 100% CSS GPU (zero piscada no carrossel infinito!) */}
                   <button
                     type="button"
+                    tabIndex={isClone ? -1 : 0}
                     aria-label={`Ver detalhes sobre ${card.category}`}
                     onClick={(e) => {
                       e.stopPropagation();

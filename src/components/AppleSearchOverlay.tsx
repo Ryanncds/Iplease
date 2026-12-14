@@ -5,18 +5,26 @@ import {
   FLAT_CATALOG_ITEMS,
   findCatalogItemByTitle,
   searchCatalogItems,
+  searchServiceShortcuts,
+  suggestClosestSearchTerm,
   type FlatCatalogItem,
 } from '../lib/catalogSearch';
-import { getStartingPrice } from '../data/pricing';
+import { resolveProductStartingPrice } from '../data/pricing';
 import { formatBRL } from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export interface CatalogOpenParams {
   query?: string;
   category?: string;
   condition?: 'todos' | 'lacrado' | 'seminovo';
   productUid?: string;
+  colorName?: string;
+  storage?: string;
+  includeTradeIn?: boolean;
+  tradeInDevice?: string;
   viewMode?: 'buy' | 'explore';
+  invalidNotice?: string;
 }
 
 interface AppleSearchOverlayProps {
@@ -61,11 +69,24 @@ export function AppleSearchOverlay({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(dialogRef, open);
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
     return searchCatalogItems(query, { limit: 7 });
   }, [query]);
+
+  const serviceMatches = useMemo(() => {
+    if (!query.trim()) return [];
+    return searchServiceShortcuts(query);
+  }, [query]);
+
+  const closestSuggestion = useMemo(() => {
+    if (!query.trim() || results.length > 0 || serviceMatches.length > 0) return null;
+    return suggestClosestSearchTerm(query);
+  }, [query, results.length, serviceMatches.length]);
 
   const totalMatches = useMemo(() => {
     if (!query.trim()) return FLAT_CATALOG_ITEMS.length;
@@ -140,11 +161,30 @@ export function AppleSearchOverlay({
       return;
     }
     if (link.action === 'section' && link.sectionHref) {
+      const targetHash = link.sectionHref;
       window.setTimeout(() => {
-        const el = document.querySelector(link.sectionHref!);
+        try {
+          window.history.pushState(null, '', `${window.location.pathname}${targetHash}`);
+        } catch {
+          // ignore
+        }
+        const el = document.querySelector(targetHash);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 120);
     }
+  };
+
+  const handleOpenSection = (sectionHref: string) => {
+    onClose();
+    window.setTimeout(() => {
+      try {
+        window.history.pushState(null, '', `${window.location.pathname}${sectionHref}`);
+      } catch {
+        // ignore
+      }
+      const el = document.querySelector(sectionHref);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -177,6 +217,7 @@ export function AppleSearchOverlay({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={dialogRef}
           key="apple-search-overlay-root"
           role="dialog"
           aria-modal="true"
@@ -318,10 +359,11 @@ export function AppleSearchOverlay({
 
                     <div className="grid grid-cols-2 gap-3">
                       {spotlightItems.map((item, idx) => {
-                        const startPrice = getStartingPrice(
+                        const startPrice = resolveProductStartingPrice(
                           item.variant.title,
-                          item.condition === 'seminovo' ? 'seminovo' : 'lacrado'
-                        );
+                          item.supportsLacrado ? 'lacrado' : 'seminovo',
+                          true
+                        )?.price ?? null;
                         return (
                         <motion.button
                           key={item.uid}
@@ -362,8 +404,41 @@ export function AppleSearchOverlay({
                     </div>
                   </div>
                 </div>
-              ) : results.length > 0 ? (
+              ) : results.length > 0 || serviceMatches.length > 0 ? (
                 <div className="pt-6">
+                  {serviceMatches.length > 0 && (
+                    <div className="mb-4 space-y-1.5">
+                      <div className="text-[12px] font-medium text-[#6E6E73] mb-2">
+                        Serviços iPlease®
+                      </div>
+                      {serviceMatches.map((srv) => (
+                        <button
+                          key={srv.id}
+                          type="button"
+                          onClick={() => handleOpenSection(srv.sectionHref)}
+                          className="w-full p-3 rounded-2xl bg-[#F5F5F7] hover:bg-black/[0.06] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[14.5px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                                {srv.title}
+                              </span>
+                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white text-[#48484E]">
+                                {srv.category}
+                              </span>
+                            </div>
+                            <div className="text-[12px] text-[#6E6E73] mt-0.5 truncate">
+                              {srv.subtitle}
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-[#86868B] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {results.length > 0 && (
+                  <>
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[12px] font-medium text-[#6E6E73]">
                       Resultados sugeridos ({totalMatches})
@@ -382,10 +457,11 @@ export function AppleSearchOverlay({
                     {results.map((item, idx) => {
                       const isHighlighted = idx === activeIndex;
                       const thumb = item.variant.colors[0]?.image ?? item.variant.image;
-                      const startPrice = getStartingPrice(
+                      const startPrice = resolveProductStartingPrice(
                         item.variant.title,
-                        item.condition === 'seminovo' ? 'seminovo' : 'lacrado'
-                      );
+                        item.supportsLacrado ? 'lacrado' : 'seminovo',
+                        true
+                      )?.price ?? null;
                       return (
                         <button
                           key={item.uid}
@@ -459,16 +535,31 @@ export function AppleSearchOverlay({
                       }}
                       className="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium text-[#0071E3] hover:underline cursor-pointer"
                     >
-                      <span>Consultar "{query.trim()}" direto no WhatsApp</span>
+                      <span>Consultar &ldquo;{query.trim()}&rdquo; direto no WhatsApp</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
+                  </>
+                  )}
                 </div>
               ) : (
                 <div className="py-10 text-center space-y-4">
                   <div className="text-[17px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-                    Nenhum modelo encontrado para "{query.trim()}"
+                    Nenhum modelo encontrado para &ldquo;{query.trim()}&rdquo;
                   </div>
+                  {closestSuggestion && (
+                    <p className="text-[13.5px] text-[#48484E]">
+                      Você quis dizer{' '}
+                      <button
+                        type="button"
+                        onClick={() => setQuery(closestSuggestion)}
+                        className="font-semibold text-[#0071E3] hover:underline cursor-pointer"
+                      >
+                        {closestSuggestion}
+                      </button>
+                      ?
+                    </p>
+                  )}
                   <p className="text-[13px] text-[#6E6E73] max-w-md mx-auto">
                     Nosso estoque gira todos os dias. Você pode explorar o catálogo completo ou consultar esse modelo direto com a equipe iPlease®.
                   </p>

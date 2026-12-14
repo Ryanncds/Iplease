@@ -168,6 +168,17 @@ export function Navbar({
 
     onEnsureBelowFold?.();
 
+    if (href.startsWith('#')) {
+      try {
+        const nextUrl = `${window.location.pathname}${href}`;
+        if (`${window.location.pathname}${window.location.hash}` !== nextUrl) {
+          window.history.pushState({ ipleaseSection: href }, '', nextUrl);
+        }
+      } catch {
+        // ignore restricted history environments
+      }
+    }
+
     const scrollToTarget = () => {
       const target = document.querySelector(href);
       if (target) {
@@ -268,9 +279,17 @@ export function Navbar({
           {/* Logo original iPlease® preservada */}
           <a
             href="#topo"
+            aria-label="iPlease"
             onClick={(e) => {
               e.preventDefault();
               setMobileMenuOpen(false);
+              try {
+                if (window.location.hash) {
+                  window.history.pushState({ ipleaseSection: '#topo' }, '', window.location.pathname || '/');
+                }
+              } catch {
+                // ignore
+              }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             aria-hidden={mobileMenuOpen}
@@ -281,16 +300,16 @@ export function Navbar({
                 : 'opacity-100 delay-150 md:delay-0'
             }`}
           >
-            <span className="font-light text-[#00A82D]">i</span>
-            <span className="font-semibold">Pleas</span>
-            <span className="relative inline-block leading-none font-semibold">
+            <span aria-hidden="true" className="font-light text-[#00A82D]">i</span>
+            <span aria-hidden="true" className="font-semibold">Pleas</span>
+            <span aria-hidden="true" className="relative inline-block leading-none font-semibold">
               e
               <HolidaySantaHat
                 className="absolute rotate-[4deg]"
                 style={{ width: '0.74em', height: 'auto', top: '-0.06em', right: '-0.26em' }}
               />
             </span>
-            <sup className="text-[0.52em] opacity-45 ml-1 font-normal">®</sup>
+            <sup aria-hidden="true" className="text-[0.52em] opacity-45 ml-1 font-normal">®</sup>
           </a>
 
           {/* Links centrais Desktop estilo Apple GlobalNav */}

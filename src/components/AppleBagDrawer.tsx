@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -14,25 +14,39 @@ import { buildWhatsAppUrl } from '../data/iplease';
 import { getCapacityPrice, getStartingPrice, PAYMENT_TERMS } from '../data/pricing';
 import { formatBRL, formatInstallment } from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   STORE_CHANGE_EVENT,
   readBagItems,
+  readBagPreferences,
   readSavedItems,
   removeBagItem,
   removeSavedItem,
   updateBagItemQuantity,
+  writeBagPreferences,
+  type BagDeliveryPref,
   type BagItem,
+  type BagPaymentPref,
   type SavedItem,
 } from '../lib/storeState';
 
 export type BagDrawerTab = 'bag' | 'saved';
+
+export interface BagProductOpenTarget {
+  productUid: string;
+  colorName?: string;
+  storage?: string;
+  condition?: 'lacrado' | 'seminovo';
+  includeTradeIn?: boolean;
+  tradeInDevice?: string;
+}
 
 interface AppleBagDrawerProps {
   open: boolean;
   initialTab?: BagDrawerTab;
   onClose: () => void;
   onContinueShopping: () => void;
-  onOpenProduct: (productUid: string) => void;
+  onOpenProduct: (target: BagProductOpenTarget) => void;
   onOpenReserveDrawer: (presetModel?: string) => void;
 }
 
@@ -49,10 +63,16 @@ export function AppleBagDrawer({
   const [activeTab, setActiveTab] = useState<BagDrawerTab>(initialTab);
   const [bagItems, setBagItems] = useState<BagItem[]>(() => readBagItems());
   const [savedItems, setSavedItems] = useState<SavedItem[]>(() => readSavedItems());
-  const [paymentPref, setPaymentPref] = useState<'Pix à vista' | 'Cartão em até 18×'>('Cartão em até 18×');
-  const [deliveryPref, setDeliveryPref] = useState<
-    'Retirada Golden Office Jundiaí' | 'Retirada Campo Limpo Paulista' | 'Envio segurado Brasil'
-  >('Retirada Golden Office Jundiaí');
+  const initialPrefs = readBagPreferences();
+  const [paymentPref, setPaymentPref] = useState<BagPaymentPref>(initialPrefs.paymentPref);
+  const [deliveryPref, setDeliveryPref] = useState<BagDeliveryPref>(initialPrefs.deliveryPref);
+  const drawerRootRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(drawerRootRef, open);
+
+  useEffect(() => {
+    writeBagPreferences({ paymentPref, deliveryPref });
+  }, [paymentPref, deliveryPref]);
 
   useEffect(() => {
     if (open) {
@@ -92,11 +112,10 @@ export function AppleBagDrawer({
 
   const pricedLines = bagItems.map((item) => {
     const cond: 'lacrado' | 'seminovo' =
-      item.condition === 'Seminovo' ? 'seminovo' : 'lacrado';
-    const capPrice =
-      getCapacityPrice(item.title, item.storage || '', cond) ??
-      getStartingPrice(item.title, cond) ??
-      getStartingPrice(item.title);
+      item.condition.toLowerCase().includes('seminovo') ? 'seminovo' : 'lacrado';
+    const capPrice = item.storage
+      ? getCapacityPrice(item.title, item.storage, cond)
+      : getStartingPrice(item.title, cond);
     const unitPix = capPrice?.precoPix ?? null;
     const unitCartao = capPrice?.precoCartao ?? null;
     const linePix = unitPix !== null ? unitPix * item.quantity : null;
@@ -107,14 +126,17 @@ export function AppleBagDrawer({
   const subtotalPix = pricedLines.reduce((acc, p) => acc + (p.linePix ?? 0), 0);
   const subtotalCartao = pricedLines.reduce((acc, p) => acc + (p.lineCartao ?? 0), 0);
   const hasPricedItems = pricedLines.some((p) => p.linePix !== null);
-  const hasUnpricedItems = pricedLines.some((p) => p.linePix === null);
+  const unpricedCount = pricedLines.reduce((acc, p) => acc + (p.linePix === null ? p.item.quantity : 0), 0);
+  const hasUnpricedItems = unpricedCount > 0;
 
   const checkoutWhatsAppUrl = (() => {
     const lines = pricedLines.map(({ item, linePix, lineCartao }, idx) => {
+      const displayCond =
+        item.condition && item.condition.toLowerCase() !== 'ecossistema' ? item.condition : 'Lacrado';
       const specs = [
         item.colorName,
         item.storage,
-        item.condition,
+        displayCond,
         item.includeTradeIn
           ? item.tradeInDevice
             ? `Troca Inteligente (${item.tradeInDevice})`
@@ -129,11 +151,13 @@ export function AppleBagDrawer({
           : 'Confirmar valor via WhatsApp';
       return `${idx + 1}. ${item.quantity}× ${item.title} (${specs}) — ${priceText}`;
     });
+    const unpricedSuffix =
+      unpricedCount > 0
+        ? ` (+ ${unpricedCount} ${unpricedCount === 1 ? 'item' : 'itens'} a confirmar)`
+        : '';
     const totalsText = hasPricedItems
-      ? `\n\n• Subtotal referência Pix: ${formatBRL(subtotalPix)}\n• Subtotal referência cartão: ${formatBRL(subtotalCartao)} (${formatInstallment(subtotalCartao)})${
-          hasUnpricedItems ? ' (+ itens a confirmar)' : ''
-        }`
-      : '';
+      ? `\n\n• Subtotal referência Pix: ${formatBRL(subtotalPix)}${unpricedSuffix}\n• Subtotal referência cartão: ${formatBRL(subtotalCartao)} (${formatInstallment(subtotalCartao)})${unpricedSuffix}`
+      : `\n\n• Valor: ${unpricedCount} ${unpricedCount === 1 ? 'item' : 'itens'} a confirmar via WhatsApp`;
     const msg = `Olá equipe iPlease! Montei minha Sacola no site e quero finalizar a consulta/compra:\n\n${lines.join(
       '\n'
     )}${totalsText}\n\n• Pagamento: ${paymentPref}\n• Entrega: ${deliveryPref}\n• Cartões aceitos: ${PAYMENT_TERMS.acceptedBrands}\n\nPodem confirmar disponibilidade e condições de hoje?`;
@@ -144,6 +168,7 @@ export function AppleBagDrawer({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={drawerRootRef}
           key="apple-bag-drawer-root"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -247,7 +272,16 @@ export function AppleBagDrawer({
                                 type="button"
                                 onClick={() => {
                                   onClose();
-                                  onOpenProduct(item.productUid);
+                                  onOpenProduct({
+                                    productUid: item.productUid,
+                                    colorName: item.colorName,
+                                    storage: item.storage,
+                                    condition: item.condition.toLowerCase().includes('seminovo')
+                                      ? 'seminovo'
+                                      : 'lacrado',
+                                    includeTradeIn: item.includeTradeIn,
+                                    tradeInDevice: item.tradeInDevice,
+                                  });
                                 }}
                                 className="text-[15px] font-semibold tracking-[-0.02em] text-left hover:text-[#0071E3] transition-colors cursor-pointer"
                               >
@@ -268,7 +302,7 @@ export function AppleBagDrawer({
                                 {[item.colorName, item.storage].filter(Boolean).join(' · ')}
                               </div>
                               <div>
-                                {item.condition}
+                                {item.condition.toLowerCase() === 'ecossistema' ? 'Lacrado' : item.condition}
                                 {item.includeTradeIn
                                   ? item.tradeInDevice
                                     ? ` · Troca (${item.tradeInDevice})`
@@ -302,11 +336,10 @@ export function AppleBagDrawer({
 
                               {(() => {
                                 const cond: 'lacrado' | 'seminovo' =
-                                  item.condition === 'Seminovo' ? 'seminovo' : 'lacrado';
-                                const capPrice =
-                                  getCapacityPrice(item.title, item.storage || '', cond) ??
-                                  getStartingPrice(item.title, cond) ??
-                                  getStartingPrice(item.title);
+                                  item.condition.toLowerCase().includes('seminovo') ? 'seminovo' : 'lacrado';
+                                const capPrice = item.storage
+                                  ? getCapacityPrice(item.title, item.storage, cond)
+                                  : getStartingPrice(item.title, cond);
                                 if (!capPrice || capPrice.precoPix === null || capPrice.precoCartao === null) {
                                   return (
                                     <span className="text-[11px] font-medium text-[#0066CC] text-right">
@@ -427,7 +460,7 @@ export function AppleBagDrawer({
                 <div className="space-y-3">
                   {savedItems.map((item) => (
                     <div
-                      key={item.productUid}
+                      key={item.savedId}
                       className="p-4 rounded-2xl bg-white border border-black/[0.07] flex gap-3.5"
                     >
                       <div className="w-16 h-16 rounded-xl bg-[#F5F5F7] flex items-center justify-center p-2 shrink-0">
@@ -447,7 +480,7 @@ export function AppleBagDrawer({
                           </div>
                           <button
                             type="button"
-                            onClick={() => removeSavedItem(item.productUid)}
+                            onClick={() => removeSavedItem(item.savedId)}
                             aria-label={`Remover ${item.title} dos salvos`}
                             className="text-[#86868B] hover:text-[#1D1D1F] p-1 cursor-pointer"
                           >
@@ -455,13 +488,22 @@ export function AppleBagDrawer({
                           </button>
                         </div>
                         <div className="text-[12px] text-[#6E6E73] line-clamp-1 mt-0.5">
-                          {[item.colorName, item.storage].filter(Boolean).join(' · ') || item.specLine}
+                          {[item.colorName, item.storage, item.condition].filter(Boolean).join(' · ') || item.specLine}
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             onClose();
-                            onOpenProduct(item.productUid);
+                            onOpenProduct({
+                              productUid: item.productUid,
+                              colorName: item.colorName,
+                              storage: item.storage,
+                              condition: item.condition?.toLowerCase().includes('seminovo')
+                                ? 'seminovo'
+                                : item.condition
+                                ? 'lacrado'
+                                : undefined,
+                            });
                           }}
                           className="mt-3 h-8 px-3.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition-colors cursor-pointer"
                         >
@@ -489,23 +531,33 @@ export function AppleBagDrawer({
             {/* Footer fixo com Finalizar Compra / Continuar Comprando */}
             {activeTab === 'bag' && bagItems.length > 0 && (
               <div className="shrink-0 p-5 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))] border-t border-black/[0.07] bg-white space-y-2.5">
-                {hasPricedItems && (
+                {(hasPricedItems || hasUnpricedItems) && (
                   <div className="rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 space-y-1 text-[12px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#6E6E73]">Subtotal à vista no Pix</span>
-                      <span className="text-[15px] font-semibold text-[#1D1D1F] tabular-nums">
-                        {formatBRL(subtotalPix)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#6E6E73]">
-                      <span>Parcelado ({PAYMENT_TERMS.acceptedBrands})</span>
-                      <span className="font-medium text-[#1D1D1F] tabular-nums">
-                        {formatInstallment(subtotalCartao)} ({formatBRL(subtotalCartao)})
-                      </span>
-                    </div>
-                    {hasUnpricedItems && (
-                      <div className="text-[10.5px] text-[#0066CC]">
-                        + item(ns) com valor confirmado via WhatsApp
+                    {hasPricedItems ? (
+                      <>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[#6E6E73]">Subtotal à vista no Pix</span>
+                          <span className="text-[15px] font-semibold text-[#1D1D1F] tabular-nums shrink-0">
+                            {formatBRL(subtotalPix)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 text-[11px] text-[#6E6E73]">
+                          <span className="min-w-0">Parcelado — todas as bandeiras</span>
+                          <span className="font-medium text-[#1D1D1F] tabular-nums shrink-0 text-right">
+                            {formatInstallment(subtotalCartao)} ({formatBRL(subtotalCartao)})
+                          </span>
+                        </div>
+                        {hasUnpricedItems && (
+                          <div className="text-[11px] font-medium text-[#0066CC] pt-0.5">
+                            + {unpricedCount} {unpricedCount === 1 ? 'item' : 'itens'} a confirmar via WhatsApp
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-[12px] font-medium text-[#0066CC]">
+                        {unpricedCount === 1
+                          ? '1 item com valor a confirmar via WhatsApp'
+                          : `${unpricedCount} itens com valor a confirmar via WhatsApp`}
                       </div>
                     )}
                     <p className="text-[10px] text-[#86868B] leading-snug pt-0.5">

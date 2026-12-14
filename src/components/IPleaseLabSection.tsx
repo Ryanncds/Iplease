@@ -31,8 +31,10 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
   const userPausedRef = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
 
-  // Só baixa o MP4 (2,4 MB) quando o usuário se aproxima da seção — evita baixar 4,9 MB no carregamento inicial
+  // Só baixa o MP4 quando o usuário se aproxima da seção — e detecta suporte real ao codec H.264
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
@@ -54,17 +56,34 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
 
   // Reproduz/pausa automaticamente conforme visibilidade na viewport
   useEffect(() => {
-    if (!shouldLoadVideo) return;
+    if (!shouldLoadVideo || videoFailed) return;
     const el = sectionRef.current;
     const vid = videoRef.current;
     if (!el || !vid || typeof IntersectionObserver === 'undefined') return;
+
+    if (typeof vid.canPlayType === 'function' && vid.canPlayType('video/mp4') === '') {
+      setVideoFailed(true);
+      return;
+    }
 
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
         if (visible && !userPausedRef.current) {
-          vid.play().catch(() => {});
-          setIsPaused(false);
+          vid.play().then(
+            () => {
+              setVideoReady(true);
+              setIsPaused(false);
+            },
+            () => {
+              // Autoplay bloqueado ou mídia indisponível: sincroniza estado real sem mentir
+              if (vid.error) {
+                setVideoFailed(true);
+              } else {
+                setIsPaused(true);
+              }
+            }
+          );
         } else if (!visible) {
           vid.pause();
         }
@@ -73,15 +92,23 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [shouldLoadVideo]);
+  }, [shouldLoadVideo, videoFailed]);
 
   const togglePlayback = () => {
     const vid = videoRef.current;
-    if (!vid) return;
+    if (!vid || videoFailed) return;
     if (vid.paused) {
       userPausedRef.current = false;
-      vid.play().catch(() => {});
-      setIsPaused(false);
+      vid.play().then(
+        () => {
+          setVideoReady(true);
+          setIsPaused(false);
+        },
+        () => {
+          if (vid.error) setVideoFailed(true);
+          setIsPaused(true);
+        }
+      );
     } else {
       userPausedRef.current = true;
       vid.pause();
@@ -114,29 +141,47 @@ export function IPleaseLabSection({ onOpenDrawer }: IPleaseLabSectionProps) {
         </div>
 
         <div className="relative w-full aspect-[16/9] rounded-[20px] sm:rounded-[34px] overflow-hidden bg-black shadow-[0_24px_60px_rgba(0,0,0,0.12)]">
-          <video
-            ref={videoRef}
-            src={shouldLoadVideo ? '/videos/iphone-engenharia-apple.mp4' : undefined}
-            poster="/videos/iphone-engenharia-poster.webp"
-            loop
-            muted
-            playsInline
-            preload="none"
-            className="w-full h-full object-cover"
-          />
+          {videoFailed || !shouldLoadVideo ? (
+            <img
+              src="/videos/iphone-engenharia-poster.webp"
+              alt="Engenharia interna de iPhone em bancada técnica iPlease Lab"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <>
+              <video
+                ref={videoRef}
+                src="/videos/iphone-engenharia-apple.mp4"
+                poster="/videos/iphone-engenharia-poster.webp"
+                loop
+                muted
+                playsInline
+                preload="metadata"
+                onCanPlay={() => setVideoReady(true)}
+                onPlay={() => setIsPaused(false)}
+                onPause={() => setIsPaused(true)}
+                onError={() => setVideoFailed(true)}
+                className="w-full h-full object-cover"
+              />
 
-          <button
-            type="button"
-            onClick={togglePlayback}
-            aria-label={isPaused ? 'Reproduzir vídeo' : 'Pausar vídeo'}
-            className="absolute bottom-3.5 right-3.5 sm:bottom-5 sm:right-5 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 text-white md:backdrop-blur-md border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
-          >
-            {isPaused ? (
-              <Play className="w-4 h-4 fill-white ml-0.5" />
-            ) : (
-              <Pause className="w-4 h-4 fill-white" />
-            )}
-          </button>
+              {videoReady && (
+                <button
+                  type="button"
+                  onClick={togglePlayback}
+                  aria-label={isPaused ? 'Reproduzir vídeo' : 'Pausar vídeo'}
+                  className="absolute bottom-3.5 right-3.5 sm:bottom-5 sm:right-5 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 text-white md:backdrop-blur-md border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {isPaused ? (
+                    <Play className="w-4 h-4 fill-white ml-0.5" />
+                  ) : (
+                    <Pause className="w-4 h-4 fill-white" />
+                  )}
+                </button>
+              )}
+            </>
+          )}
         </div>
 
         <div className="mt-4 sm:mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

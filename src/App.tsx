@@ -16,7 +16,7 @@ import { BrandSignatureStrip } from './components/BrandSignatureStrip';
 import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
 import type { BagDrawerTab } from './components/AppleBagDrawer';
-import { IPLEASE_NAVIGATE_EVENT } from './lib/footerContext';
+import { DEFAULT_FOOTER_CONTEXT, dispatchFooterContext, IPLEASE_NAVIGATE_EVENT } from './lib/footerContext';
 import {
   buildModalKey,
   isPageReload,
@@ -66,6 +66,11 @@ interface CatalogModalState {
   category?: string;
   condition?: 'todos' | 'lacrado' | 'seminovo';
   productUid?: string;
+  colorName?: string;
+  storage?: string;
+  includeTradeIn?: boolean;
+  tradeInDevice?: string;
+  invalidNotice?: string;
   viewMode?: 'buy' | 'explore';
   compareUids?: string[];
   compareOpen?: boolean;
@@ -192,6 +197,9 @@ export default function App() {
           category: boot.urlState.category ?? 'Todos',
           condition: boot.urlState.condition ?? 'todos',
           productUid: boot.urlState.productUid,
+          colorName: boot.urlState.colorName,
+          storage: boot.urlState.storage,
+          invalidNotice: boot.urlState.invalidNotice,
           viewMode: boot.urlState.view === 'explore' ? 'explore' : 'buy',
           compareUids: boot.urlState.compareUids,
           compareOpen: boot.urlState.view === 'compare',
@@ -291,6 +299,11 @@ export default function App() {
       category: params?.category ?? 'Todos',
       condition: params?.condition ?? 'todos',
       productUid: params?.productUid,
+      colorName: params?.colorName,
+      storage: params?.storage,
+      includeTradeIn: params?.includeTradeIn,
+      tradeInDevice: params?.tradeInDevice,
+      invalidNotice: params?.invalidNotice,
       viewMode,
       compareOpen: false,
       restoreScrollTop: null,
@@ -302,6 +315,9 @@ export default function App() {
         ? {
             view: viewMode,
             productUid: params.productUid,
+            colorName: params.colorName,
+            storage: params.storage,
+            condition: params.condition,
             category: params.category,
             query: params.query,
           }
@@ -309,6 +325,7 @@ export default function App() {
             view: 'catalog',
             category: params?.category ?? 'Todos',
             query: params?.query,
+            condition: params?.condition,
           },
       'push'
     );
@@ -337,6 +354,7 @@ export default function App() {
   }, []);
   const handleCloseDrawer = useCallback(() => {
     setDrawerOpen(false);
+    dispatchFooterContext(DEFAULT_FOOTER_CONTEXT);
     if (!catalogOpenRef.current) {
       syncUrlNavState({ view: 'home' }, 'replace');
     }
@@ -371,6 +389,9 @@ export default function App() {
           category: next.category ?? 'Todos',
           condition: next.condition ?? 'todos',
           productUid: next.productUid,
+          colorName: next.colorName,
+          storage: next.storage,
+          invalidNotice: next.invalidNotice,
           viewMode: next.view === 'explore' ? 'explore' : 'buy',
           compareUids: next.compareUids,
           compareOpen: next.view === 'compare',
@@ -392,6 +413,16 @@ export default function App() {
         setBagState((prev) => (prev.open ? { ...prev, open: false } : prev));
         setDrawerOpen(false);
         setCatalogState((prev) => (prev.open ? { ...prev, open: false } : prev));
+        const hash = window.location.hash;
+        if (hash && hash !== '#topo') {
+          setBelowFoldReady(true);
+          window.requestAnimationFrame(() => {
+            const target = document.querySelector(hash);
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        } else if (hash === '' || hash === '#topo') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     };
 
@@ -563,6 +594,11 @@ export default function App() {
               initialCategory={catalogState.category}
               initialConditionFilter={catalogState.condition}
               initialProductUid={catalogState.productUid}
+              initialColorName={catalogState.colorName}
+              initialStorage={catalogState.storage}
+              initialIncludeTradeIn={catalogState.includeTradeIn}
+              initialTradeInDevice={catalogState.tradeInDevice}
+              initialInvalidNotice={catalogState.invalidNotice}
               initialViewMode={catalogState.viewMode}
               initialCompareUids={catalogState.compareUids}
               initialCompareOpen={catalogState.compareOpen}
@@ -593,9 +629,16 @@ export default function App() {
                 setBagState((prev) => ({ ...prev, open: false }));
                 handleOpenCatalog({ category: 'Todos' });
               }}
-              onOpenProduct={(productUid) => {
+              onOpenProduct={(target) => {
                 setBagState((prev) => ({ ...prev, open: false }));
-                handleOpenCatalog({ productUid });
+                handleOpenCatalog({
+                  productUid: target.productUid,
+                  colorName: target.colorName,
+                  storage: target.storage,
+                  condition: target.condition,
+                  includeTradeIn: target.includeTradeIn,
+                  tradeInDevice: target.tradeInDevice,
+                });
               }}
               onOpenReserveDrawer={(preset) => {
                 setBagState((prev) => ({ ...prev, open: false }));
@@ -616,6 +659,7 @@ export default function App() {
               open={drawerOpen}
               initialModel={presetModel}
               onClose={handleCloseDrawer}
+              onOpenBag={() => handleOpenBag('bag')}
             />
           </Suspense>
         </ModalErrorBoundary>

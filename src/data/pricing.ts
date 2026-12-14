@@ -31,7 +31,7 @@ export interface ProductPricingEntry {
   condicao: PricingCondition;
   capacidades: CapacityPrice[];
   seminovo?: SeminovoMeta;
-  atualizadoEm: '2026-12-13';
+  atualizadoEm: '2026-12-14';
 }
 
 export const PAYMENT_TERMS = {
@@ -45,7 +45,7 @@ export const PAYMENT_TERMS = {
     'Condição personalizada conforme bandeira e número de parcelas — simule no WhatsApp',
   referenceDisclaimer:
     'Valores estimativos de referência para apresentação, sujeitos à cotação do dia e estoque.',
-  atualizadoEm: '2026-12-13',
+  atualizadoEm: '2026-12-14',
 } as const;
 
 const SEMINOVO_DEFAULT_META: SeminovoMeta = {
@@ -54,41 +54,41 @@ const SEMINOVO_DEFAULT_META: SeminovoMeta = {
   garantiaMeses: 6,
 };
 
-const UPDATED_AT = '2026-12-13' as const;
+const UPDATED_AT = '2026-12-14' as const;
+
+/**
+ * Regra única de parcelamento de referência para todo o catálogo:
+ * total no cartão em 18x = Math.round(precoPix / 0.9) (estimativa interna de protótipo).
+ */
+export function calcCardFromPix(precoPix: number): number {
+  return Math.round(precoPix / 0.9);
+}
 
 function cap(
   gb: string,
   precoPix: number | null,
-  precoCartao: number | null,
   estoque: StockStatus = 'pronta-entrega'
 ): CapacityPrice {
-  return { gb, precoPix, precoCartao, estoque };
-}
-
-function unquotedCaps(gbs: string[], estoque: StockStatus = 'sob-encomenda'): CapacityPrice[] {
-  return gbs.map((gb) => cap(gb, null, null, estoque));
+  return {
+    gb,
+    precoPix,
+    precoCartao: precoPix !== null ? calcCardFromPix(precoPix) : null,
+    estoque,
+  };
 }
 
 export const PRODUCT_PRICING: ProductPricingEntry[] = [
-  // ================= IPHONES LACRADOS (+ REDUNDÂNCIA SEMINOVO NAS LINHAS 16–18 / DUO / AIR) =================
+  // ================= IPHONES LACRADOS (LANÇAMENTOS ATUAIS — SOMENTE LACRADO) =================
   {
     id: 'iphone-18-pro-max__lacrado',
     modelo: 'iPhone 18 Pro Max',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 11699, 12999),
-      cap('512 GB', 13049, 14499),
-      cap('1 TB', 15749, 17499, 'sob-encomenda'),
-      cap('2 TB', 19799, 21999, 'sob-encomenda'),
+      cap('256 GB', 11699),
+      cap('512 GB', 13049),
+      cap('1 TB', 15199, 'sob-encomenda'),
+      cap('2 TB', 18499, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-18-pro-max__seminovo',
-    modelo: 'iPhone 18 Pro Max',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB', '2 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -96,19 +96,11 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 18 Pro',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 10799, 11999),
-      cap('512 GB', 12149, 13499),
-      cap('1 TB', 14849, 16499, 'sob-encomenda'),
-      cap('2 TB', 18899, 20999, 'sob-encomenda'),
+      cap('256 GB', 10799),
+      cap('512 GB', 12149),
+      cap('1 TB', 14299, 'sob-encomenda'),
+      cap('2 TB', 17599, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-18-pro__seminovo',
-    modelo: 'iPhone 18 Pro',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB', '2 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -116,19 +108,11 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone Duo Fold',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 19799, 21999),
-      cap('512 GB', 21149, 23499),
-      cap('1 TB', 23849, 26499, 'sob-encomenda'),
-      cap('2 TB', 27899, 30999, 'sob-encomenda'),
+      cap('256 GB', 19799),
+      cap('512 GB', 21149),
+      cap('1 TB', 23499, 'sob-encomenda'),
+      cap('2 TB', 26999, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-duo-fold__seminovo',
-    modelo: 'iPhone Duo Fold',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB', '2 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -136,18 +120,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone Air',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 7299, 8110),
-      cap('512 GB', 10034, 11149),
-      cap('1 TB', 12149, 13499, 'sob-encomenda'),
+      cap('256 GB', 7299),
+      cap('512 GB', 8499),
+      cap('1 TB', 9999, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-air__seminovo',
-    modelo: 'iPhone Air',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -155,19 +131,11 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 17 Pro Max',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 7999, 8888),
-      cap('512 GB', 9399, 10443),
-      cap('1 TB', 13950, 15500, 'sob-encomenda'),
-      cap('2 TB', null, null, 'sob-encomenda'),
+      cap('256 GB', 8499),
+      cap('512 GB', 9799),
+      cap('1 TB', 11499, 'sob-encomenda'),
+      cap('2 TB', null, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-17-pro-max__seminovo',
-    modelo: 'iPhone 17 Pro Max',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB', '2 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -175,18 +143,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 17 Pro',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 7899, 8777),
-      cap('512 GB', 9138, 10153),
-      cap('1 TB', 10354, 11504, 'sob-encomenda'),
+      cap('256 GB', 7899),
+      cap('512 GB', 9149),
+      cap('1 TB', 10799, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-17-pro__seminovo',
-    modelo: 'iPhone 17 Pro',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB', '1 TB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -194,17 +154,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 17',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 5599, 6200),
-      cap('512 GB', 8549, 9499, 'sob-encomenda'),
+      cap('256 GB', 5599),
+      cap('512 GB', 6699, 'sob-encomenda'),
     ],
-    atualizadoEm: UPDATED_AT,
-  },
-  {
-    id: 'iphone-17__seminovo',
-    modelo: 'iPhone 17',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB']),
-    seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -212,27 +164,21 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 17e',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 4499, 4999),
-      cap('512 GB', 5100, 5667, 'sob-encomenda'),
+      cap('256 GB', 4499),
+      cap('512 GB', 5399, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
-  {
-    id: 'iphone-17e__seminovo',
-    modelo: 'iPhone 17e',
-    condicao: 'seminovo',
-    capacidades: unquotedCaps(['256 GB', '512 GB']),
-    seminovo: SEMINOVO_DEFAULT_META,
-    atualizadoEm: UPDATED_AT,
-  },
+
+  // ================= LINHA IPHONE 16 (LACRADO E SEMINOVO) =================
   {
     id: 'iphone-16-pro-max__lacrado',
     modelo: 'iPhone 16 Pro Max',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 6699, 7443),
-      cap('512 GB', 7599, 8443, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('256 GB', 6699),
+      cap('512 GB', 7699, 'sob-encomenda'),
+      cap('1 TB', 8999, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -241,9 +187,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('256 GB', 5799, 6443),
-      cap('512 GB', 6300, 7000, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('256 GB', 5799),
+      cap('512 GB', 6399, 'sob-encomenda'),
+      cap('1 TB', 7199, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -252,7 +198,12 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     id: 'iphone-16-pro__lacrado',
     modelo: 'iPhone 16 Pro',
     condicao: 'lacrado',
-    capacidades: unquotedCaps(['128 GB', '256 GB', '512 GB', '1 TB']),
+    capacidades: [
+      cap('128 GB', 5899),
+      cap('256 GB', 6499),
+      cap('512 GB', 7399, 'sob-encomenda'),
+      cap('1 TB', 8599, 'sob-encomenda'),
+    ],
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -260,10 +211,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 4999, 5554),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 5199),
+      cap('256 GB', 5599, 'sob-encomenda'),
+      cap('512 GB', 6099, 'sob-encomenda'),
+      cap('1 TB', 6799, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -273,9 +224,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16 Plus',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 4999, 5554),
-      cap('256 GB', 5499, 6110),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 4999),
+      cap('256 GB', 5599),
+      cap('512 GB', 6499, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -283,7 +234,11 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     id: 'iphone-16-plus__seminovo',
     modelo: 'iPhone 16 Plus',
     condicao: 'seminovo',
-    capacidades: unquotedCaps(['128 GB', '256 GB', '512 GB']),
+    capacidades: [
+      cap('128 GB', 4199),
+      cap('256 GB', 4599, 'sob-encomenda'),
+      cap('512 GB', 5099, 'sob-encomenda'),
+    ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
@@ -292,9 +247,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 4599, 5110),
-      cap('256 GB', 5200, 5778),
-      cap('512 GB', 6300, 7000, 'sob-encomenda'),
+      cap('128 GB', 4599),
+      cap('256 GB', 5199),
+      cap('512 GB', 6099, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -303,9 +258,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3699, 4110),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3799),
+      cap('256 GB', 4199, 'sob-encomenda'),
+      cap('512 GB', 4699, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -315,9 +270,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16e',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 3299, 3665),
-      cap('256 GB', 3800, 4222),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3699),
+      cap('256 GB', 4199),
+      cap('512 GB', 4999, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -326,23 +281,23 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 16e',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2999, 3332),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3099),
+      cap('256 GB', 3399, 'sob-encomenda'),
+      cap('512 GB', 3799, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
 
-  // ================= IPHONES SEMINOVOS (LINHAS 15 AO 11) =================
+  // ================= IPHONES SEMINOVOS (LINHAS 15 AO 11 — SOMENTE SEMINOVO) =================
   {
     id: 'iphone-15-pro-max__seminovo',
     modelo: 'iPhone 15 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('256 GB', 4699, 5221),
-      cap('512 GB', 4999, 5554),
-      cap('1 TB', 5299, 5888, 'sob-encomenda'),
+      cap('256 GB', 4699),
+      cap('512 GB', 5099),
+      cap('1 TB', 5599, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -352,10 +307,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 15 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3999, 4443),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 4099),
+      cap('256 GB', 4399, 'sob-encomenda'),
+      cap('512 GB', 4799, 'sob-encomenda'),
+      cap('1 TB', 5299, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -365,9 +320,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 15 Plus',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3300, 3667),
-      cap('256 GB', 3500, 3889),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3499),
+      cap('256 GB', 3799),
+      cap('512 GB', 4199, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -377,9 +332,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 15',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3199, 3554),
-      cap('256 GB', 3399, 3777),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3199),
+      cap('256 GB', 3499),
+      cap('512 GB', 3899, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -389,10 +344,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 14 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3699, 4110),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3749),
+      cap('256 GB', 4049, 'sob-encomenda'),
+      cap('512 GB', 4449, 'sob-encomenda'),
+      cap('1 TB', 4899, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -402,10 +357,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 14 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 3396, 3773),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3399),
+      cap('256 GB', 3699, 'sob-encomenda'),
+      cap('512 GB', 4099, 'sob-encomenda'),
+      cap('1 TB', 4549, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -415,9 +370,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 14 Plus',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2600, 2889),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2799),
+      cap('256 GB', 3049, 'sob-encomenda'),
+      cap('512 GB', 3399, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -427,9 +382,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 14',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2499, 2777),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2599),
+      cap('256 GB', 2849, 'sob-encomenda'),
+      cap('512 GB', 3199, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -439,10 +394,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 13 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2999, 3332),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 3149),
+      cap('256 GB', 3449, 'sob-encomenda'),
+      cap('512 GB', 3799, 'sob-encomenda'),
+      cap('1 TB', 4199, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -452,10 +407,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 13 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', null, null, 'sob-encomenda'),
-      cap('256 GB', 2999, 3332),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2849),
+      cap('256 GB', 3149),
+      cap('512 GB', 3499, 'sob-encomenda'),
+      cap('1 TB', 3899, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -465,9 +420,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 13',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2299, 2554),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2349),
+      cap('256 GB', 2599, 'sob-encomenda'),
+      cap('512 GB', 2899, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -477,9 +432,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 13 mini',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2000, 2222),
-      cap('256 GB', 2600, 2889),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2099),
+      cap('256 GB', 2349),
+      cap('512 GB', 2649, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -489,9 +444,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 12 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2699, 2999),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 2249),
+      cap('256 GB', 2499, 'sob-encomenda'),
+      cap('512 GB', 2799, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -501,9 +456,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 12 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('128 GB', 2049, 2277),
-      cap('256 GB', 2499, 2777),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 1999),
+      cap('256 GB', 2249),
+      cap('512 GB', 2549, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -513,9 +468,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 12',
     condicao: 'seminovo',
     capacidades: [
-      cap('64 GB', 1599, 1777),
-      cap('128 GB', 1799, 1999),
-      cap('256 GB', null, null, 'sob-encomenda'),
+      cap('64 GB', 1599),
+      cap('128 GB', 1799),
+      cap('256 GB', 2049, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -525,9 +480,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 12 mini',
     condicao: 'seminovo',
     capacidades: [
-      cap('64 GB', 1400, 1556),
-      cap('128 GB', 1900, 2111),
-      cap('256 GB', null, null, 'sob-encomenda'),
+      cap('64 GB', 1399),
+      cap('128 GB', 1599),
+      cap('256 GB', 1849, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -537,9 +492,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 11 Pro Max',
     condicao: 'seminovo',
     capacidades: [
-      cap('64 GB', 1499, 1666),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('64 GB', 1549),
+      cap('256 GB', 1799, 'sob-encomenda'),
+      cap('512 GB', 2049, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -549,9 +504,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 11 Pro',
     condicao: 'seminovo',
     capacidades: [
-      cap('64 GB', 1400, 1556),
-      cap('256 GB', 1900, 2111),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('64 GB', 1349),
+      cap('256 GB', 1599),
+      cap('512 GB', 1849, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
@@ -561,24 +516,24 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPhone 11',
     condicao: 'seminovo',
     capacidades: [
-      cap('64 GB', 999, 1110),
-      cap('128 GB', 1399, 1554),
-      cap('256 GB', null, null, 'sob-encomenda'),
+      cap('64 GB', 1049),
+      cap('128 GB', 1249),
+      cap('256 GB', 1449, 'sob-encomenda'),
     ],
     seminovo: SEMINOVO_DEFAULT_META,
     atualizadoEm: UPDATED_AT,
   },
 
-  // ================= ECOSSISTEMA APPLE (MACBOOK, IPAD, WATCH, AIRPODS, ACESSÓRIOS) =================
+  // ================= ECOSSISTEMA APPLE (MACBOOK, IPAD, WATCH, AIRPODS, ACESSÓRIOS — LACRADO) =================
   {
     id: 'macbook-pro__lacrado',
     modelo: 'MacBook Pro',
     condicao: 'lacrado',
     capacidades: [
-      cap('16 GB · 512 GB', 22499, 24999),
-      cap('24 GB · 1 TB', 27899, 30999, 'sob-encomenda'),
-      cap('36 GB · 1 TB', null, null, 'sob-encomenda'),
-      cap('48 GB · 2 TB', null, null, 'sob-encomenda'),
+      cap('16 GB · 512 GB', 22499),
+      cap('24 GB · 1 TB', 27899, 'sob-encomenda'),
+      cap('36 GB · 1 TB', null, 'sob-encomenda'),
+      cap('48 GB · 2 TB', null, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -587,9 +542,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'MacBook Air',
     condicao: 'lacrado',
     capacidades: [
-      cap('16 GB · 256 GB', 11999, 12999),
-      cap('16 GB · 512 GB', 14399, 15999),
-      cap('24 GB · 512 GB', null, null, 'sob-encomenda'),
+      cap('16 GB · 256 GB', 11999),
+      cap('16 GB · 512 GB', 14399),
+      cap('24 GB · 512 GB', null, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -598,10 +553,10 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPad Pro',
     condicao: 'lacrado',
     capacidades: [
-      cap('256 GB', 13499, 14999),
-      cap('512 GB', null, null, 'sob-encomenda'),
-      cap('1 TB', null, null, 'sob-encomenda'),
-      cap('2 TB', null, null, 'sob-encomenda'),
+      cap('256 GB', 13499),
+      cap('512 GB', 15299, 'sob-encomenda'),
+      cap('1 TB', 17999, 'sob-encomenda'),
+      cap('2 TB', null, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -610,9 +565,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPad Air',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 8099, 8999),
-      cap('256 GB', 9179, 10199),
-      cap('512 GB', 11339, 12599, 'sob-encomenda'),
+      cap('128 GB', 8099),
+      cap('256 GB', 9179),
+      cap('512 GB', 11339, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -621,9 +576,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPad mini',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 7649, 8499),
-      cap('256 GB', null, null, 'sob-encomenda'),
-      cap('512 GB', null, null, 'sob-encomenda'),
+      cap('128 GB', 7649),
+      cap('256 GB', 8549, 'sob-encomenda'),
+      cap('512 GB', 10149, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -632,8 +587,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'iPad (11ª geração)',
     condicao: 'lacrado',
     capacidades: [
-      cap('128 GB', 3225, 3583),
-      cap('256 GB', 4300, 4778),
+      cap('128 GB', 3225),
+      cap('256 GB', 3899),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -642,9 +597,9 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'Apple Watch Series 12',
     condicao: 'lacrado',
     capacidades: [
-      cap('42 mm GPS', 4949, 5499),
-      cap('46 mm GPS', 5489, 6099),
-      cap('46 mm Cellular', 6659, 7399, 'sob-encomenda'),
+      cap('42 mm GPS', 4949),
+      cap('46 mm GPS', 5489),
+      cap('46 mm Cellular', 6659, 'sob-encomenda'),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -652,7 +607,7 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     id: 'apple-watch-ultra__lacrado',
     modelo: 'Apple Watch Ultra',
     condicao: 'lacrado',
-    capacidades: [cap('49 mm GPS + Cellular', 9449, 10499)],
+    capacidades: [cap('49 mm GPS + Cellular', 9449)],
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -660,8 +615,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'Apple Watch SE',
     condicao: 'lacrado',
     capacidades: [
-      cap('40 mm GPS', 2969, 3299),
-      cap('44 mm GPS', 3329, 3699),
+      cap('40 mm GPS', 2969),
+      cap('44 mm GPS', 3329),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -669,7 +624,7 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     id: 'airpods-pro-3__lacrado',
     modelo: 'AirPods Pro 3',
     condicao: 'lacrado',
-    capacidades: [cap('Estojo MagSafe USB-C', 2399, 2699)],
+    capacidades: [cap('Estojo MagSafe USB-C', 2399)],
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -677,8 +632,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'AirPods 4',
     condicao: 'lacrado',
     capacidades: [
-      cap('Com ANC · USB-C', 1799, 1999),
-      cap('Padrão · USB-C', 1349, 1499),
+      cap('Com ANC · USB-C', 1799),
+      cap('Padrão · USB-C', 1349),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -686,14 +641,14 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     id: 'airpods-max-2__lacrado',
     modelo: 'AirPods Max 2',
     condicao: 'lacrado',
-    capacidades: [cap('USB-C · Lacrado', 5931, 6590)],
+    capacidades: [cap('USB-C · Lacrado', 5931)],
     atualizadoEm: UPDATED_AT,
   },
   {
     id: 'apple-pencil-pro__lacrado',
     modelo: 'Apple Pencil Pro',
     condicao: 'lacrado',
-    capacidades: [cap('Lacrado · Original Apple', 1349, 1499)],
+    capacidades: [cap('Lacrado · Original Apple', 1349)],
     atualizadoEm: UPDATED_AT,
   },
   {
@@ -701,8 +656,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'AirTag',
     condicao: 'lacrado',
     capacidades: [
-      cap('Unidade · Lacrado', 320, 369),
-      cap('Kit com 4 · Lacrado', 1124, 1249),
+      cap('Unidade · Lacrado', 320),
+      cap('Kit com 4 · Lacrado', 1124),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -711,8 +666,8 @@ export const PRODUCT_PRICING: ProductPricingEntry[] = [
     modelo: 'Carregador MagSafe',
     condicao: 'lacrado',
     capacidades: [
-      cap('1 metro · USB-C', 431, 479),
-      cap('2 metros · USB-C', 539, 599),
+      cap('1 metro · USB-C', 431),
+      cap('2 metros · USB-C', 539),
     ],
     atualizadoEm: UPDATED_AT,
   },
@@ -727,22 +682,32 @@ function normText(s: string): string {
     .trim();
 }
 
+function normModelName(s: string): string {
+  const cleaned = normText(
+    s.replace(/\s*\((seminovo|lacrado|dobr[aá]vel)\)\s*/gi, ' ')
+  );
+  if (cleaned === 'iphone duo') return 'iphone duo fold';
+  if (cleaned === 'iphone 17 air') return 'iphone air';
+  return cleaned;
+}
+
 const PRICING_BY_MODEL_AND_COND = new Map<string, ProductPricingEntry>();
 const PRICING_BY_MODEL = new Map<string, ProductPricingEntry[]>();
 
 for (const entry of PRODUCT_PRICING) {
-  const key = `${normText(entry.modelo)}__${entry.condicao}`;
+  const modelKey = normModelName(entry.modelo);
+  const key = `${modelKey}__${entry.condicao}`;
   PRICING_BY_MODEL_AND_COND.set(key, entry);
-  const arr = PRICING_BY_MODEL.get(normText(entry.modelo)) ?? [];
+  const arr = PRICING_BY_MODEL.get(modelKey) ?? [];
   arr.push(entry);
-  PRICING_BY_MODEL.set(normText(entry.modelo), arr);
+  PRICING_BY_MODEL.set(modelKey, arr);
 }
 
 export function getProductPricing(
   modelo: string,
   condicao?: PricingCondition
 ): ProductPricingEntry | undefined {
-  const norm = normText(modelo);
+  const norm = normModelName(modelo);
   if (condicao) {
     return PRICING_BY_MODEL_AND_COND.get(`${norm}__${condicao}`);
   }
@@ -782,17 +747,38 @@ export function getSeminovoMeta(modelo: string): SeminovoMeta | null {
 }
 
 /**
- * Resolve o preço inicial respeitando a condição preferida e fazendo fallback
- * para a condição alternativa (lacrado <-> seminovo) quando uma delas estiver sem cotação.
+ * Fonte única de verdade de modalidades disponíveis por modelo.
+ * Um modelo só existe como 'lacrado' ou 'seminovo' se possuir entrada correspondente na tabela oficial.
+ */
+export function getModelConditionSupport(modelo: string): {
+  lacrado: boolean;
+  seminovo: boolean;
+  both: boolean;
+  defaultCondition: PricingCondition;
+  conditionLabel: 'Lacrado' | 'Seminovo' | 'Lacrado / Seminovo';
+} {
+  const lacrado = Boolean(getProductPricing(modelo, 'lacrado'));
+  const seminovo = Boolean(getProductPricing(modelo, 'seminovo'));
+  const both = lacrado && seminovo;
+  const defaultCondition: PricingCondition = lacrado ? 'lacrado' : 'seminovo';
+  const conditionLabel = both ? 'Lacrado / Seminovo' : lacrado ? 'Lacrado' : 'Seminovo';
+  return { lacrado, seminovo, both, defaultCondition, conditionLabel };
+}
+
+/**
+ * Resolve o preço inicial respeitando a condição preferida.
+ * Quando `strict` é true (ex.: filtro ativo Lacrados/Seminovos), nunca cai na condição oposta.
  */
 export function resolveProductStartingPrice(
   modelo: string,
-  preferredCond: PricingCondition = 'lacrado'
+  preferredCond: PricingCondition = 'lacrado',
+  strict = false
 ): { condicao: PricingCondition; price: CapacityPrice } | null {
   const primary = getStartingPrice(modelo, preferredCond);
   if (primary) {
     return { condicao: preferredCond, price: primary };
   }
+  if (strict) return null;
   const fallbackCond: PricingCondition = preferredCond === 'lacrado' ? 'seminovo' : 'lacrado';
   const fallback = getStartingPrice(modelo, fallbackCond);
   if (fallback) {

@@ -221,6 +221,17 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
       return;
     }
     if (item.scrollTo) {
+      if (item.scrollTo.startsWith('#')) {
+        try {
+          const nextUrl =
+            item.scrollTo === '#topo'
+              ? window.location.pathname || '/'
+              : `${window.location.pathname}${item.scrollTo}`;
+          window.history.pushState({ ipleaseSection: item.scrollTo }, '', nextUrl);
+        } catch {
+          // ignore
+        }
+      }
       const target = document.querySelector(item.scrollTo);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -480,9 +491,9 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
             className="group inline-flex items-baseline justify-center leading-[0.86] tracking-[-0.055em] select-none cursor-pointer transition-opacity duration-300 hover:opacity-85"
             style={{ fontSize: 'clamp(4.25rem, 22vw, 12.5rem)' }}
           >
-            <span className="font-light text-[#00A82D]">i</span>
-            <span className="font-semibold text-[#1D1D1F]">Pleas</span>
-            <span className="relative inline-block leading-none font-semibold text-[#1D1D1F]">
+            <span aria-hidden="true" className="font-light text-[#00A82D]">i</span>
+            <span aria-hidden="true" className="font-semibold text-[#1D1D1F]">Pleas</span>
+            <span aria-hidden="true" className="relative inline-block leading-none font-semibold text-[#1D1D1F]">
               e
               <HolidaySantaHat
                 className="absolute rotate-[4deg]"
@@ -494,10 +505,10 @@ export function AppleStoreFooter({ onOpenDrawer }: AppleStoreFooterProps) {
                 }}
               />
             </span>
-            <sup className="text-[0.24em] font-normal text-[#1D1D1F]/35 ml-2">®</sup>
+            <sup aria-hidden="true" className="text-[0.24em] font-normal text-[#1D1D1F]/35 ml-2">®</sup>
           </button>
           <span className="mt-2 sm:mt-3 text-[11px] sm:text-[13px] font-medium uppercase tracking-[0.34em] text-[#1D1D1F]/[0.68] select-none">
-            APPLE PRODUCTS &amp; MORE
+            PRODUTOS APPLE &amp; MAIS
           </span>
         </div>
       </div>

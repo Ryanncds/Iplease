@@ -1541,6 +1541,8 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
   );
   const [isStageHovered, setIsStageHovered] = useState<boolean>(false);
   const [isStageDragging, setIsStageDragging] = useState<boolean>(false);
+  const [isBarInteracting, setIsBarInteracting] = useState<boolean>(false);
+  const [ecoPauseNonce, setEcoPauseNonce] = useState<number>(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true);
 
   const stageDivRef = useRef<HTMLDivElement>(null);
@@ -2083,15 +2085,30 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
           <AppleDotNavPill
             items={ECOSYSTEM_PILLARS.map((p) => ({ id: p.id, label: p.shortLabel }))}
             activeIndex={activeIdx}
-            onSelect={(idx) => selectPillar(idx)}
+            onSelect={(idx) => {
+              setEcoPauseNonce((n) => n + 1);
+              selectPillar(idx);
+            }}
             onAdvance={() => selectPillar(activeIdx + 1)}
             durationMs={7500}
-            externalPaused={isStageHovered || isStageDragging}
+            pauseSignal={ecoPauseNonce}
+            externalPaused={isStageHovered || isStageDragging || isBarInteracting}
             onPlayingChange={setIsAutoPlaying}
           />
         </div>
 
-        <div data-eco-reveal="bar" className="max-w-[980px] mx-auto px-5 sm:px-8 mt-2 sm:mt-4">
+        <div
+          data-eco-reveal="bar"
+          onPointerEnter={() => setIsBarInteracting(true)}
+          onPointerLeave={() => setIsBarInteracting(false)}
+          onFocus={() => setIsBarInteracting(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsBarInteracting(false);
+            }
+          }}
+          className="max-w-[980px] mx-auto px-5 sm:px-8 mt-2 sm:mt-4"
+        >
           <div className="rounded-[28px] bg-white/85 md:backdrop-blur-xl border border-black/[0.08] p-5 sm:p-7 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.18)]">
             <div
               key={activePillar.id}
@@ -2114,7 +2131,10 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
                             <button
                               key={fin.name}
                               type="button"
-                              onClick={() => selectFinish(activePillar.id, fIdx)}
+                              onClick={() => {
+                                setEcoPauseNonce((n) => n + 1);
+                                selectFinish(activePillar.id, fIdx);
+                              }}
                               title={fin.name}
                               aria-label={`Cor ${fin.name}`}
                               className={`relative w-5 h-5 rounded-full shrink-0 transition-transform duration-200 cursor-pointer before:content-[''] before:absolute before:-inset-2 ${
@@ -2160,7 +2180,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
                   }
                   className="h-12 min-h-[48px] px-6 rounded-full bg-[#1D1D1F] text-white hover:bg-[#000000] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>Montar meu setup</span>
+                  <span>{`Cotar ${activePillar.shortLabel}`}</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </button>
 

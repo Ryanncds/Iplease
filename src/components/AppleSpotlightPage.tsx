@@ -1106,8 +1106,8 @@ export function AppleSpotlightPage({
           </p>
 
           {(() => {
-            const spCond = item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
-            const resolved = resolveProductStartingPrice(item.variant.title, spCond);
+            const spCond = item.supportsLacrado ? 'lacrado' : 'seminovo';
+            const resolved = resolveProductStartingPrice(item.variant.title, spCond, true);
             const spStart = resolved?.price;
             const spPricing = getProductPricing(
               item.variant.title,
@@ -1739,8 +1739,8 @@ export function AppleSpotlightPage({
               </h3>
               <p className="text-[13.5px] text-[#A1A1A6] mt-1">
                 {(() => {
-                  const spCond = item.condition === 'seminovo' ? 'seminovo' : 'lacrado';
-                  const spStart = resolveProductStartingPrice(item.variant.title, spCond)?.price;
+                  const spCond = item.supportsLacrado ? 'lacrado' : 'seminovo';
+                  const spStart = resolveProductStartingPrice(item.variant.title, spCond, true)?.price;
                   if (spStart?.precoPix) {
                     return `A partir de ${formatBRL(spStart.precoPix)} no Pix${
                       spStart.precoCartao

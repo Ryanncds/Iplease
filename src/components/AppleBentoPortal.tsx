@@ -31,10 +31,12 @@ import {
   PAYMENT_TERMS,
   getCapacityPrice,
   getDefaultPricedStorage,
+  getModelConditionSupport,
   resolveProductStartingPrice,
   type PricingCondition,
 } from '../data/pricing';
 import { formatBRL, formatInstallment } from '../lib/pricingFormat';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface AppleBentoPortalProps {
   onOpenDrawer: (presetModel?: string) => void;
@@ -43,6 +45,8 @@ interface AppleBentoPortalProps {
     category?: string;
     condition?: 'todos' | 'lacrado' | 'seminovo';
     productUid?: string;
+    colorName?: string;
+    storage?: string;
     viewMode?: 'buy' | 'explore';
   }) => void;
   onPreloadCatalog?: () => void;
@@ -121,9 +125,13 @@ export function AppleBentoPortal({
   const [dragOffsetPx, setDragOffsetPx] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isStageHovered, setIsStageHovered] = useState<boolean>(false);
+  const [isStageFocused, setIsStageFocused] = useState<boolean>(false);
   const [isVitrineVisible, setIsVitrineVisible] = useState<boolean>(false);
   const [preloadUnlocked, setPreloadUnlocked] = useState<boolean>(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const specModalRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(specModalRef, Boolean(activeProduct));
 
   useEffect(() => {
     if (isVitrineVisible) {
@@ -244,14 +252,16 @@ export function AppleBentoPortal({
     if (!raw) {
       if (activeFilter === 'todos') return CATALOG_PRODUCTS;
       if (activeFilter === 'ecossistema') {
-        // Ecossistema completo Apple: iPhone como centro + MacBook, iPad, Apple Watch e AirPods
-        return CATALOG_PRODUCTS.filter(
-          (item) => item.condition === 'ecossistema' || item.id === 'familia-iphone-18'
+        return CATALOG_PRODUCTS.filter((item) => item.condition === 'ecossistema');
+      }
+      if (activeFilter === 'lacrado') {
+        return CATALOG_PRODUCTS.filter((item) =>
+          item.variants.some((v) => getModelConditionSupport(v.title).lacrado)
         );
       }
       if (activeFilter === 'seminovo') {
-        return CATALOG_PRODUCTS.filter(
-          (item) => item.condition === 'seminovo' || item.supportsSeminovo
+        return CATALOG_PRODUCTS.filter((item) =>
+          item.variants.some((v) => getModelConditionSupport(v.title).seminovo)
         ).sort((a, b) => (a.condition === 'seminovo' ? 0 : 1) - (b.condition === 'seminovo' ? 0 : 1));
       }
       return CATALOG_PRODUCTS.filter((item) => item.condition === activeFilter);
@@ -465,48 +475,63 @@ export function AppleBentoPortal({
   );
 
   const resolvePreferredCondition = useCallback(
-    (item: CatalogProduct): PricingCondition => {
-      if (activeFilter === 'seminovo' && item.supportsSeminovo) return 'seminovo';
-      if (item.condition === 'seminovo') return 'seminovo';
-      return 'lacrado';
+    (variantTitle: string): PricingCondition => {
+      const support = getModelConditionSupport(variantTitle);
+      if (activeFilter === 'seminovo' && support.seminovo) return 'seminovo';
+      if (activeFilter === 'lacrado' && support.lacrado) return 'lacrado';
+      return support.defaultCondition;
     },
     [activeFilter]
   );
 
   const resolveCardPricing = useCallback(
-    (item: CatalogProduct, variantTitle: string) => {
-      const preferred = resolvePreferredCondition(item);
-      const resolved = resolveProductStartingPrice(variantTitle, preferred);
+    (variantTitle: string) => {
+      const support = getModelConditionSupport(variantTitle);
+      const preferred = resolvePreferredCondition(variantTitle);
+      const isStrictFilter = activeFilter === 'lacrado' || activeFilter === 'seminovo';
+      const resolved = resolveProductStartingPrice(variantTitle, preferred, isStrictFilter);
+      const badgeLabel =
+        activeFilter === 'lacrado'
+          ? 'Lacrado'
+          : activeFilter === 'seminovo'
+          ? 'Seminovo'
+          : support.conditionLabel;
       return {
         condicao: resolved?.condicao ?? preferred,
         price: resolved?.price ?? null,
+        badgeLabel,
         isFallbackToSeminovo: Boolean(resolved && resolved.condicao === 'seminovo' && preferred === 'lacrado'),
       };
     },
-    [resolvePreferredCondition]
+    [activeFilter, resolvePreferredCondition]
   );
 
   const buildSelectionLabel = useCallback(
-    (item: CatalogProduct, explicitCond?: PricingCondition): string => {
+    (item: CatalogProduct, explicitCond?: PricingCondition, explicitStorage?: string): string => {
       const vIdx = getVariantIdx(item);
       const variant = item.variants[vIdx] ?? item.variants[0];
       const cIdx = getColorIdx(item, vIdx);
       const color = variant.colors[cIdx] ?? variant.colors[0];
       const condTag = explicitCond === 'seminovo' ? 'Seminovo' : explicitCond === 'lacrado' ? 'Lacrado' : null;
-      return [variant.title, color?.name, condTag].filter(Boolean).join(' · ');
+      return [variant.title, color?.name, explicitStorage, condTag].filter(Boolean).join(' · ');
     },
     [getVariantIdx, getColorIdx]
   );
 
   const openInAppleBuyPage = useCallback(
-    (item: CatalogProduct, explicitCond?: PricingCondition) => {
+    (item: CatalogProduct, explicitCond?: PricingCondition, explicitStorage?: string) => {
       markManualInteract();
-      const variant = getActiveVariant(item);
+      const vIdx = getVariantIdx(item);
+      const variant = item.variants[vIdx] ?? item.variants[0];
+      const cIdx = getColorIdx(item, vIdx);
+      const color = variant.colors[cIdx] ?? variant.colors[0];
       if (onOpenCatalog) {
         const match = findCatalogItemByTitle(variant.title);
         if (match) {
           onOpenCatalog({
             productUid: match.uid,
+            colorName: color?.name,
+            storage: explicitStorage,
             condition: explicitCond,
           });
           return;
@@ -516,14 +541,14 @@ export function AppleBentoPortal({
       }
       setActiveProduct(item);
     },
-    [markManualInteract, getActiveVariant, onOpenCatalog]
+    [markManualInteract, getVariantIdx, getColorIdx, onOpenCatalog]
   );
 
   const openSpecSheet = useCallback(
     (item: CatalogProduct) => {
       markManualInteract();
       const v = getActiveVariant(item);
-      const resolved = resolveCardPricing(item, v.title);
+      const resolved = resolveCardPricing(v.title);
       setSpecCondition(resolved.condicao);
       setSelectedStorage(getDefaultPricedStorage(v.title, v.options, resolved.condicao));
       setActiveProduct(item);
@@ -911,25 +936,15 @@ export function AppleBentoPortal({
               const activeColor = activeVariant.colors[cIdx] ?? activeVariant.colors[0];
               const resolvedImage = activeColor?.image || activeVariant.image;
               const resolvedBlend = activeColor?.blendMultiply ?? activeVariant.blendMultiply ?? false;
-              const cardPricing = resolveCardPricing(item, activeVariant.title);
+              const cardPricing = resolveCardPricing(activeVariant.title);
               const pricingCond = cardPricing.condicao;
               const startPrice = cardPricing.price;
 
               return (
                 <article
                   key={item.id}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Ver ficha técnica de ${activeVariant.title}`}
                   onClick={() => openSpecSheet(item)}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openSpecSheet(item);
-                    }
-                  }}
-                  className="group rounded-[26px] bg-white border border-black/[0.07] overflow-hidden flex flex-col cursor-pointer hover:shadow-[0_22px_50px_-24px_rgba(17,17,20,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] transition-shadow duration-300"
+                  className="group rounded-[26px] bg-white border border-black/[0.07] overflow-hidden flex flex-col cursor-pointer hover:shadow-[0_22px_50px_-24px_rgba(17,17,20,0.18)] transition-shadow duration-300"
                 >
                   <div
                     className="relative h-[248px] flex items-center justify-center overflow-hidden px-5 pt-11 pb-5"
@@ -991,7 +1006,7 @@ export function AppleBentoPortal({
                       );
                     })()}
                     <span className="absolute top-3.5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-white/95 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
-                      {item.conditionLabel}
+                      {cardPricing.badgeLabel}
                     </span>
                   </div>
 
@@ -1175,6 +1190,12 @@ export function AppleBentoPortal({
                 setIsStageHovered(false);
               }
             }}
+            onFocus={() => setIsStageFocused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsStageFocused(false);
+              }
+            }}
             className="relative h-[525px] sm:h-[575px] w-full flex items-center justify-center select-none outline-none cursor-grab active:cursor-grabbing"
             style={{
               perspective: isMobile ? '1100px' : '1550px',
@@ -1219,16 +1240,14 @@ export function AppleBentoPortal({
                 const activeColor = activeVariant.colors[cIdx] ?? activeVariant.colors[0];
                 const resolvedImage = activeColor?.image || activeVariant.image;
                 const resolvedBlend = activeColor?.blendMultiply ?? activeVariant.blendMultiply ?? false;
-                const cardPricing = resolveCardPricing(item, activeVariant.title);
+                const cardPricing = resolveCardPricing(activeVariant.title);
                 const pricingCond = cardPricing.condicao;
                 const startPrice = cardPricing.price;
 
                 return (
                   <article
                     key={item.id}
-                    tabIndex={isVisible ? 0 : -1}
-                    role="button"
-                    aria-label={isCenter ? `Ver ficha técnica de ${activeVariant.title}` : `Selecionar ${activeVariant.title}`}
+                    aria-label={activeVariant.title}
                     onClick={() => {
                       if (pointerStateRef.current.moved || performance.now() - lastDragEndRef.current < 120) return;
                       if (isCenter) {
@@ -1237,18 +1256,6 @@ export function AppleBentoPortal({
                       } else {
                         markManualInteract();
                         setActiveIndex(idx);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        markManualInteract();
-                        if (isCenter) {
-                          openSpecSheet(item);
-                        } else {
-                          setActiveIndex(idx);
-                        }
                       }
                     }}
                     style={{
@@ -1269,7 +1276,7 @@ export function AppleBentoPortal({
                           : 'transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease',
                       willChange: isVisible && (isDragging || isCenter) ? 'transform, opacity' : 'auto',
                     }}
-                    className={`absolute w-[292px] sm:w-[348px] h-[526px] sm:h-[572px] rounded-[28px] overflow-hidden bg-white border border-black/[0.08] flex flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111114] ${
+                    className={`absolute w-[292px] sm:w-[348px] h-[526px] sm:h-[572px] rounded-[28px] overflow-hidden bg-white border border-black/[0.08] flex flex-col text-left cursor-pointer ${
                       isCenter
                         ? 'shadow-[0_32px_72px_-26px_rgba(17,17,20,0.22)]'
                         : 'shadow-[0_16px_38px_-22px_rgba(17,17,20,0.12)]'
@@ -1342,16 +1349,31 @@ export function AppleBentoPortal({
                       })()}
 
                       <span className="absolute top-4 left-4 z-20 px-2.5 py-1 rounded-full bg-white/95 md:backdrop-blur-sm border border-black/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#111114] shadow-[0_2px_8px_rgba(17,17,20,0.05)]">
-                        {item.conditionLabel}
+                        {cardPricing.badgeLabel}
                       </span>
                     </div>
 
                     {/* Base Editorial Branca Pura: Título Dinâmico + Specs + Cores + Sub-modelos + Ações */}
                     <div className="flex-1 bg-white px-5 sm:px-6 py-4 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-[18.5px] sm:text-[20px] font-semibold tracking-[-0.03em] text-[#111114] leading-[1.16]">
-                          {activeVariant.title}
-                        </h3>
+                        <button
+                          type="button"
+                          tabIndex={isVisible ? 0 : -1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markManualInteract();
+                            if (isCenter) {
+                              openSpecSheet(item);
+                            } else {
+                              setActiveIndex(idx);
+                            }
+                          }}
+                          className="text-left block w-full cursor-pointer focus-visible:outline-none focus-visible:underline"
+                        >
+                          <h3 className="text-[18.5px] sm:text-[20px] font-semibold tracking-[-0.03em] text-[#111114] leading-[1.16]">
+                            {activeVariant.title}
+                          </h3>
+                        </button>
 
                         <p className="mt-1 text-[11.5px] text-[#6E6E73] truncate">
                           {activeVariant.specLine}
@@ -1517,7 +1539,8 @@ export function AppleBentoPortal({
                 }}
                 onAdvance={() => stepCarousel(1, true)}
                 durationMs={8500}
-                externalPaused={!isVitrineVisible || Boolean(activeProduct) || isDragging || isStageHovered || searchQuery.trim().length > 0}
+                pauseSignal={interactionPauseNonce}
+                externalPaused={!isVitrineVisible || Boolean(activeProduct) || isDragging || isStageHovered || isStageFocused || searchQuery.trim().length > 0}
               />
             </div>
 
@@ -1592,7 +1615,7 @@ export function AppleBentoPortal({
             <div className="inline-flex sm:grid sm:grid-cols-6 gap-4 min-w-full">
               {[
                 { label: 'iPhone', category: 'iPhone', img: '/catalog/iphone-18-pro-bordo.webp' },
-                { label: 'Mac', category: 'Mac', img: '/catalog/macbook-air-prateado.webp' },
+                { label: 'Mac', category: 'Mac', img: '/catalog/macbook-pro-preto.webp' },
                 { label: 'iPad', category: 'iPad', img: '/catalog/ipad-pro-preto.webp' },
                 { label: 'Apple Watch', category: 'Apple Watch', img: '/catalog/watch-ultra-natural.webp?v=2' },
                 { label: 'AirPods', category: 'AirPods', img: '/catalog/airpods-pro-3.webp' },
@@ -1768,30 +1791,40 @@ export function AppleBentoPortal({
         const modalColor = modalVariant.colors[cIdx] ?? modalVariant.colors[0];
         const resolvedImage = modalColor?.image || modalVariant.image;
         const resolvedBlend = modalColor?.blendMultiply ?? modalVariant.blendMultiply ?? false;
-        const modalHasBoth = Boolean(
-          activeProduct.supportsSeminovo ||
-            (activeProduct.conditionLabel.toLowerCase().includes('lacrado') &&
-              activeProduct.conditionLabel.toLowerCase().includes('seminovo'))
-        );
+        const condSupport = getModelConditionSupport(modalVariant.title);
+        const modalHasBoth = condSupport.both;
         const modalCond: PricingCondition = modalHasBoth
           ? specCondition
-          : activeProduct.condition === 'seminovo'
-          ? 'seminovo'
-          : 'lacrado';
+          : condSupport.defaultCondition;
+        const effectiveStorage = selectedStorage || modalVariant.options[0] || '';
         const modalCapPrice = getCapacityPrice(
           modalVariant.title,
-          selectedStorage || modalVariant.options[0] || '',
+          effectiveStorage,
           modalCond
         );
-        const modalFallbackStart = resolveProductStartingPrice(modalVariant.title, modalCond)?.price ?? null;
-        const activeModalPrice = modalCapPrice?.precoPix ? modalCapPrice : modalFallbackStart;
+        const activeModalPrice = modalCapPrice;
+        const modalBadgeLabel = modalHasBoth
+          ? modalCond === 'seminovo'
+            ? 'Seminovo'
+            : 'Lacrado'
+          : condSupport.conditionLabel;
+        const modalOptionHeading =
+          activeProduct.category === 'Apple Watch'
+            ? 'Tamanho e conectividade'
+            : activeProduct.category === 'Mac'
+            ? 'Memória e armazenamento'
+            : activeProduct.category === 'AirPods' || activeProduct.category === 'Acessórios'
+            ? 'Versão'
+            : 'Armazenamento';
 
         const modalNode = (
           <div
+            ref={specModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={modalVariant.title}
-            className="fixed inset-0 z-[1000] bg-black/55 md:backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6"
+            className="fixed inset-0 z-[1000] bg-black/55 md:backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-6 outline-none"
             onClick={() => setActiveProduct(null)}
           >
             <div
@@ -1802,7 +1835,7 @@ export function AppleBentoPortal({
               <div className="shrink-0 px-5 sm:px-8 py-3.5 sm:py-4 border-b border-black/[0.08] bg-white/95 md:backdrop-blur-md flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="px-2.5 py-1 rounded-full bg-black/[0.05] text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#111114] shrink-0">
-                    {activeProduct.conditionLabel}
+                    {modalBadgeLabel}
                   </span>
                   <span className="hidden sm:inline text-xs font-medium text-[#6E6E73] truncate">
                     {activeProduct.category}
@@ -1913,9 +1946,11 @@ export function AppleBentoPortal({
                               type="button"
                               onClick={() => {
                                 setSpecCondition(modeKey);
-                                setSelectedStorage(
-                                  getDefaultPricedStorage(modalVariant.title, modalVariant.options, modeKey)
-                                );
+                                if (!modalVariant.options.includes(selectedStorage)) {
+                                  setSelectedStorage(
+                                    getDefaultPricedStorage(modalVariant.title, modalVariant.options, modeKey)
+                                  );
+                                }
                               }}
                               className={`min-h-[36px] px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                                 activeMode
@@ -1958,7 +1993,7 @@ export function AppleBentoPortal({
                   {/* Capacidade */}
                   {modalVariant.options.length > 0 && (
                     <div>
-                      <div className="text-xs font-medium text-[#6E6E73] mb-2">Armazenamento</div>
+                      <div className="text-xs font-medium text-[#6E6E73] mb-2">{modalOptionHeading}</div>
                       <div className="flex flex-wrap gap-2">
                         {modalVariant.options.map((opt) => (
                           <button
@@ -1983,10 +2018,11 @@ export function AppleBentoPortal({
                     {activeModalPrice?.precoPix ? (
                       <>
                         <div className="text-[15px] text-[#1D1D1F]">
-                          A partir de{' '}
+                          {effectiveStorage ? `${effectiveStorage}: ` : 'A partir de '}
                           <strong className="font-semibold tabular-nums">
                             {formatBRL(activeModalPrice.precoPix)}
-                          </strong>{' '}
+                          </strong>
+                          {' '}
                           <span className="text-[12px] text-[#6E6E73]">no Pix à vista</span>
                         </div>
                         {activeModalPrice.precoCartao && (
@@ -2015,7 +2051,7 @@ export function AppleBentoPortal({
                       onClick={() => {
                         const targetProd = activeProduct;
                         setActiveProduct(null);
-                        openInAppleBuyPage(targetProd, modalCond);
+                        openInAppleBuyPage(targetProd, modalCond, effectiveStorage);
                       }}
                       className="w-full sm:w-auto sm:flex-1 h-12 min-h-[48px] shrink-0 rounded-full bg-[#0071E3] text-white hover:bg-[#0077ED] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
@@ -2047,7 +2083,7 @@ export function AppleBentoPortal({
                     <button
                       type="button"
                       onClick={() => {
-                        const label = `${buildSelectionLabel(activeProduct, modalCond)} — Com Troca`;
+                        const label = `${buildSelectionLabel(activeProduct, modalCond, effectiveStorage)} — Com Troca`;
                         setActiveProduct(null);
                         onOpenDrawer(label);
                       }}

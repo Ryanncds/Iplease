@@ -22,13 +22,16 @@ import { buildWhatsAppUrl } from '../data/iplease';
 import {
   CATALOG_CATEGORIES,
   FLAT_CATALOG_ITEMS,
+  normalizeQuery,
   searchCatalogItems,
   type FlatCatalogItem,
 } from '../lib/catalogSearch';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   STORE_CHANGE_EVENT,
   addItemToBag,
+  buildSavedId,
   getProductEditorialSlides,
   readBagItems,
   readSavedItems,
@@ -68,6 +71,11 @@ interface AppleCatalogModalProps {
   initialCategory?: string;
   initialConditionFilter?: 'todos' | 'lacrado' | 'seminovo';
   initialProductUid?: string;
+  initialColorName?: string;
+  initialStorage?: string;
+  initialIncludeTradeIn?: boolean;
+  initialTradeInDevice?: string;
+  initialInvalidNotice?: string;
   initialViewMode?: 'buy' | 'explore';
   initialCompareUids?: string[];
   initialCompareOpen?: boolean;
@@ -89,6 +97,64 @@ const NEW_RELEASE_MARKERS = ['18', 'duo', '17', 'iphone air', 'airpods pro 3', '
 function isNewRelease(title: string): boolean {
   const low = title.toLowerCase();
   return NEW_RELEASE_MARKERS.some((marker) => low.includes(marker));
+}
+
+function getOptionStepCopy(category: string): {
+  stepTitle: string;
+  stepSubtitle: string;
+  summaryLabel: string;
+  missingLabel: string;
+  stickyHint: string;
+} {
+  if (category === 'Apple Watch') {
+    return {
+      stepTitle: 'Tamanho e conectividade.',
+      stepSubtitle: 'Escolha a caixa e conexão ideais.',
+      summaryLabel: 'Tamanho',
+      missingLabel: 'tamanho',
+      stickyHint: 'Escolha o tamanho',
+    };
+  }
+  if (category === 'Mac') {
+    return {
+      stepTitle: 'Memória e armazenamento.',
+      stepSubtitle: 'Escolha RAM unificada e SSD.',
+      summaryLabel: 'Configuração',
+      missingLabel: 'configuração',
+      stickyHint: 'Escolha RAM e SSD',
+    };
+  }
+  if (category === 'AirPods' || category === 'Acessórios') {
+    return {
+      stepTitle: 'Versão.',
+      stepSubtitle: 'Escolha a edição ideal para você.',
+      summaryLabel: 'Versão',
+      missingLabel: 'versão',
+      stickyHint: 'Escolha a versão',
+    };
+  }
+  return {
+    stepTitle: 'Armazenamento.',
+    stepSubtitle: 'De quanto espaço você precisa?',
+    summaryLabel: 'Capacidade',
+    missingLabel: 'armazenamento',
+    stickyHint: 'Escolha a capacidade',
+  };
+}
+
+function formatMacOptionReadable(opt: string): string {
+  const parts = opt.split('·').map((s) => s.trim());
+  if (parts.length === 2) {
+    return `${parts[0]} RAM / ${parts[1]} SSD`;
+  }
+  return opt;
+}
+
+function formatOptionsSummaryForCategory(category: string, options: string[]): string {
+  if (category === 'Mac') {
+    return options.map(formatMacOptionReadable).join(' · ');
+  }
+  return options.join(' · ');
 }
 
 function getStorageHint(opt: string): string {
@@ -194,6 +260,11 @@ export function AppleCatalogModal({
   initialCategory,
   initialConditionFilter,
   initialProductUid,
+  initialColorName,
+  initialStorage,
+  initialIncludeTradeIn,
+  initialTradeInDevice,
+  initialInvalidNotice,
   initialViewMode,
   initialCompareUids,
   initialCompareOpen,
@@ -211,16 +282,42 @@ export function AppleCatalogModal({
   const [query, setQuery] = useState<string>(initialQuery ?? '');
   const [activeProductUid, setActiveProductUid] = useState<string | null>(initialProductUid ?? null);
   const [productViewMode, setProductViewMode] = useState<'buy' | 'explore'>(initialViewMode ?? 'buy');
+  const [invalidNotice, setInvalidNotice] = useState<string | null>(initialInvalidNotice ?? null);
 
   // Cor visualizada nos cards da grade
   const [cardColorByUid, setCardColorByUid] = useState<Record<string, number>>({});
 
-  // Estado da página de compra: começa NULO (não selecionado) para exigir escolha consciente do cliente!
+  // Estado da página de compra: preserva seleção vinda de Vitrine/Ficha/Catálogo/URL/Sacola/Reload
   const [detailColorIdx, setDetailColorIdx] = useState<number | null>(null);
   const [detailOptionIdx, setDetailOptionIdx] = useState<number | null>(null);
   const [detailCondition, setDetailCondition] = useState<'Lacrado' | 'Seminovo' | null>(null);
   const [includeTradeIn, setIncludeTradeIn] = useState<boolean | null>(null);
   const [tradeInDevice, setTradeInDevice] = useState<string>('');
+
+  // Evita gravar snapshot nulo antes de hidratar reload/preset na montagem
+  const hasHydratedBuyConfigRef = useRef<boolean>(false);
+  const pendingPresetRef = useRef<{
+    productUid?: string;
+    colorName?: string;
+    storage?: string;
+    condition?: 'todos' | 'lacrado' | 'seminovo';
+    includeTradeIn?: boolean;
+    tradeInDevice?: string;
+  } | null>(
+    initialProductUid
+      ? {
+          productUid: initialProductUid,
+          colorName: initialColorName,
+          storage: initialStorage,
+          condition: initialConditionFilter,
+          includeTradeIn: initialIncludeTradeIn,
+          tradeInDevice: initialTradeInDevice,
+        }
+      : null
+  );
+  const modalRootRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(modalRootRef, open && !hasUpperOverlayOpen);
 
   // Galeria multi-ângulo no palco sticky (0 = produto na cor, 1+ = fotos editoriais Apple)
   const [galleryIdx, setGalleryIdx] = useState<number>(0);
@@ -245,12 +342,12 @@ export function AppleCatalogModal({
   }>({ colorName: null, optionName: null, condition: null, tradeIn: null });
   const highlightTimerRef = useRef<number | null>(null);
 
-  // Contadores sincronizados de Sacola e Salvos
+  // Contadores sincronizados de Sacola e Salvos (salvos chaveados por savedId = configuração!)
   const [bagCount, setBagCount] = useState<number>(() =>
     readBagItems().reduce((acc, i) => acc + i.quantity, 0)
   );
-  const [savedUids, setSavedUids] = useState<string[]>(() =>
-    readSavedItems().map((s) => s.productUid)
+  const [savedIds, setSavedIds] = useState<string[]>(() =>
+    readSavedItems().map((s) => s.savedId)
   );
 
   // Comparador lado a lado (até 3 modelos)
@@ -274,11 +371,19 @@ export function AppleCatalogModal({
   const checkoutSectionRef = useRef<HTMLElement | null>(null);
   const ecoCarouselRef = useRef<HTMLDivElement | null>(null);
 
-  // Sincroniza contadores globais de Sacola e Salvos
+  // Sincroniza contadores globais de Sacola e Salvos e reseta "Adicionado à sua Sacola" se sacola esvaziar/remover item
   useEffect(() => {
     const sync = () => {
-      setBagCount(readBagItems().reduce((acc, i) => acc + i.quantity, 0));
-      setSavedUids(readSavedItems().map((s) => s.productUid));
+      const items = readBagItems();
+      const total = items.reduce((acc, i) => acc + i.quantity, 0);
+      setBagCount(total);
+      setSavedIds(readSavedItems().map((s) => s.savedId));
+      if (total === 0) {
+        setJustAddedToBag(false);
+      } else if (activeProductUid) {
+        const stillInBag = items.some((entry) => entry.productUid === activeProductUid);
+        if (!stillInBag) setJustAddedToBag(false);
+      }
     };
     window.addEventListener(STORE_CHANGE_EVENT, sync);
     window.addEventListener('storage', sync);
@@ -286,7 +391,7 @@ export function AppleCatalogModal({
       window.removeEventListener(STORE_CHANGE_EVENT, sync);
       window.removeEventListener('storage', sync);
     };
-  }, []);
+  }, [activeProductUid]);
 
   // Sincroniza parâmetros iniciais quando o catálogo abre ou muda pelo histórico (popstate)
   useEffect(() => {
@@ -294,8 +399,19 @@ export function AppleCatalogModal({
     setSelectedCategory(initialCategory ?? 'Todos');
     setQuery(initialQuery ?? '');
     setConditionFilter(initialConditionFilter ?? 'todos');
+    if (initialProductUid) {
+      pendingPresetRef.current = {
+        productUid: initialProductUid,
+        colorName: initialColorName,
+        storage: initialStorage,
+        condition: initialConditionFilter,
+        includeTradeIn: initialIncludeTradeIn,
+        tradeInDevice: initialTradeInDevice,
+      };
+    }
     setActiveProductUid(initialProductUid ?? null);
     setProductViewMode(initialViewMode ?? 'buy');
+    setInvalidNotice(initialInvalidNotice ?? null);
     if (initialCompareUids) {
       setCompareUids(initialCompareUids);
     }
@@ -311,6 +427,11 @@ export function AppleCatalogModal({
     initialQuery,
     initialConditionFilter,
     initialProductUid,
+    initialColorName,
+    initialStorage,
+    initialIncludeTradeIn,
+    initialTradeInDevice,
+    initialInvalidNotice,
     initialViewMode,
     initialCompareUids,
     initialCompareOpen,
@@ -407,10 +528,11 @@ export function AppleCatalogModal({
     return FLAT_CATALOG_ITEMS.filter((item) => item.familyId === activeProduct.familyId);
   }, [activeProduct]);
 
-  // Reseta escolhas ao abrir nova família; preserva escolhas equivalentes ao alternar irmãos (Pro <-> Pro Max)
+  // Inicializa escolhas preservando seleções de entrada (Vitrine/Ficha/Catálogo/URL/Sacola/Reload) e limpando troca ao trocar produto
   useEffect(() => {
     if (!activeProduct) {
       prevFamilyRef.current = null;
+      hasHydratedBuyConfigRef.current = false;
       setShowStickyBuyBar(false);
       setHighlightedStep(null);
       return;
@@ -421,52 +543,144 @@ export function AppleCatalogModal({
 
     const colors = activeProduct.variant.colors;
     const options = activeProduct.variant.options;
-    const lbl = activeProduct.conditionLabel.toLowerCase();
-    const hasBoth = lbl.includes('lacrado') && lbl.includes('seminovo');
+    const hasBoth = activeProduct.supportsLacrado && activeProduct.supportsSeminovo;
+    const singleCond: 'Lacrado' | 'Seminovo' = activeProduct.supportsLacrado ? 'Lacrado' : 'Seminovo';
 
-    if (sameFamily) {
+    const preset =
+      pendingPresetRef.current && pendingPresetRef.current.productUid === activeProduct.uid
+        ? pendingPresetRef.current
+        : null;
+    if (preset) pendingPresetRef.current = null;
+    const hasExplicitPreset = Boolean(
+      preset &&
+        (preset.colorName ||
+          preset.storage ||
+          (preset.condition && preset.condition !== 'todos') ||
+          preset.includeTradeIn !== undefined)
+    );
+
+    const findColorIdxByName = (name?: string | null): number => {
+      if (!name) return -1;
+      const target = normalizeQuery(name);
+      return colors.findIndex((c) => normalizeQuery(c.name) === target);
+    };
+    const findOptionIdxByName = (opt?: string | null): number => {
+      if (!opt) return -1;
+      const target = normalizeQuery(opt);
+      return options.findIndex((o) => normalizeQuery(o) === target);
+    };
+
+    // 1. Reload na mesma página de compra: restaura de forma idempotente (imune a StrictMode double-effect)
+    const savedBuy = readSessionSnapshot().buyConfig;
+    if (
+      restoreBuyOnMountRef.current &&
+      savedBuy &&
+      savedBuy.productUid === activeProduct.uid &&
+      !hasExplicitPreset
+    ) {
+      const validColor =
+        typeof savedBuy.colorIdx === 'number' && savedBuy.colorIdx >= 0 && savedBuy.colorIdx < colors.length
+          ? savedBuy.colorIdx
+          : colors.length === 1
+          ? 0
+          : null;
+      const validOpt =
+        typeof savedBuy.optionIdx === 'number' && savedBuy.optionIdx >= 0 && savedBuy.optionIdx < options.length
+          ? savedBuy.optionIdx
+          : options.length <= 1
+          ? 0
+          : null;
+      const restoredCond: 'Lacrado' | 'Seminovo' | null = hasBoth
+        ? savedBuy.condition === 'Lacrado' || savedBuy.condition === 'Seminovo'
+          ? savedBuy.condition
+          : null
+        : singleCond;
+      const restoredTradeIn =
+        typeof savedBuy.tradeIn === 'boolean' || savedBuy.tradeIn === null ? savedBuy.tradeIn : null;
+
+      setDetailColorIdx(validColor);
+      setDetailOptionIdx(validOpt);
+      setDetailCondition(restoredCond);
+      setIncludeTradeIn(restoredTradeIn);
+      setTradeInDevice('');
+      setGalleryIdx(typeof savedBuy.galleryIdx === 'number' && savedBuy.galleryIdx >= 0 ? savedBuy.galleryIdx : 0);
+      lastSelectionRef.current = {
+        colorName: validColor !== null ? colors[validColor]?.name ?? null : null,
+        optionName: validOpt !== null ? options[validOpt] ?? null : null,
+        condition: restoredCond,
+        tradeIn: restoredTradeIn,
+      };
+      // Só libera persistência no próximo tick após o commit com o estado restaurado
+      window.setTimeout(() => {
+        restoreBuyOnMountRef.current = false;
+        hasHydratedBuyConfigRef.current = true;
+      }, 0);
+      return;
+    }
+    restoreBuyOnMountRef.current = false;
+
+    if (preset && (preset.colorName || preset.storage || preset.condition || preset.includeTradeIn !== undefined)) {
+      const presetColorIdx = findColorIdxByName(preset.colorName);
+      const presetOptIdx = findOptionIdxByName(preset.storage);
+      const initColor = presetColorIdx >= 0 ? presetColorIdx : colors.length === 1 ? 0 : null;
+      const initOption = presetOptIdx >= 0 ? presetOptIdx : options.length <= 1 ? 0 : null;
+      const initCondition: 'Lacrado' | 'Seminovo' | null = !hasBoth
+        ? singleCond
+        : preset.condition === 'seminovo'
+        ? 'Seminovo'
+        : preset.condition === 'lacrado'
+        ? 'Lacrado'
+        : null;
+      const initTradeIn = typeof preset.includeTradeIn === 'boolean' ? preset.includeTradeIn : null;
+
+      setDetailColorIdx(initColor);
+      setDetailOptionIdx(initOption);
+      setDetailCondition(initCondition);
+      setIncludeTradeIn(initTradeIn);
+      setTradeInDevice(initTradeIn && preset.tradeInDevice ? preset.tradeInDevice : '');
+      setShowModelHelp(false);
+      setShowStorageHelp(false);
+
+      lastSelectionRef.current = {
+        colorName: initColor !== null ? colors[initColor]?.name ?? null : null,
+        optionName: initOption !== null ? options[initOption] ?? null : null,
+        condition: initCondition,
+        tradeIn: initTradeIn,
+      };
+    } else if (sameFamily) {
       const matchedColorIdx =
         colors.length === 1
           ? 0
           : lastSelectionRef.current.colorName
-          ? colors.findIndex((c) => c.name === lastSelectionRef.current.colorName)
+          ? findColorIdxByName(lastSelectionRef.current.colorName)
           : -1;
       const matchedOptionIdx =
         options.length <= 1
           ? 0
           : lastSelectionRef.current.optionName
-          ? options.findIndex((o) => o === lastSelectionRef.current.optionName)
+          ? findOptionIdxByName(lastSelectionRef.current.optionName)
           : -1;
 
       setDetailColorIdx(matchedColorIdx >= 0 ? matchedColorIdx : null);
       setDetailOptionIdx(matchedOptionIdx >= 0 ? matchedOptionIdx : null);
-      setDetailCondition(
-        hasBoth ? lastSelectionRef.current.condition : lbl.includes('lacrado') ? 'Lacrado' : 'Seminovo'
-      );
+      setDetailCondition(hasBoth ? lastSelectionRef.current.condition : singleCond);
       setIncludeTradeIn(lastSelectionRef.current.tradeIn);
     } else {
       const initColor = colors.length === 1 ? 0 : null;
       const initOption = options.length <= 1 ? 0 : null;
-      const resolvedInit = resolveProductStartingPrice(
-        activeProduct.variant.title,
-        conditionFilter === 'seminovo' && activeProduct.supportsSeminovo ? 'seminovo' : 'lacrado'
-      );
       const initCondition: 'Lacrado' | 'Seminovo' | null = !hasBoth
-        ? lbl.includes('lacrado')
-          ? 'Lacrado'
-          : 'Seminovo'
+        ? singleCond
         : conditionFilter === 'seminovo'
         ? 'Seminovo'
         : conditionFilter === 'lacrado'
         ? 'Lacrado'
-        : resolvedInit?.condicao === 'seminovo'
-        ? 'Seminovo'
         : null;
 
       setDetailColorIdx(initColor);
       setDetailOptionIdx(initOption);
       setDetailCondition(initCondition);
       setIncludeTradeIn(null);
+      setTradeInDevice('');
       setShowModelHelp(false);
       setShowStorageHelp(false);
 
@@ -478,41 +692,16 @@ export function AppleCatalogModal({
       };
     }
 
-    // Restaura seleções do configurador em caso de reload na mesma página de compra
-    if (restoreBuyOnMountRef.current) {
-      restoreBuyOnMountRef.current = false;
-      const savedBuy = readSessionSnapshot().buyConfig;
-      if (savedBuy && savedBuy.productUid === activeProduct.uid) {
-        const validColor =
-          typeof savedBuy.colorIdx === 'number' && savedBuy.colorIdx >= 0 && savedBuy.colorIdx < colors.length
-            ? savedBuy.colorIdx
-            : null;
-        const validOpt =
-          typeof savedBuy.optionIdx === 'number' && savedBuy.optionIdx >= 0 && savedBuy.optionIdx < options.length
-            ? savedBuy.optionIdx
-            : null;
-        setDetailColorIdx(validColor !== null ? validColor : colors.length === 1 ? 0 : null);
-        setDetailOptionIdx(validOpt !== null ? validOpt : options.length <= 1 ? 0 : null);
-        if (hasBoth && (savedBuy.condition === 'Lacrado' || savedBuy.condition === 'Seminovo')) {
-          setDetailCondition(savedBuy.condition);
-        }
-        if (typeof savedBuy.tradeIn === 'boolean' || savedBuy.tradeIn === null) {
-          setIncludeTradeIn(savedBuy.tradeIn);
-        }
-        if (typeof savedBuy.galleryIdx === 'number' && savedBuy.galleryIdx >= 0) {
-          setGalleryIdx(savedBuy.galleryIdx);
-        }
-        return;
-      }
-    }
-
+    window.setTimeout(() => {
+      hasHydratedBuyConfigRef.current = true;
+    }, 0);
     setGalleryIdx(0);
     setJustAddedToBag(false);
     setHighlightedStep(null);
-  }, [activeProduct]);
+  }, [activeProduct, initialNavTick]);
 
   useEffect(() => {
-    if (!open || !activeProduct || productViewMode !== 'buy') return;
+    if (!open || !activeProduct || productViewMode !== 'buy' || !hasHydratedBuyConfigRef.current) return;
     patchSessionSnapshot({
       buyConfig: {
         productUid: activeProduct.uid,
@@ -558,19 +747,20 @@ export function AppleCatalogModal({
     };
     const chosenColor = detailColorIdx !== null ? colors[detailColorIdx] : null;
     const chosenOption = detailOptionIdx !== null ? options[detailOptionIdx] : null;
-    const supportsBothConditions =
-      activeProduct.conditionLabel.toLowerCase().includes('lacrado') &&
-      activeProduct.conditionLabel.toLowerCase().includes('seminovo');
-    const resolvedCondition = supportsBothConditions
+    const supportsBothConditions = activeProduct.supportsLacrado && activeProduct.supportsSeminovo;
+    const resolvedCondition: 'Lacrado' | 'Seminovo' | null = supportsBothConditions
       ? detailCondition
-      : activeProduct.conditionLabel;
+      : activeProduct.supportsLacrado
+      ? 'Lacrado'
+      : 'Seminovo';
+    const optionCopy = getOptionStepCopy(activeProduct.category);
 
     const missingSteps: Array<{ key: 'color' | 'storage' | 'condition' | 'tradein'; label: string }> = [];
     if (colors.length > 0 && detailColorIdx === null) {
       missingSteps.push({ key: 'color', label: 'cor' });
     }
     if (options.length > 0 && detailOptionIdx === null) {
-      missingSteps.push({ key: 'storage', label: 'armazenamento' });
+      missingSteps.push({ key: 'storage', label: optionCopy.missingLabel });
     }
     if (supportsBothConditions && detailCondition === null) {
       missingSteps.push({ key: 'condition', label: 'modalidade' });
@@ -615,7 +805,7 @@ export function AppleCatalogModal({
       colorHex: activeReadiness.chosenColor?.hex ?? activeReadiness.previewColor.hex,
       image: activeReadiness.chosenColor?.image ?? activeReadiness.previewColor.image,
       storage: activeReadiness.chosenOption ?? '',
-      condition: activeReadiness.resolvedCondition ?? activeProduct.conditionLabel,
+      condition: activeReadiness.resolvedCondition ?? (activeProduct.supportsLacrado ? 'Lacrado' : 'Seminovo'),
       includeTradeIn: Boolean(includeTradeIn),
       tradeInDevice: includeTradeIn && tradeInDevice.trim() ? tradeInDevice.trim() : undefined,
     });
@@ -735,15 +925,39 @@ export function AppleCatalogModal({
     });
   };
 
-  const openProductStudio = (item: FlatCatalogItem, scrollTop = true) => {
+  const openProductStudio = (
+    item: FlatCatalogItem,
+    scrollTop = true,
+    opts?: { colorName?: string; storage?: string; condition?: 'todos' | 'lacrado' | 'seminovo' }
+  ) => {
     skipNextScrollResetRef.current = !scrollTop;
     setCompareOpen(false);
     setProductViewMode('buy');
+    const selectedGridColorIdx = cardColorByUid[item.uid];
+    const resolvedColorName =
+      opts?.colorName ??
+      (typeof selectedGridColorIdx === 'number'
+        ? item.variant.colors[selectedGridColorIdx]?.name
+        : undefined);
+    const resolvedCond =
+      opts?.condition ??
+      (conditionFilter === 'lacrado' || conditionFilter === 'seminovo' ? conditionFilter : undefined);
+    if (resolvedColorName || opts?.storage || resolvedCond) {
+      pendingPresetRef.current = {
+        productUid: item.uid,
+        colorName: resolvedColorName,
+        storage: opts?.storage,
+        condition: resolvedCond,
+      };
+    }
     setActiveProductUid(item.uid);
     onSyncNavState?.(
       {
         view: 'buy',
         productUid: item.uid,
+        colorName: resolvedColorName,
+        storage: opts?.storage,
+        condition: resolvedCond,
         category: selectedCategory,
         query: query.trim() || undefined,
       },
@@ -792,10 +1006,12 @@ export function AppleCatalogModal({
 
   const modalContent = open ? (
         <div
+          ref={modalRootRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Catálogo Oficial iPlease"
-          className={`fixed inset-0 z-[900] isolate overflow-hidden flex flex-col ${
+          className={`fixed inset-0 z-[900] isolate overflow-hidden flex flex-col outline-none ${
             isExploreSurface ? 'bg-[#000000] text-[#F5F5F7]' : 'bg-[#FBFBFD] text-[#1D1D1F]'
           }`}
         >
@@ -817,10 +1033,13 @@ export function AppleCatalogModal({
                     <span>Catálogo</span>
                   </button>
                   <span className="hidden md:inline text-black/15 select-none">|</span>
-                  <span className="hidden md:flex items-baseline text-[15px] tracking-[-0.035em] text-[#1D1D1F] whitespace-nowrap shrink-0 select-none">
-                    <span className="font-light text-[#00A82D]">i</span>
-                    <span className="font-semibold">Please</span>
-                    <sup className="text-[0.52em] opacity-45 ml-0.5 font-normal">®</sup>
+                  <span
+                    aria-label="iPlease"
+                    className="hidden md:flex items-baseline text-[15px] tracking-[-0.035em] text-[#1D1D1F] whitespace-nowrap shrink-0 select-none"
+                  >
+                    <span aria-hidden="true" className="font-light text-[#00A82D]">i</span>
+                    <span aria-hidden="true" className="font-semibold">Please</span>
+                    <sup aria-hidden="true" className="text-[0.52em] opacity-45 ml-0.5 font-normal">®</sup>
                   </span>
                 </div>
               ) : (
@@ -839,18 +1058,18 @@ export function AppleCatalogModal({
                     type="button"
                     onClick={onClose}
                     className="hidden sm:flex items-baseline text-[16px] tracking-[-0.035em] text-[#1D1D1F] whitespace-nowrap shrink-0 select-none cursor-pointer"
-                    aria-label="Voltar para a página inicial iPlease"
+                    aria-label="iPlease — Voltar para a página inicial"
                   >
-                    <span className="font-light text-[#00A82D]">i</span>
-                    <span className="font-semibold">Pleas</span>
-                    <span className="relative inline-block leading-none font-semibold">
+                    <span aria-hidden="true" className="font-light text-[#00A82D]">i</span>
+                    <span aria-hidden="true" className="font-semibold">Pleas</span>
+                    <span aria-hidden="true" className="relative inline-block leading-none font-semibold">
                       e
                       <HolidaySantaHat
                         className="absolute rotate-[4deg]"
                         style={{ width: '0.74em', height: 'auto', top: '-0.06em', right: '-0.26em' }}
                       />
                     </span>
-                    <sup className="text-[0.52em] opacity-45 ml-1 font-normal">®</sup>
+                    <sup aria-hidden="true" className="text-[0.52em] opacity-45 ml-1 font-normal">®</sup>
                   </button>
                 </div>
               )}
@@ -900,9 +1119,9 @@ export function AppleCatalogModal({
               >
                 <Bookmark className="w-4 h-4 stroke-[1.7]" />
                 <span className="hidden sm:inline">Salvos</span>
-                {savedUids.length > 0 && (
+                {savedIds.length > 0 && (
                   <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#1D1D1F] text-white text-[10px] font-semibold inline-flex items-center justify-center tabular-nums">
-                    {savedUids.length}
+                    {savedIds.length}
                   </span>
                 )}
               </button>
@@ -959,12 +1178,13 @@ export function AppleCatalogModal({
               const stickyCond: PricingCondition =
                 activeReadiness.resolvedCondition?.toLowerCase().includes('seminovo')
                   ? 'seminovo'
-                  : activeProduct.condition === 'seminovo'
-                  ? 'seminovo'
-                  : 'lacrado';
+                  : activeProduct.supportsLacrado
+                  ? 'lacrado'
+                  : 'seminovo';
               const stickyPrice = chosenOption
                 ? getCapacityPrice(activeProduct.variant.title, chosenOption, stickyCond)
-                : resolveProductStartingPrice(activeProduct.variant.title, stickyCond)?.price ?? null;
+                : resolveProductStartingPrice(activeProduct.variant.title, stickyCond, true)?.price ?? null;
+              const stickyOptCopy = getOptionStepCopy(activeProduct.category);
 
               return (
                 <motion.div
@@ -986,7 +1206,7 @@ export function AppleCatalogModal({
                       <div className="text-[11px] sm:text-[12px] text-[#6E6E73] truncate">
                         {[
                           chosenColor?.name ?? 'Escolha a cor',
-                          chosenOption ?? (activeProduct.variant.options.length > 0 ? 'Escolha a capacidade' : null),
+                          chosenOption ?? (activeProduct.variant.options.length > 0 ? stickyOptCopy.stickyHint : null),
                           includeTradeIn === true ? 'Com Troca' : includeTradeIn === false ? 'Sem troca' : null,
                           stickyPrice?.precoCartao ? formatInstallment(stickyPrice.precoCartao, PAYMENT_TERMS.maxInstallments) : null,
                         ]
@@ -1107,9 +1327,15 @@ export function AppleCatalogModal({
                               <div className="font-medium text-[#1D1D1F]">{item.variant.specLine}</div>
                             </div>
                             <div>
-                              <div className="text-[11px] text-[#6E6E73] mb-0.5">Capacidades / Tamanhos</div>
+                              <div className="text-[11px] text-[#6E6E73] mb-0.5">
+                                {item.category === 'Mac'
+                                  ? 'Memória / Armazenamento'
+                                  : item.category === 'Apple Watch'
+                                  ? 'Tamanhos / Conectividade'
+                                  : 'Capacidades / Versões'}
+                              </div>
                               <div className="font-medium text-[#1D1D1F]">
-                                {item.variant.options.join(' · ')}
+                                {formatOptionsSummaryForCategory(item.category, item.variant.options)}
                               </div>
                             </div>
                             <div>
@@ -1187,24 +1413,28 @@ export function AppleCatalogModal({
                   completedCount,
                   isReadyToBuy,
                 } = activeReadiness;
-                const isSaved = savedUids.includes(activeProduct.uid);
+                const optionCopy = getOptionStepCopy(activeProduct.category);
+                const currentSavedId = buildSavedId({
+                  productUid: activeProduct.uid,
+                  colorName: chosenColor?.name ?? previewColor.name,
+                  storage: chosenOption ?? undefined,
+                  condition: resolvedCondition ?? undefined,
+                });
+                const isSaved = savedIds.includes(currentSavedId);
 
                 const activePricingCond: PricingCondition =
                   resolvedCondition?.toLowerCase().includes('seminovo')
                     ? 'seminovo'
-                    : activeProduct.condition === 'seminovo'
-                    ? 'seminovo'
-                    : 'lacrado';
-                const resolvedStart = resolveProductStartingPrice(activeProduct.variant.title, activePricingCond);
+                    : activeProduct.supportsLacrado
+                    ? 'lacrado'
+                    : 'seminovo';
+                const resolvedStart = resolveProductStartingPrice(activeProduct.variant.title, activePricingCond, true);
                 const startPriceForCond = resolvedStart?.price ?? null;
-                const effectiveCondForPrice = resolvedStart?.condicao ?? activePricingCond;
+                const effectiveCondForPrice = activePricingCond;
                 const selectedCapPrice = chosenOption
                   ? getCapacityPrice(activeProduct.variant.title, chosenOption, effectiveCondForPrice)
                   : null;
-                const displayPrice =
-                  selectedCapPrice?.precoPix !== undefined && selectedCapPrice !== null
-                    ? selectedCapPrice
-                    : startPriceForCond;
+                const displayPrice = chosenOption ? selectedCapPrice : startPriceForCond;
                 const baseCapPrice = getCapacityPrice(
                   activeProduct.variant.title,
                   activeProduct.variant.options[0] ?? '',
@@ -1235,8 +1465,9 @@ export function AppleCatalogModal({
                     category: activeProduct.category,
                     specLine: activeProduct.variant.specLine,
                     image: previewColor.image,
-                    colorName: chosenColor?.name,
+                    colorName: chosenColor?.name ?? previewColor.name,
                     storage: chosenOption ?? undefined,
+                    condition: resolvedCondition ?? undefined,
                   });
                 };
 
@@ -1576,9 +1807,9 @@ export function AppleCatalogModal({
                           >
                             <div className="flex items-baseline justify-between gap-3 mb-3.5">
                               <h2 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.025em] leading-snug">
-                                Armazenamento.{' '}
+                                {optionCopy.stepTitle}{' '}
                                 <span className="text-[#6E6E73] font-medium">
-                                  De quanto espaço você precisa?
+                                  {optionCopy.stepSubtitle}
                                 </span>
                               </h2>
                               {detailOptionIdx !== null ? (
@@ -1622,14 +1853,14 @@ export function AppleCatalogModal({
                                         : 'border-black/[0.14] bg-white hover:border-black/[0.3]'
                                     }`}
                                   >
-                                    <div className="min-w-0">
-                                      <div className="text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-                                        {opt}
+                                      <div className="min-w-0">
+                                        <div className="text-[16px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                                          {activeProduct.category === 'Mac' ? formatMacOptionReadable(opt) : opt}
+                                        </div>
+                                        <div className="text-[11px] text-[#6E6E73] mt-0.5">
+                                          {getStorageHint(opt)}
+                                        </div>
                                       </div>
-                                      <div className="text-[11px] text-[#6E6E73] mt-0.5">
-                                        {getStorageHint(opt)}
-                                      </div>
-                                    </div>
                                     <div className="text-right shrink-0 tabular-nums">
                                       {capEntry?.precoPix ? (
                                         <>
@@ -1711,10 +1942,10 @@ export function AppleCatalogModal({
                             <div className="grid grid-cols-2 gap-2.5">
                               {(['Lacrado', 'Seminovo'] as const).map((mode) => {
                                 const isSelected = detailCondition === mode;
-                                const modeStart = getStartingPrice(
-                                  activeProduct.variant.title,
-                                  mode === 'Lacrado' ? 'lacrado' : 'seminovo'
-                                );
+                                const modeCond: PricingCondition = mode === 'Lacrado' ? 'lacrado' : 'seminovo';
+                                const modePrice = chosenOption
+                                  ? getCapacityPrice(activeProduct.variant.title, chosenOption, modeCond)
+                                  : getStartingPrice(activeProduct.variant.title, modeCond);
                                 return (
                                   <button
                                     key={mode}
@@ -1731,10 +1962,12 @@ export function AppleCatalogModal({
                                         : 'border-black/[0.14] bg-white hover:border-black/[0.3]'
                                     }`}
                                   >
-                                    <div className="flex items-baseline justify-between gap-1.5">
+                                    <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
                                       <span className="text-[14px] font-semibold text-[#1D1D1F]">{mode}</span>
                                       <span className="text-[11.5px] font-semibold text-[#1D1D1F] tabular-nums">
-                                        {modeStart?.precoPix ? formatBRL(modeStart.precoPix) : 'WhatsApp'}
+                                        {modePrice?.precoPix
+                                          ? `${chosenOption ? '' : 'A partir de '}${formatBRL(modePrice.precoPix)} no Pix`
+                                          : 'Confirmar via WhatsApp'}
                                       </span>
                                     </div>
                                     <div className="text-[11px] text-[#6E6E73] mt-0.5 leading-snug">
@@ -1948,11 +2181,13 @@ export function AppleCatalogModal({
                             {activeProduct.variant.options.length > 0 && (
                               <li className="flex items-center justify-between gap-2">
                                 <span>
-                                  Capacidade:{' '}
+                                  {optionCopy.summaryLabel}:{' '}
                                   {chosenOption ? (
                                     <strong className="text-[#1D1D1F] inline-flex items-center gap-1">
                                       <Check className="w-3.5 h-3.5 text-[#00A82D] stroke-[2.5]" />
-                                      {chosenOption}
+                                      {activeProduct.category === 'Mac'
+                                        ? formatMacOptionReadable(chosenOption)
+                                        : chosenOption}
                                     </strong>
                                   ) : (
                                     <span className="text-[#86868B]">Pendente</span>
@@ -2302,9 +2537,26 @@ export function AppleCatalogModal({
             ) : (
               /* ==================== MODO GRADE DO CATÁLOGO (LIMPO SEM TEXTO VERDE DE IA) ==================== */
               <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-28">
+                {invalidNotice && (
+                  <div
+                    role="status"
+                    className="mb-6 px-4 py-3 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] flex items-center justify-between gap-3 text-[13px] text-[#1D1D1F]"
+                  >
+                    <span>{invalidNotice}</span>
+                    <button
+                      type="button"
+                      onClick={() => setInvalidNotice(null)}
+                      aria-label="Dispensar aviso"
+                      className="text-[#6E6E73] hover:text-[#1D1D1F] p-1 cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
                   <h1 className="text-[32px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.05] text-[#1D1D1F] max-w-2xl">
-                    Catálogo iPlease.{' '}
+                    {'Catálogo iPlease. '}
                     <span className="text-[#6E6E73] font-medium">
                       Escolha o seu próximo Apple.
                     </span>
@@ -2429,14 +2681,26 @@ export function AppleCatalogModal({
                       };
                       const isCompared = compareUids.includes(item.uid);
                       const preferredCardCond: PricingCondition =
-                        conditionFilter === 'seminovo' && item.supportsSeminovo
+                        conditionFilter === 'seminovo'
                           ? 'seminovo'
-                          : item.condition === 'seminovo'
-                          ? 'seminovo'
-                          : 'lacrado';
-                      const resolvedCardPrice = resolveProductStartingPrice(item.variant.title, preferredCardCond);
+                          : conditionFilter === 'lacrado'
+                          ? 'lacrado'
+                          : item.supportsLacrado
+                          ? 'lacrado'
+                          : 'seminovo';
+                      const resolvedCardPrice = resolveProductStartingPrice(
+                        item.variant.title,
+                        preferredCardCond,
+                        conditionFilter !== 'todos'
+                      );
                       const cardCond: PricingCondition = resolvedCardPrice?.condicao ?? preferredCardCond;
                       const cardStartPrice = resolvedCardPrice?.price ?? null;
+                      const cardBadgeLabel =
+                        conditionFilter === 'lacrado'
+                          ? 'Lacrado'
+                          : conditionFilter === 'seminovo'
+                          ? 'Seminovo'
+                          : item.conditionLabel;
 
                       return (
                         <article
@@ -2446,7 +2710,7 @@ export function AppleCatalogModal({
                           {/* Cabeçalho limpo acima da foto (zero sobreposição sobre o aparelho) */}
                           <div className="px-5 pt-4 pb-1 bg-[#F5F5F7] flex items-center justify-between gap-2">
                             <span className="text-[11px] font-medium text-[#6E6E73]">
-                              {item.conditionLabel}
+                              {cardBadgeLabel}
                             </span>
 
                             <button
@@ -2552,7 +2816,7 @@ export function AppleCatalogModal({
 
                               {item.variant.options.length > 0 && (
                                 <div className="text-[11.5px] text-[#86868B] mt-2 truncate">
-                                  {item.variant.options.slice(0, 4).join(' · ')}
+                                  {formatOptionsSummaryForCategory(item.category, item.variant.options.slice(0, 4))}
                                 </div>
                               )}
 
@@ -2560,10 +2824,11 @@ export function AppleCatalogModal({
                                 {cardStartPrice?.precoPix ? (
                                   <>
                                     <div className="text-[13px] text-[#1D1D1F] leading-tight">
-                                      A partir de{' '}
+                                      {'A partir de '}
                                       <strong className="font-semibold tabular-nums">
                                         {formatBRL(cardStartPrice.precoPix)}
-                                      </strong>{' '}
+                                      </strong>
+                                      {' '}
                                       <span className="text-[11.5px] text-[#6E6E73]">no Pix</span>
                                     </div>
                                     {cardStartPrice.precoCartao && (
@@ -2608,7 +2873,13 @@ export function AppleCatalogModal({
                                   type="button"
                                   onClick={() => {
                                     onClose();
-                                    onOpenDrawer(item.variant.title);
+                                    const condLabel =
+                                      cardCond === 'seminovo' ? 'Seminovo' : 'Lacrado';
+                                    onOpenDrawer(
+                                      [item.variant.title, activeColor.name, condLabel]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                    );
                                   }}
                                   className="inline-flex items-center gap-0.5 text-[12.5px] font-normal text-[#0066CC] hover:underline cursor-pointer"
                                 >

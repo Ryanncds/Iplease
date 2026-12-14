@@ -85,8 +85,8 @@ const IPHONE_MODELS: ModelSpec[] = [
     ctaLabel: 'Garantir meu 18 Pro Max',
     showroomHeadline: 'O topo da Apple. Lacrado nas suas mãos hoje.',
     showroomPitch: 'Garantia oficial Apple de 1 ano, seu iPhone usado na troca e atendimento humano direto na iPlease®.',
-    specs: ['Chip A20 Pro · 2 nm', 'Tela 6,9" 120 Hz', '48 MP Pro Fusion'],
-    chapterTitle: 'Câmera Pro Fusion 48 MP.',
+    specs: ['Chip A20 Pro · 2 nm', 'Tela 6,9" 120 Hz', '48\u00A0MP Pro\u00A0Fusion'],
+    chapterTitle: 'Câmera Pro\u00A0Fusion 48\u00A0MP.',
     chapterSubtitle:
       'Três lentes em cristal de safira com revestimento antirreflexo, abertura variável e zoom de qualidade óptica até 16x.',
     watermark: '18 PRO MAX',
@@ -112,7 +112,7 @@ const IPHONE_MODELS: ModelSpec[] = [
     showroomHeadline: 'Prata impecável. Upgrade facilitado hoje.',
     showroomPitch: 'Aparelho 100% lacrado com garantia Apple de 1 ano e avaliação justa do seu usado na troca.',
     specs: ['Zoom óptico 16x', 'ProRes RAW', 'Até 43h de vídeo'],
-    chapterTitle: 'Câmera Pro Fusion 48 MP.',
+    chapterTitle: 'Câmera Pro\u00A0Fusion 48\u00A0MP.',
     chapterSubtitle:
       'Lentes em cristal de safira com zoom óptico até 16x, gravação ProRes RAW e nitidez cinematográfica em qualquer luz.',
     watermark: '18 PRO MAX',

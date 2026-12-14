@@ -1,4 +1,4 @@
-import { FLAT_CATALOG_ITEMS } from './catalogSearch';
+import { CATALOG_CATEGORIES, FLAT_CATALOG_ITEMS, normalizeQuery } from './catalogSearch';
 
 export type NavView = 'home' | 'catalog' | 'buy' | 'explore' | 'compare' | 'bag' | 'drawer';
 
@@ -8,9 +8,12 @@ export interface UrlNavState {
   query?: string;
   condition?: 'todos' | 'lacrado' | 'seminovo';
   productUid?: string;
+  colorName?: string;
+  storage?: string;
   compareUids?: string[];
   bagTab?: 'bag' | 'saved';
   drawerModel?: string;
+  invalidNotice?: string;
 }
 
 export interface BuySessionConfig {
@@ -44,6 +47,19 @@ const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 6; // 6 horas
 
 const VALID_PRODUCT_UIDS = new Set(FLAT_CATALOG_ITEMS.map((item) => item.uid));
 
+const CATEGORY_KEY_BY_NORM = new Map<string, string>(
+  CATALOG_CATEGORIES.map((c) => [normalizeQuery(c.key), c.key])
+);
+CATEGORY_KEY_BY_NORM.set('watch', 'Apple Watch');
+CATEGORY_KEY_BY_NORM.set('iphones', 'iPhone');
+CATEGORY_KEY_BY_NORM.set('macbook', 'Mac');
+
+export function resolveValidCategoryKey(raw: string | null | undefined): string | null {
+  if (!raw) return 'Todos';
+  const norm = normalizeQuery(raw);
+  return CATEGORY_KEY_BY_NORM.get(norm) ?? null;
+}
+
 export function isValidProductUid(uid: string | null | undefined): uid is string {
   return Boolean(uid && VALID_PRODUCT_UIDS.has(uid));
 }
@@ -62,21 +78,43 @@ export function parseUrlNavState(): UrlNavState {
     const params = new URLSearchParams(window.location.search);
 
     const exploreUid = params.get('explorar');
-    if (isValidProductUid(exploreUid)) {
+    if (exploreUid !== null) {
+      if (isValidProductUid(exploreUid)) {
+        return {
+          view: 'explore',
+          productUid: exploreUid,
+          category: resolveValidCategoryKey(params.get('cat')) ?? undefined,
+        };
+      }
       return {
-        view: 'explore',
-        productUid: exploreUid,
-        category: params.get('cat') || undefined,
+        view: 'catalog',
+        category: 'Todos',
+        condition: 'todos',
+        invalidNotice: `Modelo "${exploreUid}" não encontrado — exibindo todo o catálogo.`,
       };
     }
 
     const buyUid = params.get('comprar');
-    if (isValidProductUid(buyUid)) {
+    if (buyUid !== null) {
+      if (isValidProductUid(buyUid)) {
+        const rawCond = params.get('cond');
+        const condition: 'todos' | 'lacrado' | 'seminovo' | undefined =
+          rawCond === 'lacrado' || rawCond === 'seminovo' ? rawCond : undefined;
+        return {
+          view: 'buy',
+          productUid: buyUid,
+          category: resolveValidCategoryKey(params.get('cat')) ?? undefined,
+          query: params.get('busca') || undefined,
+          colorName: params.get('cor') || undefined,
+          storage: params.get('cap') || undefined,
+          condition,
+        };
+      }
       return {
-        view: 'buy',
-        productUid: buyUid,
-        category: params.get('cat') || undefined,
-        query: params.get('busca') || undefined,
+        view: 'catalog',
+        category: 'Todos',
+        condition: 'todos',
+        invalidNotice: `Modelo "${buyUid}" não encontrado — exibindo todo o catálogo.`,
       };
     }
 
@@ -91,21 +129,25 @@ export function parseUrlNavState(): UrlNavState {
         return {
           view: 'compare',
           compareUids: uids,
-          category: params.get('cat') || undefined,
+          category: resolveValidCategoryKey(params.get('cat')) ?? undefined,
         };
       }
     }
 
     if (params.has('catalogo')) {
       const rawCat = params.get('catalogo') || 'Todos';
+      const validCat = resolveValidCategoryKey(rawCat);
       const rawCond = params.get('cond');
       const condition: 'todos' | 'lacrado' | 'seminovo' =
         rawCond === 'lacrado' || rawCond === 'seminovo' ? rawCond : 'todos';
       return {
         view: 'catalog',
-        category: rawCat,
+        category: validCat ?? 'Todos',
         query: params.get('busca') || undefined,
         condition,
+        invalidNotice: validCat
+          ? undefined
+          : `Categoria "${rawCat}" não encontrada — exibindo todos os produtos.`,
       };
     }
 
@@ -142,6 +184,9 @@ export function buildUrlFromNavState(state: UrlNavState): string {
       break;
     case 'buy':
       if (state.productUid) params.set('comprar', state.productUid);
+      if (state.colorName?.trim()) params.set('cor', state.colorName.trim());
+      if (state.storage?.trim()) params.set('cap', state.storage.trim());
+      if (state.condition && state.condition !== 'todos') params.set('cond', state.condition);
       if (state.category && state.category !== 'Todos') params.set('cat', state.category);
       if (state.query?.trim()) params.set('busca', state.query.trim());
       break;

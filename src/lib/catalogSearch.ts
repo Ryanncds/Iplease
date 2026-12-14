@@ -1,4 +1,5 @@
 import { CATALOG_PRODUCTS, type CatalogCondition, type CatalogProduct, type CatalogVariant } from '../data/iplease';
+import { getModelConditionSupport } from '../data/pricing';
 
 export interface FlatCatalogItem {
   uid: string;
@@ -7,6 +8,7 @@ export interface FlatCatalogItem {
   category: string;
   condition: CatalogCondition;
   conditionLabel: string;
+  supportsLacrado: boolean;
   supportsSeminovo: boolean;
   variantIndex: number;
   variant: CatalogVariant;
@@ -14,6 +16,68 @@ export interface FlatCatalogItem {
   searchTokens: string[];
   isFeatured: boolean;
 }
+
+export interface SearchableServiceItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  sectionHref: string;
+  keywords: string[];
+}
+
+export const SEARCHABLE_SERVICES: SearchableServiceItem[] = [
+  {
+    id: 'service-lab-assistencia',
+    title: 'iPlease Lab · Assistência Técnica Especializada',
+    subtitle: 'Tela quebrada, bateria, câmeras, placa lógica e Face ID em bancada própria.',
+    category: 'Assistência',
+    sectionHref: '#assistencia',
+    keywords: [
+      'assistencia',
+      'assistencia tecnica',
+      'lab',
+      'tela',
+      'tela quebrada',
+      'vidro',
+      'vidro quebrado',
+      'trincada',
+      'trincado',
+      'display',
+      'bateria',
+      'troca de bateria',
+      'conserto',
+      'consertar',
+      'reparo',
+      'manutencao',
+      'placa',
+      'placa logica',
+      'microssoldagem',
+      'face id',
+      'molhado',
+      'molhou',
+      'camera quebrada',
+      'diagnostico',
+    ],
+  },
+  {
+    id: 'service-troca-inteligente',
+    title: 'Troca Inteligente · Avaliar seu iPhone usado',
+    subtitle: 'Simule a troca do seu iPhone atual com abatimento direto na loja.',
+    category: 'Troca',
+    sectionHref: '#upgrade',
+    keywords: [
+      'troca',
+      'troca inteligente',
+      'trade in',
+      'usado',
+      'avaliacao',
+      'avaliar',
+      'upgrade',
+      'dar entrada',
+    ],
+  },
+];
 
 export interface CatalogCategoryMeta {
   key: string;
@@ -29,6 +93,7 @@ export function normalizeQuery(input: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d+)\s*(gb|tb|mm)\b/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -36,15 +101,86 @@ export function normalizeQuery(input: string): string {
 export function expandPortugueseAliases(raw: string): string {
   return raw
     .replace(/(\d{2})\s*pm\b/g, '$1 pro max')
+    .replace(/\b(ifone|ifones|iphones|iphne|ifhone|ip)\b/g, 'iphone')
     .replace(/\biphone(\d{2})/g, 'iphone $1')
-    .replace(/\b(relogio|relogios)\b/g, 'apple watch')
-    .replace(/\b(fone|fones|headphone|headphones)\b/g, 'airpods')
-    .replace(/\b(notebook|notebooks|laptop|computador)\b/g, 'macbook')
-    .replace(/\b(tablet|tablets)\b/g, 'ipad')
-    .replace(/\b(caneta|lapis)\b/g, 'pencil')
-    .replace(/\b(carregador|inducao)\b/g, 'magsafe')
-    .replace(/\b(rastreador|localizador|chaveiro)\b/g, 'airtag')
+    .replace(/\b(macbooks|macbok|notebooks|notebook|laptop|laptops|computador|computadores)\b/g, 'macbook')
+    .replace(/\b(ipads|tablets|tablet)\b/g, 'ipad')
+    .replace(/\b(relogio|relogios|watches|smartwatch)\b/g, 'apple watch')
+    .replace(/\b(fone|fones|headphone|headphones|airpod|aipod|aipods)\b/g, 'airpods')
+    .replace(/\b(caneta|canetas|lapis)\b/g, 'pencil')
+    .replace(/\b(carregador|carregadores|inducao)\b/g, 'magsafe')
+    .replace(/\b(rastreador|localizador|chaveiro|airtags)\b/g, 'airtag')
+    .replace(/\b(acessorio|acessorios)\b/g, 'acessorios')
+    .replace(/\b(lacrados)\b/g, 'lacrado')
+    .replace(/\b(seminovos|usados|usado)\b/g, 'seminovo')
     .replace(/\b(dobravel|fold|flip)\b/g, 'duo');
+}
+
+export function searchServiceShortcuts(query: string): SearchableServiceItem[] {
+  const norm = normalizeQuery(query);
+  if (!norm || norm.length < 3) return [];
+  const tokens = norm.split(' ').filter(Boolean);
+  return SEARCHABLE_SERVICES.filter((srv) => {
+    const haystack = srv.keywords.join(' ');
+    if (srv.keywords.some((kw) => kw === norm || norm.includes(kw) || kw.includes(norm))) {
+      return true;
+    }
+    return tokens.every((t) => t.length >= 3 && haystack.includes(t));
+  });
+}
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const prev = new Array<number>(n + 1);
+  const curr = new Array<number>(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= n; j++) prev[j] = curr[j];
+  }
+  return prev[n];
+}
+
+export function suggestClosestSearchTerm(rawQuery: string): string | null {
+  const norm = expandPortugueseAliases(normalizeQuery(rawQuery));
+  if (!norm || norm.length < 2) return null;
+
+  const candidates = [
+    ...FLAT_CATALOG_ITEMS.map((item) => item.variant.title),
+    'iPhone 18 Pro Max',
+    'iPhone 17',
+    'iPhone 16',
+    'MacBook Air',
+    'MacBook Pro',
+    'iPad Pro',
+    'Apple Watch Ultra',
+    'AirPods Pro 3',
+    'Assistência Técnica',
+  ];
+
+  const uniqueCandidates = Array.from(new Set(candidates));
+  let bestTerm: string | null = null;
+  let bestScore = Infinity;
+
+  for (const cand of uniqueCandidates) {
+    const cNorm = normalizeQuery(cand);
+    const dist = levenshtein(norm, cNorm);
+    const maxLen = Math.max(norm.length, cNorm.length);
+    const ratio = dist / maxLen;
+    if (ratio < bestScore) {
+      bestScore = ratio;
+      bestTerm = cand;
+    }
+  }
+
+  return bestScore <= 0.45 ? bestTerm : null;
 }
 
 const FEATURED_TITLES = new Set([
@@ -89,6 +225,7 @@ function slugify(value: string): string {
 
 export const FLAT_CATALOG_ITEMS: FlatCatalogItem[] = CATALOG_PRODUCTS.flatMap((product: CatalogProduct) =>
   product.variants.map((variant: CatalogVariant, variantIndex: number) => {
+    const condSupport = getModelConditionSupport(variant.title);
     const colorNames = variant.colors.map((c) => c.name).join(' ');
     const optionsText = variant.options.join(' ');
     const searchHaystack = normalizeQuery(
@@ -97,7 +234,7 @@ export const FLAT_CATALOG_ITEMS: FlatCatalogItem[] = CATALOG_PRODUCTS.flatMap((p
         variant.label,
         product.familyTitle,
         product.category,
-        product.conditionLabel,
+        condSupport.conditionLabel,
         variant.specLine,
         variant.description,
         optionsText,
@@ -116,12 +253,9 @@ export const FLAT_CATALOG_ITEMS: FlatCatalogItem[] = CATALOG_PRODUCTS.flatMap((p
       familyTitle: product.familyTitle,
       category: product.category,
       condition: product.condition,
-      conditionLabel: product.conditionLabel,
-      supportsSeminovo: Boolean(
-        product.supportsSeminovo ||
-          product.condition === 'seminovo' ||
-          normalizeQuery(product.conditionLabel).includes('seminovo')
-      ),
+      conditionLabel: condSupport.conditionLabel,
+      supportsLacrado: condSupport.lacrado,
+      supportsSeminovo: condSupport.seminovo,
       variantIndex,
       variant,
       searchHaystack,
@@ -159,7 +293,7 @@ export const CATALOG_CATEGORIES: CatalogCategoryMeta[] = (() => {
       label: 'Mac',
       shortLabel: 'Mac',
       subtitle: 'MacBook Air e MacBook Pro com desempenho Apple Silicon e bateria para o dia inteiro.',
-      image: '/catalog/macbook-air-prateado.webp',
+      image: '/catalog/macbook-pro-preto.webp',
       count: counts.get('Mac') ?? 0,
     },
     {
@@ -221,8 +355,7 @@ export function searchCatalogItems(
   const pool = FLAT_CATALOG_ITEMS.filter((item) => {
     if (category !== 'Todos' && item.category !== category) return false;
     if (condition === 'lacrado') {
-      const lbl = normalizeQuery(item.conditionLabel);
-      if (item.condition !== 'lacrado' && !lbl.includes('lacrado')) return false;
+      if (!item.supportsLacrado) return false;
     } else if (condition === 'seminovo') {
       if (!item.supportsSeminovo) return false;
     }

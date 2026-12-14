@@ -13,41 +13,52 @@ interface AnimatedMetricNumberProps {
 
 function AnimatedMetricNumber({ to, prefix = '' }: AnimatedMetricNumberProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
+  const hasCompletedRef = useRef(false);
   const inView = useInView(ref, { once: true, amount: 0.4 });
-  const [value, setValue] = useState(0);
+  const [displayValue, setDisplayValue] = useState(to);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || hasCompletedRef.current) return;
+    hasCompletedRef.current = true;
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
-      setValue(to);
+      setDisplayValue(to);
       return;
     }
 
     let rafId = 0;
     const duration = 950;
     const start = performance.now();
+    setDisplayValue(0);
 
     const step = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(to * eased));
+      setDisplayValue(Math.round(to * eased));
       if (progress < 1) {
         rafId = window.requestAnimationFrame(step);
+      } else {
+        setDisplayValue(to);
       }
     };
 
     rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      setDisplayValue(to);
+    };
   }, [inView, to]);
 
   return (
     <span ref={ref} className="inline-flex items-baseline tabular-nums">
-      {prefix && <span className="text-[#00A82D] mr-0.5">{prefix}</span>}
-      <span>{value}</span>
+      <span className="sr-only">{`${prefix}${to}`}</span>
+      <span aria-hidden="true" className="inline-flex items-baseline">
+        {prefix && <span className="text-[#00A82D] mr-0.5">{prefix}</span>}
+        <span>{displayValue}</span>
+      </span>
     </span>
   );
 }
@@ -99,17 +110,20 @@ export function BrandSignatureStrip() {
           transition={{ duration: 0.55, ease: APPLE_EASE }}
           className="inline-flex items-center gap-3.5"
         >
-          <div className="inline-flex items-baseline text-[20px] sm:text-[22px] tracking-[-0.038em] text-[#1D1D1F] leading-none select-none">
-            <span className="font-light text-[#00A82D]">i</span>
-            <span className="font-semibold">Pleas</span>
-            <span className="relative inline-block leading-none font-semibold">
+          <div
+            aria-label="iPlease"
+            className="inline-flex items-baseline text-[20px] sm:text-[22px] tracking-[-0.038em] text-[#1D1D1F] leading-none select-none"
+          >
+            <span aria-hidden="true" className="font-light text-[#00A82D]">i</span>
+            <span aria-hidden="true" className="font-semibold">Pleas</span>
+            <span aria-hidden="true" className="relative inline-block leading-none font-semibold">
               e
               <HolidaySantaHat
                 className="absolute rotate-[4deg]"
                 style={{ width: '0.74em', height: 'auto', top: '-0.06em', right: '-0.26em' }}
               />
             </span>
-            <sup className="text-[0.46em] font-normal text-[#1D1D1F]/45 ml-1">®</sup>
+            <sup aria-hidden="true" className="text-[0.46em] font-normal text-[#1D1D1F]/45 ml-1">®</sup>
           </div>
           <motion.span
             aria-hidden="true"

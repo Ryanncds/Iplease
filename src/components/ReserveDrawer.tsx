@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, MapPin, Search, ShieldCheck, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, MapPin, Search, ShieldCheck, ShoppingBag, Truck, X } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/iplease';
-import { FLAT_CATALOG_ITEMS } from '../lib/catalogSearch';
+import { FLAT_CATALOG_ITEMS, normalizeQuery } from '../lib/catalogSearch';
 import {
   PAYMENT_TERMS,
   TRADE_IN_SUGGESTIONS,
@@ -20,12 +20,15 @@ import {
   formatRangeBRL,
 } from '../lib/pricingFormat';
 import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock';
+import { addItemToBag } from '../lib/storeState';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { AppleColorMorphImage } from './AppleColorMorphImage';
 
 interface ReserveDrawerProps {
   open: boolean;
   initialModel?: string;
   onClose: () => void;
+  onOpenBag?: () => void;
 }
 
 type FamilyKey = 'iphone' | 'mac' | 'ipad' | 'audio';
@@ -37,6 +40,8 @@ interface ColorOption {
 }
 
 interface QuoteModelOption {
+  uid: string;
+  category: string;
   label: string;
   family: FamilyKey;
   tier: 'Lacrado' | 'Seminovo' | 'Lacrado · Seminovo';
@@ -76,12 +81,14 @@ const QUOTE_MODELS: QuoteModelOption[] = FLAT_CATALOG_ITEMS.map((item) => {
       ? 'ipad'
       : 'audio';
   const tier: QuoteModelOption['tier'] =
-    item.condition === 'seminovo'
-      ? 'Seminovo'
-      : item.supportsSeminovo
+    item.supportsLacrado && item.supportsSeminovo
       ? 'Lacrado · Seminovo'
+      : item.supportsSeminovo
+      ? 'Seminovo'
       : 'Lacrado';
   return {
+    uid: item.uid,
+    category: item.category,
     label: item.variant.title,
     family,
     tier,
@@ -94,6 +101,61 @@ const QUOTE_MODELS: QuoteModelOption[] = FLAT_CATALOG_ITEMS.map((item) => {
     })),
   };
 });
+
+function getOptionLabelForModel(opt: QuoteModelOption): string {
+  if (opt.category === 'Apple Watch') return 'Tamanho e conectividade';
+  if (opt.category === 'Mac') return 'Memória e armazenamento';
+  if (opt.category === 'AirPods' || opt.category === 'Acessórios') return 'Versão';
+  return 'Armazenamento';
+}
+
+function resolveColorIdxFromRaw(opt: QuoteModelOption, raw?: string): number {
+  if (!raw || opt.colors.length === 0) return 0;
+  const targetPart = raw.split(/\(Upgrade de |— Com Troca/i)[0] ?? raw;
+  const normRaw = normalizeQuery(targetPart);
+  if (!normRaw) return 0;
+
+  // Match exact full color name first (longest first)
+  const indexed = opt.colors
+    .map((c, idx) => ({ idx, norm: normalizeQuery(c.name) }))
+    .sort((a, b) => b.norm.length - a.norm.length);
+  for (const c of indexed) {
+    if (c.norm && normRaw.includes(c.norm)) return c.idx;
+  }
+  // Common shorthand aliases (e.g., "Prata" -> "Prateado", "Glacial" -> "Azul Glacial")
+  const aliases: Array<[RegExp, RegExp]> = [
+    [/\bglacial\b/, /glacial/],
+    [/\bprata\b/, /pratead|prata/],
+    [/\bbordo\b/, /bordo/],
+    [/\bpreto\b/, /preto|meia-noite|grafite|cinza/],
+    [/\bbranco\b/, /branco|estelar/],
+    [/\bdourado\b/, /dourad|deserto/],
+    [/\bazul\b/, /azul/],
+    [/\bverde\b/, /verde|salvia/],
+    [/\brosa\b/, /rosa/],
+    [/\broxo\b/, /roxo|lavanda/],
+    [/\blaranja\b/, /laranja/],
+  ];
+  for (const [rawRe, colorRe] of aliases) {
+    if (rawRe.test(normRaw)) {
+      const hit = indexed.find((c) => colorRe.test(c.norm));
+      if (hit) return hit.idx;
+    }
+  }
+  return 0;
+}
+
+function resolveStorageFromRaw(opt: QuoteModelOption, raw?: string): string | null {
+  if (!raw || opt.storages.length === 0) return null;
+  const targetPart = raw.split(/\(Upgrade de |— Com Troca/i)[0] ?? raw;
+  const normRaw = normalizeQuery(targetPart);
+  if (!normRaw) return null;
+  for (const st of opt.storages) {
+    const normSt = normalizeQuery(st);
+    if (normSt && normRaw.includes(normSt)) return st;
+  }
+  return null;
+}
 
 const CONDITIONS = [
   { id: 'lacrado', label: 'Novo Lacrado', desc: '1 ano de garantia mundial Apple' },
@@ -196,21 +258,33 @@ function resolveExplicitOption(raw?: string): QuoteModelOption | null {
   return null;
 }
 
-export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProps) {
+export function ReserveDrawer({ open, initialModel, onClose, onOpenBag }: ReserveDrawerProps) {
   const initialExplicit = useMemo(() => resolveExplicitOption(initialModel), [initialModel]);
   const initialOpt = initialExplicit ?? QUOTE_MODELS[0];
   const [step, setStep] = useState<'choose' | 'configure'>(initialExplicit ? 'configure' : 'choose');
   const [family, setFamily] = useState<FamilyKey>(initialOpt.family);
   const [selectedLabel, setSelectedLabel] = useState<string>(initialOpt.label);
-  const [colorIdx, setColorIdx] = useState<number>(0);
-  const [storage, setStorage] = useState<string>(initialOpt.storages[0]);
+  const [colorIdx, setColorIdx] = useState<number>(() => resolveColorIdxFromRaw(initialOpt, initialModel));
+  const [storage, setStorage] = useState<string>(() => resolveStorageFromRaw(initialOpt, initialModel) ?? initialOpt.storages[0]);
   const [modality, setModality] = useState<PricingCondition>('lacrado');
   const [includeTradeIn, setIncludeTradeIn] = useState<boolean>(false);
   const [tradeInDevice, setTradeInDevice] = useState<string>('');
   const [locationId, setLocationId] = useState<(typeof LOCATIONS)[number]['id']>('jundiai');
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [pickerSearch, setPickerSearch] = useState<string>('');
+  const [addedFeedback, setAddedFeedback] = useState<boolean>(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
+  const dialogSectionRef = useRef<HTMLElement | null>(null);
+
+  useFocusTrap(dialogSectionRef, open);
+
+  const presetMode = useMemo(() => {
+    const low = normalizeQuery(initialModel ?? '');
+    if (low.includes('pix')) return 'pix' as const;
+    if (low.includes('18x') || low.includes('cartao')) return 'card' as const;
+    if (low.includes('entrada com') || low.includes('troca')) return 'tradein' as const;
+    return 'default' as const;
+  }, [initialModel]);
 
   useEffect(() => {
     if (!open) return;
@@ -219,35 +293,37 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setStep(explicit ? 'configure' : 'choose');
     setFamily(explicit ? resolved.family : 'iphone');
     setSelectedLabel(resolved.label);
-    setColorIdx(0);
+    setColorIdx(resolveColorIdxFromRaw(resolved, initialModel));
     setPickerOpen(false);
     setPickerSearch('');
+    setAddedFeedback(false);
     const rawLower = (initialModel ?? '').toLowerCase();
     const extractedTradeIn = extractTradeInFromRaw(initialModel);
-    if (extractedTradeIn) {
-      setTradeInDevice(extractedTradeIn);
-    }
+    setTradeInDevice(extractedTradeIn);
     if (rawLower.includes('envio segurado') || rawLower.includes('envio brasil')) {
       setLocationId('brasil');
+    } else if (rawLower.includes('campo limpo')) {
+      setLocationId('campolimpo');
+    } else {
+      setLocationId('jundiai');
     }
     const wantsSeminovo =
       resolved.tier === 'Seminovo' ||
       (rawLower.includes('seminovo') && !rawLower.includes('lacrado'));
-    const wantsTradeIn = rawLower.includes('troca') || rawLower.includes('upgrade');
-    const resolvedPriceInfo = resolveProductStartingPrice(
-      resolved.label,
-      wantsSeminovo ? 'seminovo' : 'lacrado'
-    );
+    const wantsTradeIn = rawLower.includes('troca') || rawLower.includes('upgrade') || rawLower.includes('entrada com');
     const finalCond: PricingCondition =
       resolved.tier === 'Seminovo'
         ? 'seminovo'
         : resolved.tier === 'Lacrado'
         ? 'lacrado'
-        : resolvedPriceInfo?.condicao ?? (wantsSeminovo ? 'seminovo' : 'lacrado');
+        : wantsSeminovo
+        ? 'seminovo'
+        : 'lacrado';
 
     setModality(finalCond);
     setIncludeTradeIn(wantsTradeIn);
-    setStorage(getDefaultPricedStorage(resolved.label, resolved.storages, finalCond));
+    const explicitStorage = resolveStorageFromRaw(resolved, initialModel);
+    setStorage(explicitStorage ?? getDefaultPricedStorage(resolved.label, resolved.storages, finalCond));
   }, [initialModel, open]);
 
   useEffect(() => {
@@ -316,15 +392,9 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setFamily(nextFamily);
     setPickerSearch('');
     setPickerOpen(false);
+    setAddedFeedback(false);
     const first = QUOTE_MODELS.find((m) => m.family === nextFamily) ?? QUOTE_MODELS[0];
-    const nextCond: PricingCondition = first.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
-    const resolvedNext = resolveProductStartingPrice(first.label, nextCond);
-    const effectiveNextCond: PricingCondition =
-      first.tier === 'Seminovo'
-        ? 'seminovo'
-        : first.tier === 'Lacrado'
-        ? 'lacrado'
-        : resolvedNext?.condicao ?? nextCond;
+    const effectiveNextCond: PricingCondition = first.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
     setSelectedLabel(first.label);
     setColorIdx(0);
     setModality(effectiveNextCond);
@@ -332,14 +402,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
   };
 
   const handleModelSelect = (opt: QuoteModelOption) => {
-    const nextCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
-    const resolvedNext = resolveProductStartingPrice(opt.label, nextCond);
-    const effectiveNextCond: PricingCondition =
-      opt.tier === 'Seminovo'
-        ? 'seminovo'
-        : opt.tier === 'Lacrado'
-        ? 'lacrado'
-        : resolvedNext?.condicao ?? nextCond;
+    const effectiveNextCond: PricingCondition = opt.tier === 'Seminovo' ? 'seminovo' : 'lacrado';
     setFamily(opt.family);
     setSelectedLabel(opt.label);
     setColorIdx(0);
@@ -347,6 +410,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     setStorage(getDefaultPricedStorage(opt.label, opt.storages, effectiveNextCond));
     setPickerOpen(false);
     setPickerSearch('');
+    setAddedFeedback(false);
     setStep('configure');
   };
 
@@ -364,10 +428,27 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
     currentModel.storages[0] ?? '',
     activePricingCond
   );
-  const currentCapPrice =
-    getCapacityPrice(currentModel.label, storage, activePricingCond) ??
-    resolveProductStartingPrice(currentModel.label, activePricingCond)?.price ??
-    null;
+  const currentCapPrice = getCapacityPrice(currentModel.label, storage, activePricingCond);
+
+  const handleAddToBag = () => {
+    addItemToBag({
+      productUid: currentModel.uid,
+      title: currentModel.label,
+      category: currentModel.category,
+      colorName: activeColor.name,
+      colorHex: activeColor.hex,
+      image: activeColor.image,
+      storage,
+      condition: activePricingCond === 'seminovo' ? 'Seminovo' : 'Lacrado',
+      includeTradeIn,
+      tradeInDevice: includeTradeIn && tradeInDevice.trim() ? tradeInDevice.trim() : undefined,
+    });
+    setAddedFeedback(true);
+    if (onOpenBag) {
+      onClose();
+      onOpenBag();
+    }
+  };
 
   const tradeInEval = useMemo(
     () =>
@@ -436,6 +517,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
 
         {/* Apple Atelier Split-Stage Configurator (sem cara de checkout Stripe) */}
         <motion.section
+          ref={dialogSectionRef}
           key="reserve-atelier"
           role="dialog"
           aria-modal="true"
@@ -461,8 +543,19 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                       <span>{pickerSearch.trim() ? 'Busca' : getFamilyTabLabel(family)}</span>
                     </div>
                     <h2 className="mt-1 text-[20px] sm:text-[26px] font-semibold tracking-[-0.035em] text-[#1D1D1F] leading-tight">
-                      Qual modelo você procura hoje?
+                      {presetMode === 'pix'
+                        ? 'Simulação à vista no Pix — escolha o modelo'
+                        : presetMode === 'card'
+                        ? 'Simulação em até 18× — escolha o modelo'
+                        : presetMode === 'tradein'
+                        ? 'Simular entrada com usado — escolha o modelo'
+                        : 'Qual modelo você procura hoje?'}
                     </h2>
+                    {presetMode === 'pix' && (
+                      <p className="mt-0.5 text-[12px] text-[#6E6E73]">
+                        Valores estimativos de referência à vista no Pix · condição final confirmada no WhatsApp.
+                      </p>
+                    )}
                   </div>
 
                   <button
@@ -943,7 +1036,7 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                 <div>
                   <div className="flex items-baseline justify-between mb-2 gap-2">
                     <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
-                      Armazenamento
+                      {getOptionLabelForModel(currentModel)}
                     </span>
                     <span className="text-[11px] text-[#6E6E73] tabular-nums">
                       {currentCapPrice?.precoPix
@@ -1015,9 +1108,11 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                             const nextM: PricingCondition =
                               item.id === 'seminovo' ? 'seminovo' : 'lacrado';
                             setModality(nextM);
-                            setStorage(
-                              getDefaultPricedStorage(currentModel.label, currentModel.storages, nextM)
-                            );
+                            if (!currentModel.storages.includes(storage)) {
+                              setStorage(
+                                getDefaultPricedStorage(currentModel.label, currentModel.storages, nextM)
+                              );
+                            }
                           }}
                           className={`h-9 px-2 rounded-[9px] text-[12.5px] font-medium tracking-[-0.01em] transition-all cursor-pointer ${
                             active
@@ -1239,14 +1334,24 @@ export function ReserveDrawer({ open, initialModel, onClose }: ReserveDrawerProp
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  className="w-full h-12 rounded-[12px] bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[14.5px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <span>Cotar no WhatsApp</span>
-                  <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddToBag}
+                    className="flex-1 h-12 rounded-[12px] bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.99] text-white font-semibold text-[14px] tracking-[-0.01em] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4 stroke-[2]" />
+                    <span>{addedFeedback ? 'Adicionado à Sacola' : 'Adicionar à Sacola'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    className="h-12 px-4 sm:px-5 rounded-[12px] bg-[#1D1D1F] hover:bg-[#000000] active:scale-[0.99] text-white font-semibold text-[13.5px] tracking-[-0.01em] flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0"
+                  >
+                    <span>WhatsApp</span>
+                    <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
+                  </button>
+                </div>
 
                 <div className="hidden md:flex mt-2 items-center justify-center gap-1.5 text-[11px] text-[#6E6E73]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00A82D]" />

@@ -114,7 +114,7 @@ const APPLE_IMG = {
   iphone12MiniAzul: '/catalog/iphone-12-mini-azul.webp',
 
   // iPhone 11 Pro (2 cores) & iPhone 11 (3 cores oficiais Apple)
-  iphone11ProCinzaEspacial: '/catalog/iphone-11-pro-cinza.webp',
+  iphone11ProCinzaEspacial: '/catalog/iphone-11-pro-cinza.webp?v=2',
   iphone11ProDourado: '/catalog/iphone-11-pro-dourado.webp',
   iphone11ProPrateado: '/catalog/iphone-11-pro-prateado.webp?v=2',
   iphone11ProVerde: '/catalog/iphone-11-pro-verde.webp?v=2',
@@ -126,9 +126,9 @@ const APPLE_IMG = {
   macbookProPreto: '/catalog/macbook-pro-preto.webp',
   macbookProPrateado: '/catalog/macbook-pro-prateado.webp',
   macbookAirPrateado: '/catalog/macbook-air-prateado.webp',
-  macbookAirAzul: '/catalog/macbook-air-azul.webp',
-  macbookAirEstelar: '/catalog/macbook-air-estelar.webp',
-  macbookAirMeiaNoite: '/catalog/macbook-air-meianoite.webp',
+  macbookAirAzul: '/catalog/macbook-air-azul.webp?v=2',
+  macbookAirEstelar: '/catalog/macbook-air-estelar.webp?v=2',
+  macbookAirMeiaNoite: '/catalog/macbook-air-meianoite.webp?v=2',
   ipadProPreto: '/catalog/ipad-pro-preto.webp',
   ipadProPrateado: '/catalog/ipad-pro-prateado.webp',
   watchS12Titanio: '/catalog/watch-s12-titanio.webp?v=2',
@@ -527,10 +527,10 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-18',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado / Seminovo',
-    supportsSeminovo: true,
+    conditionLabel: 'Lacrado',
+    supportsSeminovo: false,
     familyTitle: 'iPhone 18',
-    keywords: 'iphone 18 pro pro max duo dobravel a20 lacrado lancamento',
+    keywords: 'iphone 18 a20 lacrado lancamento',
     variants: [
       {
         label: '18 Pro Max · 6,9"',
@@ -560,8 +560,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-duo',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado / Seminovo',
-    supportsSeminovo: true,
+    conditionLabel: 'Lacrado',
+    supportsSeminovo: false,
     familyTitle: 'iPhone Duo Fold',
     keywords: 'iphone duo fold dobravel titanio a20 pro pronta entrega lacrado lancamento',
     variants: [
@@ -597,8 +597,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-17-air',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado / Seminovo',
-    supportsSeminovo: true,
+    conditionLabel: 'Lacrado',
+    supportsSeminovo: false,
     familyTitle: 'iPhone Air',
     keywords: 'iphone air iphone 17 air ultrafino 5.64mm titanio pronta entrega lacrado',
     variants: [
@@ -648,10 +648,10 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'familia-iphone-17',
     category: 'iPhone',
     condition: 'lacrado',
-    conditionLabel: 'Lacrado / Seminovo',
-    supportsSeminovo: true,
+    conditionLabel: 'Lacrado',
+    supportsSeminovo: false,
     familyTitle: 'iPhone 17',
-    keywords: 'iphone 17 pro pro max 17e a19 lacrado seminovo',
+    keywords: 'iphone 17 a19 lacrado',
     variants: [
       {
         label: '17 Pro · 6,3"',
@@ -764,7 +764,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     conditionLabel: 'Lacrado / Seminovo',
     supportsSeminovo: true,
     familyTitle: 'iPhone 16',
-    keywords: 'iphone 16 plus pro pro max 16e titanio a18 lacrado seminovo',
+    keywords: 'iphone 16 a18 lacrado seminovo',
     variants: [
       {
         label: '16 Pro Max · 6,9"',
@@ -918,7 +918,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     condition: 'seminovo',
     conditionLabel: 'Seminovo',
     familyTitle: 'iPhone 15',
-    keywords: 'iphone 15 plus pro pro max titanio usb-c seminovo usado',
+    keywords: 'iphone 15 usb-c seminovo usado',
     variants: [
       {
         label: '15 Pro Max · 6,7"',

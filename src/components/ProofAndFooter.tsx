@@ -381,13 +381,13 @@ export function ProofAndFooter({ onOpenDrawer }: ProofAndFooterProps) {
               </div>
               <div className="flex flex-col gap-2.5 text-sm">
                 <a
-                  href="https://wa.me/5511993616300"
+                  href="https://wa.me/5511950905981"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-[#111114] hover:text-[#009E2A] transition-colors duration-200 font-medium"
                 >
                   <MessageCircle className="w-4 h-4 text-[#009E2A]" />
-                  <span>(11) 99361-6300 · WhatsApp Oficial</span>
+                  <span>(11) 95090-5981 · WhatsApp Oficial</span>
                 </a>
                 <a
                   href="https://www.instagram.com/ipleaseoficial/"
@@ -411,7 +411,7 @@ export function ProofAndFooter({ onOpenDrawer }: ProofAndFooterProps) {
                 <sup className="text-[0.28em] text-[#58585E] font-medium align-super ml-0.5">®</sup>
               </div>
               <p className="mt-3 text-xs text-[#58585E]">
-                © {new Date().getFullYear()} iPlease® · Apple Products &amp; More. Todos os direitos reservados.
+                © {new Date().getFullYear()} iPlease® · Produtos Apple &amp; Mais. Todos os direitos reservados.
               </p>
             </div>
 
