@@ -16,6 +16,7 @@ import { BrandSignatureStrip } from './components/BrandSignatureStrip';
 import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
 import type { BagDrawerTab } from './components/AppleBagDrawer';
+import { IPLEASE_NAVIGATE_EVENT } from './lib/footerContext';
 import {
   buildModalKey,
   isPageReload,
@@ -208,6 +209,57 @@ export default function App() {
   const [hasOpenedBag, setHasOpenedBag] = useState(() => boot.urlState.view === 'bag');
 
   const [catalogPortalMounted, setCatalogPortalMounted] = useState(false);
+
+  const [belowFoldReady, setBelowFoldReady] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      boot.urlState.view !== 'home' ||
+      Boolean(window.location.hash) ||
+      (isPageReload() && boot.snapshot.homeScrollY >= 40) ||
+      window.scrollY > 40
+    );
+  });
+  const belowFoldScheduledRef = useRef(false);
+  const belowFoldCancelRef = useRef<(() => void) | null>(null);
+
+  const handleEnsureBelowFold = useCallback(() => {
+    setBelowFoldReady(true);
+  }, []);
+
+  const handleHeroStageReady = useCallback(() => {
+    if (belowFoldReady || belowFoldScheduledRef.current) return;
+    belowFoldScheduledRef.current = true;
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => setBelowFoldReady(true), { timeout: 600 });
+      belowFoldCancelRef.current = () => win.cancelIdleCallback?.(id);
+    } else {
+      const t = window.setTimeout(() => setBelowFoldReady(true), 320);
+      belowFoldCancelRef.current = () => window.clearTimeout(t);
+    }
+  }, [belowFoldReady]);
+
+  useEffect(() => {
+    if (belowFoldReady) return;
+    const safetyTimer = window.setTimeout(() => setBelowFoldReady(true), 1500);
+    const onScrollUnlock = () => {
+      if (window.scrollY > 24) setBelowFoldReady(true);
+    };
+    const onSiteNav = () => setBelowFoldReady(true);
+
+    window.addEventListener('scroll', onScrollUnlock, { passive: true });
+    window.addEventListener(IPLEASE_NAVIGATE_EVENT, onSiteNav);
+    return () => {
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener('scroll', onScrollUnlock);
+      window.removeEventListener(IPLEASE_NAVIGATE_EVENT, onSiteNav);
+      belowFoldCancelRef.current?.();
+      belowFoldCancelRef.current = null;
+    };
+  }, [belowFoldReady]);
 
   const catalogNavTickRef = useRef(0);
   const catalogOpenRef = useRef(catalogState.open);
@@ -440,6 +492,7 @@ export default function App() {
         onOpenCatalog={handleOpenCatalog}
         onPreloadCatalog={preloadCatalogModal}
         onOpenBag={() => handleOpenBag('bag')}
+        onEnsureBelowFold={handleEnsureBelowFold}
         searchOpen={searchOpen}
       />
 
@@ -448,25 +501,29 @@ export default function App() {
         className="overflow-x-clip"
         style={catalogState.open && catalogPortalMounted ? { visibility: 'hidden' } : undefined}
       >
-        <HeroCinema onOpenDrawer={handleOpenDrawer} />
+        <HeroCinema onOpenDrawer={handleOpenDrawer} onStageReady={handleHeroStageReady} />
         <BrandSignatureStrip />
         <AppleBentoPortal
           onOpenDrawer={handleOpenDrawer}
           onOpenCatalog={handleOpenCatalog}
           onPreloadCatalog={preloadCatalogModal}
         />
-        <Suspense fallback={null}>
-          <EcosystemCinema onOpenDrawer={handleOpenDrawer} />
-          <UpgradeAndReasons onOpenDrawer={handleOpenDrawer} />
-          <IPleaseLabSection onOpenDrawer={handleOpenDrawer} />
-          <IPleaseExperienceSection onOpenDrawer={handleOpenDrawer} />
-        </Suspense>
+        {belowFoldReady && (
+          <Suspense fallback={null}>
+            <EcosystemCinema onOpenDrawer={handleOpenDrawer} />
+            <UpgradeAndReasons onOpenDrawer={handleOpenDrawer} />
+            <IPleaseLabSection onOpenDrawer={handleOpenDrawer} />
+            <IPleaseExperienceSection onOpenDrawer={handleOpenDrawer} />
+          </Suspense>
+        )}
       </main>
 
       <div style={catalogState.open && catalogPortalMounted ? { visibility: 'hidden' } : undefined}>
-        <Suspense fallback={null}>
-          <AppleStoreFooter onOpenDrawer={handleOpenDrawer} />
-        </Suspense>
+        {belowFoldReady && (
+          <Suspense fallback={null}>
+            <AppleStoreFooter onOpenDrawer={handleOpenDrawer} />
+          </Suspense>
+        )}
       </div>
 
       {hasOpenedSearch && (

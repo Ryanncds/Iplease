@@ -94,3 +94,31 @@ h1, h2, h3 {
     animation: none !important;
   }
 }
+
+@keyframes heroWordReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 115%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-word-reveal {
+  animation: heroWordReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-word-reveal-accent {
+  animation: heroWordReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-word-reveal,
+  .hero-word-reveal-accent {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

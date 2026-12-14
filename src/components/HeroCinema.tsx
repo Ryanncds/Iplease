@@ -24,6 +24,7 @@ import { AppleScreenPeelFilm, type ScreenBounds } from './AppleScreenPeelFilm';
 
 interface HeroCinemaProps {
   onOpenDrawer: (presetModel?: string) => void;
+  onStageReady?: () => void;
 }
 
 type ModelId =
@@ -225,11 +226,11 @@ function loadWallpaperImage(path: string, onLoaded?: (img: HTMLImageElement) => 
 }
 
 const preloadedModels = new Set<string>();
-function preloadModelAssets(model: ModelSpec) {
+function preloadModelAssets(model: ModelSpec, includeBoxAssets = false) {
   if (preloadedModels.has(model.id)) return;
   preloadedModels.add(model.id);
   useGLTF.preload(model.modelPath, true);
-  if (model.lidDecalPath) useTexture.preload(model.lidDecalPath);
+  if (includeBoxAssets && model.lidDecalPath) useTexture.preload(model.lidDecalPath);
   if (model.customWallpaperPath) loadWallpaperImage(model.customWallpaperPath);
 }
 
@@ -285,16 +286,16 @@ function prepareWallpaperBackdrop(
   origImage: CanvasImageSource | null,
   w: number,
   h: number
-): { blurredCanvas: HTMLCanvasElement | null; notifLum: number; bottomLum: number } {
+): { blurredCanvas: HTMLCanvasElement | null; clockLum: number; notifLum: number; bottomLum: number } {
   if (!origImage || typeof document === 'undefined') {
-    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+    return { blurredCanvas: null, clockLum: 180, notifLum: 190, bottomLum: 185 };
   }
   if (
     typeof HTMLImageElement !== 'undefined' &&
     origImage instanceof HTMLImageElement &&
     (!origImage.complete || origImage.naturalWidth === 0)
   ) {
-    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+    return { blurredCanvas: null, clockLum: 180, notifLum: 190, bottomLum: 185 };
   }
 
   try {
@@ -305,12 +306,12 @@ function prepareWallpaperBackdrop(
     pass1.width = bw;
     pass1.height = bh;
     const p1 = pass1.getContext('2d', { willReadFrequently: true });
-    if (!p1) return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+    if (!p1) return { blurredCanvas: null, clockLum: 180, notifLum: 190, bottomLum: 185 };
     p1.imageSmoothingEnabled = true;
     p1.imageSmoothingQuality = 'high';
     p1.drawImage(origImage, 0, 0, bw, bh);
 
-    // Amostra luminosidade da zona da notificação (66%–84%) e dos botões inferiores (85%–98%)
+    // Amostra luminosidade do relógio (14%–26%), da notificação (66%–84%) e dos botões inferiores (85%–98%)
     const sampleZone = (y0Frac: number, y1Frac: number) => {
       const x0 = Math.floor(bw * 0.1);
       const x1 = Math.ceil(bw * 0.9);
@@ -325,6 +326,7 @@ function prepareWallpaperBackdrop(
       return sum / Math.max(1, count);
     };
 
+    const clockLum = sampleZone(0.14, 0.26);
     const notifLum = sampleZone(0.66, 0.84);
     const bottomLum = sampleZone(0.85, 0.98);
 
@@ -346,12 +348,12 @@ function prepareWallpaperBackdrop(
       bCtx.imageSmoothingEnabled = true;
       bCtx.imageSmoothingQuality = 'high';
       bCtx.drawImage(p2 ? pass2 : pass1, 0, 0, blurredCanvas.width, blurredCanvas.height);
-      return { blurredCanvas, notifLum, bottomLum };
+      return { blurredCanvas, clockLum, notifLum, bottomLum };
     }
 
-    return { blurredCanvas: pass1, notifLum, bottomLum };
+    return { blurredCanvas: pass1, clockLum, notifLum, bottomLum };
   } catch {
-    return { blurredCanvas: null, notifLum: 190, bottomLum: 185 };
+    return { blurredCanvas: null, clockLum: 180, notifLum: 190, bottomLum: 185 };
   }
 }
 
@@ -554,20 +556,19 @@ function drawIosBrandNotification(
 }
 
 /**
- * Desenha a tela de bloqueio iOS Retina 1:1 com relógio em TEMPO REAL
- * preservando o papel de parede oficial do modelo 3D.
+ * Desenha a camada base da tela de bloqueio iOS Retina 1:1 (wallpaper, status, data, relógio e botões)
+ * sem a notificação Liquid Glass, para ser composta rapidamente durante a animação da notificação.
  */
-function paintLiveLockScreen(
+function paintLockScreenBase(
   canvas: HTMLCanvasElement,
   origImage: CanvasImageSource | null,
   date: Date,
   hasCustomWallpaper = false,
-  notifProgress = 0,
   blurredCanvas: HTMLCanvasElement | null = null,
-  notifLum = 190,
+  clockLum = 180,
   bottomLum = 185
 ) {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   const w = canvas.width;
@@ -672,23 +673,10 @@ function paintLiveLockScreen(
     ctx.font = `600 ${Math.round(baseUnit * 0.275)}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Inter", sans-serif`;
     ctx.fillText(`${hh}:${mm}`, 0, 0);
     ctx.restore();
-    drawIosBrandNotification(ctx, w, h, true, notifProgress, blurredCanvas, notifLum);
     return;
   }
 
-  // Amostra luminosidade da região do relógio para garantir leitura cristalina em qualquer wallpaper
-  let avgLum = 180;
-  try {
-    const sample = ctx.getImageData(Math.floor(w * 0.2), Math.floor(h * 0.14), Math.floor(w * 0.6), Math.floor(h * 0.12)).data;
-    let total = 0;
-    const count = sample.length / 4;
-    for (let i = 0; i < sample.length; i += 4) {
-      total += 0.299 * sample[i] + 0.587 * sample[i + 1] + 0.114 * sample[i + 2];
-    }
-    avgLum = total / Math.max(1, count);
-  } catch {
-    avgLum = 180;
-  }
+  const avgLum = clockLum;
 
   // Sutil véu superior para destacar a tipografia Liquid Glass branca estilo iPhone Duo
   const topScrim = ctx.createLinearGradient(0, 0, 0, h * 0.34);
@@ -941,8 +929,26 @@ function paintLiveLockScreen(
   ctx.roundRect(w * 0.3225, h * 0.974, w * 0.355, w * 0.013, w * 0.0065);
   ctx.fill();
   ctx.restore();
+}
 
-  drawIosBrandNotification(ctx, w, h, false, notifProgress, blurredCanvas, notifLum);
+function paintLockScreenComposite(handle: LiveScreenHandle, notifProgress: number) {
+  const ctx = handle.canvas.getContext('2d');
+  if (!ctx) return;
+  const w = handle.canvas.width;
+  const h = handle.canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(handle.baseCanvas, 0, 0);
+  if (notifProgress > 0.005) {
+    drawIosBrandNotification(
+      ctx,
+      w,
+      h,
+      w >= h * 0.85,
+      notifProgress,
+      handle.blurredCanvas,
+      handle.notifLum
+    );
+  }
 }
 
 /**
@@ -1295,8 +1301,10 @@ function RealAppleBox({
 
 interface LiveScreenHandle {
   canvas: HTMLCanvasElement;
+  baseCanvas: HTMLCanvasElement;
   origImage: CanvasImageSource | null;
   blurredCanvas: HTMLCanvasElement | null;
+  clockLum: number;
   notifLum: number;
   bottomLum: number;
   texture: THREE.CanvasTexture;
@@ -1355,33 +1363,10 @@ function PhoneModel({
     const targetHeight = 2.08;
     const scaleFactor = targetHeight / maxDim;
 
-    // Micro-granulação procedural jateada (bead-blasted CNC aluminum + Ceramic Shield fosco real Apple!)
-    const grainCanvas = document.createElement('canvas');
-    grainCanvas.width = 256;
-    grainCanvas.height = 256;
-    const gCtx = grainCanvas.getContext('2d');
-    if (gCtx) {
-      const gImg = gCtx.createImageData(256, 256);
-      let gSeed = 48271;
-      for (let i = 0; i < gImg.data.length; i += 4) {
-        gSeed = (gSeed * 16807) % 2147483647;
-        const v = 114 + (gSeed % 28);
-        gImg.data[i] = v;
-        gImg.data[i + 1] = v;
-        gImg.data[i + 2] = v;
-        gImg.data[i + 3] = 255;
-      }
-      gCtx.putImageData(gImg, 0, 0);
-    }
-    const microGrainBump = new THREE.CanvasTexture(grainCanvas);
-    microGrainBump.wrapS = THREE.RepeatWrapping;
-    microGrainBump.wrapT = THREE.RepeatWrapping;
-    microGrainBump.repeat.set(22, 22);
-    microGrainBump.needsUpdate = true;
-
     const liveScreens: LiveScreenHandle[] = [];
     const screenBox = new THREE.Box3();
     const tmpMeshBox = new THREE.Box3();
+    const convertedMaterials = new Map<string, THREE.Material>();
 
     clone.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
@@ -1393,35 +1378,12 @@ function PhoneModel({
           if (!mat) return mat;
           const srcMat = mat as THREE.MeshStandardMaterial & Partial<THREE.MeshPhysicalMaterial>;
 
-          // Promove qualquer material padrão do GLB para MeshPhysicalMaterial real (Clearcoat + IOR + Specular físico!)
-          const std = new THREE.MeshPhysicalMaterial({
-            name: srcMat.name,
-            color: srcMat.color ? srcMat.color.clone() : new THREE.Color('#FFFFFF'),
-            map: srcMat.map || null,
-            normalMap: srcMat.normalMap || null,
-            normalScale: srcMat.normalScale ? srcMat.normalScale.clone() : new THREE.Vector2(1, 1),
-            roughnessMap: srcMat.roughnessMap || null,
-            metalnessMap: srcMat.metalnessMap || null,
-            aoMap: srcMat.aoMap || null,
-            aoMapIntensity: srcMat.aoMapIntensity ?? 1,
-            emissive: srcMat.emissive ? srcMat.emissive.clone() : new THREE.Color('#000000'),
-            emissiveMap: srcMat.emissiveMap || null,
-            emissiveIntensity: srcMat.emissiveIntensity ?? 1,
-            roughness: typeof srcMat.roughness === 'number' ? srcMat.roughness : 0.35,
-            metalness: typeof srcMat.metalness === 'number' ? srcMat.metalness : 0.0,
-            transparent: Boolean(srcMat.transparent),
-            opacity: typeof srcMat.opacity === 'number' ? srcMat.opacity : 1,
-            alphaTest: srcMat.alphaTest ?? 0,
-            side: srcMat.side ?? THREE.FrontSide,
-            depthWrite: srcMat.depthWrite ?? true,
-          });
-
-          const matName = (std.name || '').toLowerCase();
+          const matName = (srcMat.name || '').toLowerCase();
           const meshName = (mesh.name || '').toLowerCase();
 
           // Detecta material de tela pelo nome (inclui COLOUR_Blue_Screen, OLED, Screen) ou textura vertical
-          const origEmissiveMap = std.emissiveMap as THREE.Texture | null;
-          const origDiffuseMap = std.map as THREE.Texture | null;
+          const origEmissiveMap = srcMat.emissiveMap as THREE.Texture | null;
+          const origDiffuseMap = srcMat.map as THREE.Texture | null;
           const sourceTex = origEmissiveMap || origDiffuseMap;
           const img = sourceTex?.image as { width?: number; height?: number } | undefined;
           const isPortraitWallpaper = Boolean(img?.width && img?.height && img.height > img.width * 1.45);
@@ -1484,13 +1446,14 @@ function PhoneModel({
             matName.includes('frosted') ||
             matName.includes('matte') ||
             meshName.includes('back_glass');
+          const srcMetalness = typeof srcMat.metalness === 'number' ? srcMat.metalness : 0.0;
           const isMetalFrame =
             !isBackGlass &&
             !isMatteTrim &&
             !isAppleLogo &&
             !isMachinedRing &&
             !isGlossyCameraHousing &&
-            (std.metalness >= 0.55 ||
+            (srcMetalness >= 0.55 ||
               matName.includes('metal') ||
               matName.includes('frame') ||
               matName.includes('side_panel') ||
@@ -1501,7 +1464,49 @@ function PhoneModel({
               matName.includes('screw') ||
               matName.includes('button'));
 
-          if (isSapphireCoverGlass) {
+          const matCacheKey = `${srcMat.uuid}|${isScreen ? 1 : 0}|${isAppleLogo ? 1 : 0}|${isBackGlass ? 1 : 0}`;
+          const cachedMat = convertedMaterials.get(matCacheKey);
+          if (cachedMat) {
+            return cachedMat;
+          }
+
+          const isLiveScreenMat = isScreen && liveClockScreen && Boolean(sourceTex || customWallpaperPath);
+          const needsPhysical =
+            isSapphireCoverGlass ||
+            isInnerCameraLens ||
+            isGlossyCameraHousing ||
+            isLiveScreenMat ||
+            isAppleLogo ||
+            (isMetalFrame && frameFinish === 'polished-titanium');
+
+          const baseParams: THREE.MeshStandardMaterialParameters = {
+            name: srcMat.name,
+            color: srcMat.color ? srcMat.color.clone() : new THREE.Color('#FFFFFF'),
+            map: srcMat.map || null,
+            normalMap: srcMat.normalMap || null,
+            normalScale: srcMat.normalScale ? srcMat.normalScale.clone() : new THREE.Vector2(1, 1),
+            roughnessMap: srcMat.roughnessMap || null,
+            metalnessMap: srcMat.metalnessMap || null,
+            aoMap: srcMat.aoMap || null,
+            aoMapIntensity: srcMat.aoMapIntensity ?? 1,
+            emissive: srcMat.emissive ? srcMat.emissive.clone() : new THREE.Color('#000000'),
+            emissiveMap: srcMat.emissiveMap || null,
+            emissiveIntensity: srcMat.emissiveIntensity ?? 1,
+            roughness: typeof srcMat.roughness === 'number' ? srcMat.roughness : 0.35,
+            metalness: srcMetalness,
+            transparent: Boolean(srcMat.transparent),
+            opacity: typeof srcMat.opacity === 'number' ? srcMat.opacity : 1,
+            alphaTest: srcMat.alphaTest ?? 0,
+            side: srcMat.side ?? THREE.FrontSide,
+            depthWrite: srcMat.depthWrite ?? true,
+          };
+
+          // Promove apenas materiais óticos/OLED/espelhados para MeshPhysicalMaterial; foscos usam MeshStandardMaterial
+          const std = needsPhysical
+            ? new THREE.MeshPhysicalMaterial(baseParams)
+            : new THREE.MeshStandardMaterial(baseParams);
+
+          if (isSapphireCoverGlass && std instanceof THREE.MeshPhysicalMaterial) {
             // Cristal de Safira externo sobre as câmeras: vidro óptico limpo e contínuo (zero ruído ou serrilhado!)
             std.transmission = 0;
             std.transparent = true;
@@ -1518,7 +1523,7 @@ function PhoneModel({
             std.specularColor = new THREE.Color('#CBE0FF');
             std.specularIntensity = 0.95;
             std.envMapIntensity = 1.85;
-          } else if (isInnerCameraLens) {
+          } else if (isInnerCameraLens && std instanceof THREE.MeshPhysicalMaterial) {
             // Elementos ópticos internos da lente Pro: revestimento antirreflexo azul-safira suave e limpo
             std.transparent = false;
             std.opacity = 1;
@@ -1535,7 +1540,7 @@ function PhoneModel({
             std.specularColor = new THREE.Color('#A8CEFF');
             std.specularIntensity = 0.9;
             std.envMapIntensity = 1.65;
-          } else if (isGlossyCameraHousing) {
+          } else if (isGlossyCameraHousing && std instanceof THREE.MeshPhysicalMaterial) {
             // Dynamic Island + borda interna das câmeras + LiDAR: preto OLED profundo sem estourar branco de perfil
             const isCamEdge = matName.includes('cam_edge_black');
             std.color = new THREE.Color('#020306');
@@ -1552,11 +1557,8 @@ function PhoneModel({
             // Aros chanfrados das câmeras: alumínio anodizado escuro acetinado (fiel ao realismo da câmera original!)
             std.metalness = clamp(Math.max(0.76, std.metalness), 0.76, 0.84);
             std.roughness = clamp(Math.max(0.36, std.roughness), 0.36, 0.48);
-            std.clearcoat = 0;
-            std.clearcoatRoughness = 1.0;
             std.bumpMap = null;
             std.bumpScale = 0;
-            std.specularIntensity = 0.48;
             std.envMapIntensity = 0.64;
           } else if (isAnodizedUnibody && frameFinish === 'matte-aluminum') {
             // Alumínio Anodizado Jateado Fosco (fiel à textura rica e profunda da versão original!)
@@ -1564,20 +1566,18 @@ function PhoneModel({
             std.opacity = 1;
             std.metalness = clamp(Math.max(0.74, std.metalness), 0.74, 0.82);
             std.roughness = clamp(Math.max(0.42, std.roughness), 0.42, 0.56);
-            std.clearcoat = 0;
-            std.clearcoatRoughness = 1.0;
             std.bumpMap = null;
             std.bumpScale = 0;
-            std.specularIntensity = 0.44;
             std.envMapIntensity = 0.58;
             const hslUni = { h: 0, s: 0, l: 0 };
             std.color.getHSL(hslUni);
             if (hslUni.s > 0.04) {
               std.color.setHSL(hslUni.h, Math.min(1, hslUni.s * 1.10), Math.max(0.08, hslUni.l * 0.97));
             }
-          } else if (isScreen && liveClockScreen && (sourceTex || customWallpaperPath)) {
+          } else if (isLiveScreenMat && std instanceof THREE.MeshPhysicalMaterial) {
             // Tela Super Retina XDR sob Ceramic Shield 2: proporção 1:1 (0.4600 retrato / 1.4222 Duo Fold) + Retina!
             const screenCanvas = document.createElement('canvas');
+            const baseCanvas = document.createElement('canvas');
             const srcW = img?.width || 736;
             const srcH = img?.height || 1600;
             const isMobScreen = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -1591,6 +1591,9 @@ function PhoneModel({
               screenCanvas.width = isMobScreen ? 736 : 920;
               screenCanvas.height = isMobScreen ? 1600 : 2000;
             }
+            baseCanvas.width = screenCanvas.width;
+            baseCanvas.height = screenCanvas.height;
+
             const cachedCustomWall = customWallpaperPath ? loadWallpaperImage(customWallpaperPath) : null;
             const origImgSource: CanvasImageSource | null =
               cachedCustomWall || ((sourceTex?.image as CanvasImageSource | undefined) ?? null);
@@ -1599,14 +1602,13 @@ function PhoneModel({
               screenCanvas.width,
               screenCanvas.height
             );
-            paintLiveLockScreen(
-              screenCanvas,
+            paintLockScreenBase(
+              baseCanvas,
               origImgSource,
               new Date(),
               Boolean(cachedCustomWall),
-              reducedMotion ? 1 : 0,
               backdrop.blurredCanvas,
-              backdrop.notifLum,
+              backdrop.clockLum,
               backdrop.bottomLum
             );
 
@@ -1623,6 +1625,18 @@ function PhoneModel({
             liveTex.minFilter = THREE.LinearMipmapLinearFilter;
             liveTex.magFilter = THREE.LinearFilter;
             liveTex.anisotropy = isMobScreen ? 8 : 16;
+
+            const liveHandle: LiveScreenHandle = {
+              canvas: screenCanvas,
+              baseCanvas,
+              origImage: origImgSource,
+              blurredCanvas: backdrop.blurredCanvas,
+              clockLum: backdrop.clockLum,
+              notifLum: backdrop.notifLum,
+              bottomLum: backdrop.bottomLum,
+              texture: liveTex,
+            };
+            paintLockScreenComposite(liveHandle, reducedMotion ? 1 : 0);
             liveTex.needsUpdate = true;
 
             // TODAS as telas (18 Pro Max, 17, 17 Air, Duo) usam OLED auto-emissivo puro sobre substrato preto antirreflexo:
@@ -1702,15 +1716,8 @@ function PhoneModel({
             };
             std.customProgramCacheKey = () => 'ios-oled-p3-ceramic-depth-v3';
 
-            liveScreens.push({
-              canvas: screenCanvas,
-              origImage: origImgSource,
-              blurredCanvas: backdrop.blurredCanvas,
-              notifLum: backdrop.notifLum,
-              bottomLum: backdrop.bottomLum,
-              texture: liveTex,
-            });
-          } else if (isAppleLogo) {
+            liveScreens.push(liveHandle);
+          } else if (isAppleLogo && std instanceof THREE.MeshPhysicalMaterial) {
             // Maçã traseira Apple: contraste polido sutil sobre a traseira fosca (fiel ao original!)
             std.clearcoat = 0.32;
             std.clearcoatRoughness = 0.14;
@@ -1719,14 +1726,11 @@ function PhoneModel({
             std.envMapIntensity = 0.92;
           } else if (isMatteTrim) {
             // Bandas de antena, alto-falantes e acabamentos internos foscos
-            std.clearcoat = 0;
-            std.clearcoatRoughness = 1.0;
             std.metalness = 0.05;
             std.roughness = 0.78;
-            std.specularIntensity = 0.18;
             std.envMapIntensity = 0.28;
           } else if (isMetalFrame) {
-            if (frameFinish === 'polished-titanium') {
+            if (frameFinish === 'polished-titanium' && std instanceof THREE.MeshPhysicalMaterial) {
               // Laterais em Titânio Polido natural (iPhone 17 Air / iPhone Duo): gradiente metálico suave sem faixas artificiais
               std.metalness = Math.max(0.86, std.metalness);
               std.roughness = clamp(Math.max(0.18, std.roughness * 0.9), 0.18, 0.28);
@@ -1738,11 +1742,8 @@ function PhoneModel({
               // Alumínio Anodizado Jateado Fosco (iPhone 18 Pro Max unibody / iPhone 17): acetinado suave, ZERO cromo espelhado!
               std.metalness = clamp(Math.max(0.74, std.metalness), 0.74, 0.82);
               std.roughness = clamp(Math.max(0.42, std.roughness), 0.42, 0.56);
-              std.clearcoat = 0;
-              std.clearcoatRoughness = 1.0;
               std.bumpMap = null;
               std.bumpScale = 0;
-              std.specularIntensity = 0.44;
               std.envMapIntensity = 0.58;
             }
             // Mantém a tonalidade anodizada/titânio fiel sem lavar a cor
@@ -1753,13 +1754,8 @@ function PhoneModel({
             }
           } else if (isLightGlass) {
             // Vidro traseiro fosco claro (iPhone 17 / 17 Air): acabamento Ceramic Shield jateado fosco, ZERO verniz brilhoso!
-            std.clearcoat = 0;
-            std.clearcoatRoughness = 1.0;
             std.metalness = Math.min(0.04, std.metalness);
             std.roughness = clamp(Math.max(0.64, std.roughness), 0.64, 0.80);
-            std.ior = 1.48;
-            std.reflectivity = 0.16;
-            std.specularIntensity = 0.22;
             std.envMapIntensity = 0.34;
             if (std.color) std.color.multiplyScalar(0.92);
           } else {
@@ -1767,15 +1763,10 @@ function PhoneModel({
             std.transparent = false;
             std.opacity = 1;
             std.depthWrite = true;
-            std.clearcoat = 0;
-            std.clearcoatRoughness = 1.0;
             std.bumpMap = null;
             std.bumpScale = 0;
             std.metalness = Math.min(0.05, std.metalness);
             std.roughness = clamp(Math.max(0.62, std.roughness), 0.62, 0.78);
-            std.ior = 1.48;
-            std.reflectivity = 0.16;
-            std.specularIntensity = 0.24;
             std.envMapIntensity = 0.38;
             const hsl = { h: 0, s: 0, l: 0 };
             std.color.getHSL(hsl);
@@ -1791,6 +1782,7 @@ function PhoneModel({
             std.map.magFilter = THREE.LinearFilter;
           }
           std.needsUpdate = true;
+          convertedMaterials.set(matCacheKey, std);
           return std;
         });
 
@@ -1838,19 +1830,16 @@ function PhoneModel({
       notifElapsedRef.current = Math.min(0.72, notifElapsedRef.current + Math.min(delta, 0.05));
       const nextT = clamp01(notifElapsedRef.current / 0.72);
       const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (nowMs - lastPaintClockMsRef.current >= 28 || nextT >= 1) {
-        const now = new Date();
+      if (nowMs - lastPaintClockMsRef.current >= 33 || nextT >= 1) {
         for (const s of normalized.liveScreens) {
-          paintLiveLockScreen(
-            s.canvas,
-            s.origImage,
-            now,
-            Boolean(customWallpaperPath),
-            nextT,
-            s.blurredCanvas,
-            s.notifLum,
-            s.bottomLum
-          );
+          paintLockScreenComposite(s, nextT);
+          if (nextT < 1) {
+            s.texture.generateMipmaps = false;
+            s.texture.minFilter = THREE.LinearFilter;
+          } else {
+            s.texture.generateMipmaps = true;
+            s.texture.minFilter = THREE.LinearMipmapLinearFilter;
+          }
           s.texture.needsUpdate = true;
         }
         lastPaintedNotifRef.current = nextT;
@@ -1859,18 +1848,10 @@ function PhoneModel({
     } else if (w < 0.15 && lastPaintedNotifRef.current > 0) {
       notifElapsedRef.current = 0;
       lastPaintedNotifRef.current = 0;
-      const now = new Date();
       for (const s of normalized.liveScreens) {
-        paintLiveLockScreen(
-          s.canvas,
-          s.origImage,
-          now,
-          Boolean(customWallpaperPath),
-          0,
-          s.blurredCanvas,
-          s.notifLum,
-          s.bottomLum
-        );
+        paintLockScreenComposite(s, 0);
+        s.texture.generateMipmaps = true;
+        s.texture.minFilter = THREE.LinearMipmapLinearFilter;
         s.texture.needsUpdate = true;
       }
     }
@@ -1887,18 +1868,19 @@ function PhoneModel({
         s.origImage = loadedImg;
         const backdrop = prepareWallpaperBackdrop(loadedImg, s.canvas.width, s.canvas.height);
         s.blurredCanvas = backdrop.blurredCanvas;
+        s.clockLum = backdrop.clockLum;
         s.notifLum = backdrop.notifLum;
         s.bottomLum = backdrop.bottomLum;
-        paintLiveLockScreen(
-          s.canvas,
+        paintLockScreenBase(
+          s.baseCanvas,
           loadedImg,
           now,
           true,
-          lastPaintedNotifRef.current,
           s.blurredCanvas,
-          s.notifLum,
+          s.clockLum,
           s.bottomLum
         );
+        paintLockScreenComposite(s, lastPaintedNotifRef.current);
         s.texture.needsUpdate = true;
       }
     });
@@ -1918,16 +1900,16 @@ function PhoneModel({
       if (key === lastMinuteKey) return;
       lastMinuteKey = key;
       for (const s of normalized.liveScreens) {
-        paintLiveLockScreen(
-          s.canvas,
+        paintLockScreenBase(
+          s.baseCanvas,
           s.origImage,
           now,
           Boolean(customWallpaperPath),
-          lastPaintedNotifRef.current,
           s.blurredCanvas,
-          s.notifLum,
+          s.clockLum,
           s.bottomLum
         );
+        paintLockScreenComposite(s, lastPaintedNotifRef.current);
         s.texture.needsUpdate = true;
       }
     };
@@ -1939,7 +1921,7 @@ function PhoneModel({
         s.texture.dispose();
       }
     };
-  }, [normalized.liveScreens]);
+  }, [normalized.liveScreens, customWallpaperPath]);
 
   return (
     <group>
@@ -2107,28 +2089,13 @@ function HeroStageRig({
   const { gl: heroGl, scene: heroRootScene, camera: heroRootCam } = useThree();
   const firstFrameFiredRef = useRef(false);
   const assetsMountedRef = useRef(false);
+  const compileStartedRef = useRef(false);
+  const envWaitFramesRef = useRef(0);
   const shadersCompiledRef = useRef(false);
   const warmFramesRef = useRef(0);
   const handleAssetsMounted = useCallback(() => {
     assetsMountedRef.current = true;
-    const compiler = (
-      heroGl as unknown as {
-        compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<void>;
-      }
-    ).compileAsync;
-    if (typeof compiler === 'function') {
-      compiler
-        .call(heroGl, heroRootScene, heroRootCam)
-        .then(() => {
-          shadersCompiledRef.current = true;
-        })
-        .catch(() => {
-          shadersCompiledRef.current = true;
-        });
-    } else {
-      shadersCompiledRef.current = true;
-    }
-  }, [heroGl, heroRootScene, heroRootCam]);
+  }, []);
   const fogRef = useRef<THREE.Fog>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
@@ -2206,9 +2173,36 @@ function HeroStageRig({
   const isCompactDesktop = !isPortrait && size.height < 760;
 
   useFrame((_, rawDelta) => {
-    if (assetsMountedRef.current && shadersCompiledRef.current) {
+    if (assetsMountedRef.current && !compileStartedRef.current) {
+      envWaitFramesRef.current += 1;
+      if (heroRootScene.environment || envWaitFramesRef.current >= 8) {
+        compileStartedRef.current = true;
+        const compiler = (
+          heroGl as unknown as {
+            compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<void>;
+          }
+        ).compileAsync;
+        if (typeof compiler === 'function') {
+          compiler
+            .call(heroGl, heroRootScene, heroRootCam)
+            .then(() => {
+              shadersCompiledRef.current = true;
+            })
+            .catch(() => {
+              shadersCompiledRef.current = true;
+            });
+        } else {
+          shadersCompiledRef.current = true;
+        }
+      }
+    }
+    if (introActive && assetsMountedRef.current && !shadersCompiledRef.current) {
+      shadersCompiledRef.current = true;
+    }
+    const stageCompiled = assetsMountedRef.current && shadersCompiledRef.current;
+    if (stageCompiled) {
       warmFramesRef.current += 1;
-      if (!firstFrameFiredRef.current && warmFramesRef.current >= 6) {
+      if (!firstFrameFiredRef.current && warmFramesRef.current >= 2) {
         firstFrameFiredRef.current = true;
         onFirstFrameReady();
       }
@@ -2467,7 +2461,7 @@ function HeroStageRig({
       const baseY = restBaseY - depthEase * 0.65 + swapYOffset * 0.45 * idleReady + physY;
 
       if (lidGroupRef.current) {
-        lidGroupRef.current.visible = boxVisible && !waitingDrop;
+        lidGroupRef.current.visible = stageCompiled && boxVisible && !waitingDrop;
         const lidY =
           restBaseY -
           0.026 * (1 - lidLiftT) +
@@ -2483,7 +2477,7 @@ function HeroStageRig({
       }
 
       if (baseGroupRef.current) {
-        baseGroupRef.current.visible = boxVisible && !waitingDrop && (p > 0.004 || physWeight > 0.001);
+        baseGroupRef.current.visible = stageCompiled && boxVisible && !waitingDrop && (p > 0.004 || physWeight > 0.001);
         baseGroupRef.current.position.set(sharedX, baseY + baseSuctionPullY, sharedZ);
         baseGroupRef.current.rotation.set(boxPitch + baseSuctionPitch, boxYaw, boxRoll + baseSuctionRoll);
         baseGroupRef.current.scale.setScalar(boxScale);
@@ -2534,7 +2528,7 @@ function HeroStageRig({
       const phoneZ = lerp(0, 0.44, liftOutT) * (1 - standUpT);
 
       if (phoneRigRef.current) {
-        phoneRigRef.current.visible = p > 0.032;
+        phoneRigRef.current.visible = stageCompiled && p > 0.032;
         const mobileCenterX = 0;
         phoneRigRef.current.position.set(editorialShiftX + floatX + mobileCenterX, posY + floatY + swapYOffset * standUpT, phoneZ);
 
@@ -2587,7 +2581,7 @@ function HeroStageRig({
         const effectiveDropY = phys.y * physWeight;
         const dropApproachFade = waitingDrop ? 0 : 1 - smoothstep(0.18, 2.35, effectiveDropY);
         const shadowAlpha = 0.34 * Math.exp(-effectiveDropY * 0.85) * dropApproachFade * (1 - suctionHold * 0.24) * (1 - lidLiftT * 0.12) * boxShadowFade;
-        boxShadowRef.current.visible = boxVisible && !waitingDrop && shadowAlpha > 0.004;
+        boxShadowRef.current.visible = stageCompiled && boxVisible && !waitingDrop && shadowAlpha > 0.004;
         const restPitch = lerp(0.30, 0.43, depthEase);
         const perpDist = 0.172 * boxScale;
         const offY = -Math.cos(restPitch) * perpDist;
@@ -2605,7 +2599,7 @@ function HeroStageRig({
         const emergeT = smootherstep(0.28, 0.56, p);
         const elevation = Math.max(0, (posY + floatY) - (heroMidY - 0.12));
         const expAtten = Math.exp(-elevation * 0.85);
-        phoneShadowRef.current.visible = emergeT > 0.005;
+        phoneShadowRef.current.visible = stageCompiled && emergeT > 0.005;
         phoneShadowRef.current.position.set(editorialShiftX, posY - (isPortrait ? 1.56 : 1.76), 0);
         phoneShadowOpacityRef.current = 0.24 * emergeT * expAtten;
         phoneShadowSpreadRef.current = 0.82 + emergeT * 0.18 + elevation * 0.18;
@@ -2710,7 +2704,7 @@ function HeroStageRig({
       const isWideFold = activeModel.id === 'iphone-duo-fold';
 
       if (phoneRigRef.current) {
-        phoneRigRef.current.visible = true;
+        phoneRigRef.current.visible = stageCompiled;
         const mobileCenterX = 0;
         phoneRigRef.current.position.set(editorialShiftX + floatX + mobileCenterX, posY + floatY + swapYOffset, 0);
 
@@ -2766,7 +2760,7 @@ function HeroStageRig({
         const elevation = Math.max(0, (posY + floatY) - startY);
         const expAtten = Math.exp(-elevation * 0.72);
         const widthFactor = isWideFold ? 1.26 : 1.0;
-        phoneShadowRef.current.visible = true;
+        phoneShadowRef.current.visible = stageCompiled;
         phoneShadowRef.current.position.set(editorialShiftX, posY - (isPortrait ? 1.56 : 1.76), 0);
         phoneShadowRef.current.scale.set(widthFactor, 1, 1);
         phoneShadowOpacityRef.current = 0.24 * expAtten * clamp01(swapSpring);
@@ -2851,7 +2845,7 @@ function HeroStageRig({
       <pointLight ref={lensGlintLightRef} position={[-1.4, 1.2, 1.85]} intensity={0.0} distance={7.5} decay={2} color="#FFFFFF" />
 
       {/* Estúdio HDRI Natural com Softboxes Amplos (exato equilíbrio fotográfico da versão original!) */}
-      <Environment resolution={isPortrait ? 128 : 256} frames={1} environmentIntensity={0.78}>
+      <Environment resolution={128} frames={1} environmentIntensity={0.78}>
         {/* Cúpula difusa de estúdio (evita contraste preto-e-branco artificial no titânio polido!) */}
         <Lightformer
           form="ring"
@@ -2930,7 +2924,7 @@ function HeroStageRig({
           />
         )}
 
-        <group ref={phoneRigRef} visible={!showBox}>
+        <group ref={phoneRigRef} visible={false}>
           {/* Monta apenas o modelo 3D ativo para evitar baixar/compilar 6 GLBs simultâneos no cold load */}
           <Suspense key={activeModel.id} fallback={null}>
             <PhoneModel
@@ -2958,7 +2952,7 @@ function HeroStageRig({
           spreadRef={boxShadowSpreadRef}
         />
       </group>
-      <group ref={phoneShadowRef} position={[0, -1.04, 0]} visible={!showBox}>
+      <group ref={phoneShadowRef} position={[0, -1.04, 0]} visible={false}>
         <StudioFloorShadow
           mode="phone"
           opacityRef={phoneShadowOpacityRef}
@@ -3374,33 +3368,25 @@ function ModelWheelSelector({
  */
 function LivingStudioBackdrop({
   model,
-  reducedMotion,
 }: {
   model: ModelSpec;
-  reducedMotion: boolean;
+  reducedMotion?: boolean;
 }) {
-  const colorTransition = {
-    duration: reducedMotion ? 0 : 0.9,
-    ease: [0.22, 1, 0.36, 1] as const,
-  };
-
   return (
     <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
       {/* Orbe principal de luz difusa reativa ao acabamento do iPhone */}
-      <motion.div
-        animate={{
+      <div
+        style={{
           background: `radial-gradient(circle at 50% 45%, ${model.auraPrimary} 0%, rgba(235,237,241,0) 68%)`,
         }}
-        transition={colorTransition}
         className="absolute -inset-[12%]"
       />
 
       {/* Faixa de luz lateral tipo softbox */}
-      <motion.div
-        animate={{
+      <div
+        style={{
           background: `radial-gradient(ellipse 62% 48% at 72% 28%, ${model.auraSecondary} 0%, rgba(235,237,241,0) 70%)`,
         }}
-        transition={colorTransition}
         className="absolute -inset-[10%]"
       />
 
@@ -3440,7 +3426,7 @@ function RedrawnArrowIcon() {
   );
 }
 
-export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
+export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
   const [activeId, setActiveId] = useState<ModelId>('18pmaxglacier');
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
@@ -3452,20 +3438,34 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
   );
   const [stageReady, setStageReady] = useState(false);
 
-  // Pré-carrega os GLBs do unboxing logo após o mount do Hero (mantendo <head> limpo e o timing idêntico)
+  // Caixa aparece APENAS na primeira visita ao site (salvo em localStorage após o primeiro unboxing)
+  const [allowBoxSession, setAllowBoxSession] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(FIRST_UNBOX_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const unboxedRecordedRef = useRef(false);
+
+  // Pré-carrega os GLBs do Hero (e da caixa só quando allowBoxSession estiver ativo) logo após o mount
   useEffect(() => {
-    useGLTF.preload(BOX_MODEL_PATH, true);
-    useTexture.preload(BOX_SHELL_ATLAS_PATH);
-    preloadModelAssets(IPHONE_MODELS[0]);
+    const needsBox = Boolean(IPHONE_MODELS[0]?.hasBox && allowBoxSession);
+    if (needsBox) {
+      useGLTF.preload(BOX_MODEL_PATH, true);
+      useTexture.preload(BOX_SHELL_ATLAS_PATH);
+    }
+    if (IPHONE_MODELS[0]) preloadModelAssets(IPHONE_MODELS[0], needsBox);
     const fallbackTimer = window.setTimeout(() => setStageReady(true), 2200);
     return () => window.clearTimeout(fallbackTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const handleStageReady = useCallback(() => setStageReady(true), []);
 
-  // Aquece apenas o Hero flagship imediatamente (sem competir com 4.3 MB de GLBs do Ecossistema durante a queda da caixa!)
   useEffect(() => {
-    if (IPHONE_MODELS[0]) preloadModelAssets(IPHONE_MODELS[0]);
-  }, []);
+    if (stageReady) onStageReady?.();
+  }, [stageReady, onStageReady]);
   const [freeOrbitReady, setFreeOrbitReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const isDraggingRef = useRef(false);
@@ -3523,16 +3523,6 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
   const flagship = HERO_VARIANTS[0];
   const activeModel = IPHONE_MODELS.find((m) => m.id === activeId) ?? IPHONE_MODELS[0];
 
-  // Caixa aparece APENAS na primeira visita ao site (salvo em localStorage após o primeiro unboxing)
-  const [allowBoxSession, setAllowBoxSession] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return window.localStorage.getItem(FIRST_UNBOX_KEY) !== '1';
-    } catch {
-      return true;
-    }
-  });
-  const unboxedRecordedRef = useRef(false);
   const effectiveShowBox = activeModel.hasBox && allowBoxSession;
 
   const handleModelSelect = (nextId: ModelId) => {
@@ -3995,32 +3985,24 @@ export function HeroCinema({ onOpenDrawer }: HeroCinemaProps) {
             <h1 className="font-display font-semibold leading-[1.03] text-[2rem] sm:text-[3.05rem] md:text-[3.55rem] text-[#111114]">
               <span className="inline-flex flex-wrap justify-center gap-x-[0.26em] overflow-hidden">
                 {['O', 'seu', 'novo', 'iPhone'].map((word, idx) => (
-                  <motion.span
+                  <span
                     key={word}
-                    className="inline-block tracking-[-0.04em] will-change-transform"
-                    initial={{ y: '115%', opacity: 0 }}
-                    animate={{ y: '0%', opacity: 1 }}
-                    transition={{
-                      duration: 0.48,
-                      delay: 0.02 + idx * 0.045,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
+                    className="inline-block tracking-[-0.04em] will-change-transform hero-word-reveal"
+                    style={{ animationDelay: `${20 + idx * 45}ms` }}
                   >
                     {word}
-                  </motion.span>
+                  </span>
                 ))}
               </span>
               <span className="inline-flex justify-center gap-x-[0.26em] overflow-hidden mt-0.5 w-full">
                 {['está', 'aqui.'].map((word, idx) => (
-                  <motion.span
+                  <span
                     key={word}
-                    className="inline-block text-[#009E2A] tracking-[-0.035em] will-change-transform"
-                    initial={{ y: '115%', opacity: 0 }}
-                    animate={{ y: '0%', opacity: 1 }}
-                    transition={{ duration: 0.52, delay: 0.18 + idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block text-[#009E2A] tracking-[-0.035em] will-change-transform hero-word-reveal-accent"
+                    style={{ animationDelay: `${180 + idx * 50}ms` }}
                   >
                     {word}
-                  </motion.span>
+                  </span>
                 ))}
               </span>
             </h1>

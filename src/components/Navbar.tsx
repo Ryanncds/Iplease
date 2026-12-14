@@ -12,6 +12,7 @@ interface NavbarProps {
   onOpenCatalog: (params?: { category?: string }) => void;
   onPreloadCatalog?: () => void;
   onOpenBag?: () => void;
+  onEnsureBelowFold?: () => void;
   searchOpen?: boolean;
 }
 
@@ -33,6 +34,7 @@ export function Navbar({
   onOpenCatalog,
   onPreloadCatalog,
   onOpenBag,
+  onEnsureBelowFold,
   searchOpen = false,
 }: NavbarProps) {
   const [activeId, setActiveId] = useState<string>('');
@@ -164,11 +166,27 @@ export function Navbar({
       return;
     }
 
+    onEnsureBelowFold?.();
+
     const scrollToTarget = () => {
       const target = document.querySelector(href);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       }
+      let frames = 0;
+      const pollTarget = () => {
+        const el = document.querySelector(href);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        frames += 1;
+        if (frames < 90) {
+          window.requestAnimationFrame(pollTarget);
+        }
+      };
+      window.requestAnimationFrame(pollTarget);
     };
 
     if (wasOpen) {

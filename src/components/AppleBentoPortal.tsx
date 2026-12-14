@@ -122,31 +122,77 @@ export function AppleBentoPortal({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isStageHovered, setIsStageHovered] = useState<boolean>(false);
   const [isVitrineVisible, setIsVitrineVisible] = useState<boolean>(false);
+  const [preloadUnlocked, setPreloadUnlocked] = useState<boolean>(false);
   const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (isVitrineVisible) {
+      setPreloadUnlocked(true);
+      return;
+    }
+    if (preloadUnlocked || typeof window === 'undefined') return;
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => setPreloadUnlocked(true), { timeout: 1600 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setPreloadUnlocked(true), 1600);
+    return () => window.clearTimeout(timer);
+  }, [isVitrineVisible, preloadUnlocked]);
 
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const ctx = gsap.context(() => {
-      gsap.from('[data-vitrine-reveal]', {
-        y: 30,
-        opacity: 0,
-        duration: 0.8,
-        stagger: 0.1,
-        ease: 'power3.out',
-        clearProps: 'transform',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 84%',
-          once: true,
-          fastScrollEnd: true,
-        },
-      });
-    }, el);
+    let ctx: gsap.Context | null = null;
+    let cancelled = false;
+    let cancelPending: (() => void) | null = null;
 
-    return () => ctx.revert();
+    const setupReveal = () => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        gsap.from('[data-vitrine-reveal]', {
+          y: 30,
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 84%',
+            once: true,
+            fastScrollEnd: true,
+          },
+        });
+      }, el);
+    };
+
+    if (window.scrollY > 200) {
+      setupReveal();
+    } else {
+      const win = window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        const id = win.requestIdleCallback(setupReveal, { timeout: 900 });
+        cancelPending = () => win.cancelIdleCallback?.(id);
+      } else {
+        const t = window.setTimeout(setupReveal, 700);
+        cancelPending = () => window.clearTimeout(t);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      cancelPending?.();
+      ctx?.revert();
+    };
   }, []);
   const lastManualInteractRef = useRef<number>(0);
   const [interactionPauseNonce, setInteractionPauseNonce] = useState<number>(0);
@@ -340,7 +386,7 @@ export function AppleBentoPortal({
 
   // Pré-carrega apenas as cores da variante ativa do card central e a imagem principal dos vizinhos ±1
   useEffect(() => {
-    if (total === 0) return;
+    if (!preloadUnlocked || total === 0) return;
     const centerProd = filteredProducts[safeActiveIndex];
     if (centerProd) {
       const centerVariant = centerProd.variants[variantByProduct[centerProd.id] ?? 0] ?? centerProd.variants[0];
@@ -371,7 +417,7 @@ export function AppleBentoPortal({
         IMAGE_PRELOAD_CACHE.set(url, img);
       }
     });
-  }, [filteredProducts, safeActiveIndex, total, variantByProduct]);
+  }, [filteredProducts, preloadUnlocked, safeActiveIndex, total, variantByProduct]);
 
 
   const getVariantIdx = useCallback(
