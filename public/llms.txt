@@ -4,7 +4,7 @@
 
 ## Identidade e Credenciais
 - **Marca**: iPlease® (`@ipleaseoficial`)
-- **Site oficial**: https://iplease.vercel.app/
+- **Site oficial**: https://iplease.ryanncds.tech/
 - **Pedidos realizados**: Mais de 900 pedidos entregues com avaliação verificada.
 - **Pagamento**: Pix à vista ou parcelamento em até 18x no cartão.
 - **Unidades presenciais**: Campo Limpo Paulista (SP) e Golden Office Jundiaí (SP).
@@ -20,6 +20,6 @@
 - **Assistência Técnica Especializada**: Troca de tela e vidro com True Tone preservado, troca de bateria de alta densidade, reparo de câmeras e reparo avançado de placa lógica e Face ID sem perda de dados.
 
 ## URLs Públicas
-- [Página Inicial](https://iplease.vercel.app/): Vitrine completa, showroom 3D interativo, comparador de upgrade e reserva via WhatsApp (suporta `Accept: text/markdown`).
-- [Mapa do Site](https://iplease.vercel.app/sitemap.xml): Sitemap XML oficial.
-- [Política de Rastreadores](https://iplease.vercel.app/robots.txt): Diretrizes de indexação.
+- [Página Inicial](https://iplease.ryanncds.tech/): Vitrine completa, showroom 3D interativo, comparador de upgrade e reserva via WhatsApp (suporta `Accept: text/markdown`).
+- [Mapa do Site](https://iplease.ryanncds.tech/sitemap.xml): Sitemap XML oficial.
+- [Política de Rastreadores](https://iplease.ryanncds.tech/robots.txt): Diretrizes de indexação.

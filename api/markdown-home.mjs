@@ -41,9 +41,9 @@ export default function handler(_req, res) {
 - **Instagram Oficial**: [@ipleaseoficial](https://www.instagram.com/ipleaseoficial/)
 
 ## Recursos para Agentes e Indexação
-- [Resumo estruturado para LLMs (/llms.txt)](https://iplease.vercel.app/llms.txt)
-- [Mapa do site (/sitemap.xml)](https://iplease.vercel.app/sitemap.xml)
-- [Página inicial em HTML](https://iplease.vercel.app/)
+- [Resumo estruturado para LLMs (/llms.txt)](https://iplease.ryanncds.tech/llms.txt)
+- [Mapa do site (/sitemap.xml)](https://iplease.ryanncds.tech/sitemap.xml)
+- [Página inicial em HTML](https://iplease.ryanncds.tech/)
 `;
 
   res.status(200);

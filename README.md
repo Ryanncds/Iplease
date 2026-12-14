@@ -2,7 +2,7 @@
 
 Site e catálogo interativo da **iPlease®**, loja especializada em iPhones lacrados e seminovos, MacBook, iPad, Apple Watch, AirPods, troca com aparelho usado e assistência técnica em Campo Limpo Paulista e Jundiaí (SP).
 
-**Site no ar:** [https://iplease.vercel.app](https://iplease.vercel.app)
+**Site no ar:** [https://iplease.ryanncds.tech](https://iplease.ryanncds.tech)
 
 ## Stack
 

@@ -4,12 +4,12 @@ export default function handler(req, res) {
 
   const markdown = `# 404 — Página não encontrada (iPlease®)
 
-O caminho solicitado (\`${requestedPath}\`) não existe em **https://iplease.vercel.app**.
+O caminho solicitado (\`${requestedPath}\`) não existe em **https://iplease.ryanncds.tech**.
 
 ## Rotas válidas e recursos úteis
-- [Página inicial da iPlease®](https://iplease.vercel.app/) — Vitrine de iPhones lacrados e seminovos, Ecossistema Apple, comparador de upgrade e assistência técnica.
-- [Resumo para agentes e LLMs (/llms.txt)](https://iplease.vercel.app/llms.txt) — Catálogo, serviços, unidades e contato oficial em texto estruturado.
-- [Mapa do site (/sitemap.xml)](https://iplease.vercel.app/sitemap.xml) — Lista canônica de URLs públicas.
+- [Página inicial da iPlease®](https://iplease.ryanncds.tech/) — Vitrine de iPhones lacrados e seminovos, Ecossistema Apple, comparador de upgrade e assistência técnica.
+- [Resumo para agentes e LLMs (/llms.txt)](https://iplease.ryanncds.tech/llms.txt) — Catálogo, serviços, unidades e contato oficial em texto estruturado.
+- [Mapa do site (/sitemap.xml)](https://iplease.ryanncds.tech/sitemap.xml) — Lista canônica de URLs públicas.
 - [Atendimento oficial via WhatsApp](https://wa.me/5511950905981) — (+55 11 95090-5981).
 `;
 
