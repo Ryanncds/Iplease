@@ -15,13 +15,15 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { buildWhatsAppUrl } from '../data/iplease';
+import { buildWhatsAppUrl } from '../data/brand';
 import { dispatchFooterContext, IPLEASE_NAVIGATE_EVENT, type IPleaseNavigateDetail } from '../lib/footerContext';
 import { usePageScrollLocked } from '../hooks/usePageScrollLocked';
 import { PhysicsRgbText, type RgbPaletteKey } from './PhysicsRgbText';
 import { AppleDotNavPill } from './AppleDotNavPill';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
+const DRACO_DECODER_PATH = '/draco/';
 
 export interface EcosystemCinemaProps {
   onOpenDrawer: (presetModel?: string) => void;
@@ -595,7 +597,7 @@ function LivingGravityDevice({
   isActive?: boolean;
   onReady?: (pillarId: string) => void;
 }) {
-  const { scene } = useGLTF(pillar.modelPath, true);
+  const { scene } = useGLTF(pillar.modelPath, DRACO_DECODER_PATH);
   const rigRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
 
@@ -1584,7 +1586,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
     const mountObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          useGLTF.preload(ECOSYSTEM_PILLARS[0].modelPath, true);
+          useGLTF.preload(ECOSYSTEM_PILLARS[0].modelPath, DRACO_DECODER_PATH);
           setHasEnteredOnce(true);
           mountObserver.disconnect();
         }
@@ -1661,9 +1663,9 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
     ECOSYSTEM_PILLARS.slice(1).forEach((pillar, i) => {
       const t = window.setTimeout(() => {
         if (typeof rIC === 'function') {
-          rIC(() => useGLTF.preload(pillar.modelPath, true), { timeout: 2000 });
+          rIC(() => useGLTF.preload(pillar.modelPath, DRACO_DECODER_PATH), { timeout: 2000 });
         } else {
-          useGLTF.preload(pillar.modelPath, true);
+          useGLTF.preload(pillar.modelPath, DRACO_DECODER_PATH);
         }
       }, 1200 + i * 1400);
       timers.push(t);
@@ -1714,7 +1716,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
     const normalized = ((nextIdx % total) + total) % total;
     dragDeltaRef.current = 0;
     const target = ECOSYSTEM_PILLARS[normalized];
-    useGLTF.preload(target.modelPath, true);
+    useGLTF.preload(target.modelPath, DRACO_DECODER_PATH);
     setActiveIdx(normalized);
     const chosenIdx = finishIdxByPillar[target.id] ?? 0;
     const chosenFinish = target.finishes[chosenIdx] ?? target.finishes[0];
@@ -1948,7 +1950,7 @@ export function EcosystemCinema({ onOpenDrawer }: EcosystemCinemaProps) {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => selectPillar(idx)}
-                    onMouseEnter={() => useGLTF.preload(pillar.modelPath, true)}
+                    onMouseEnter={() => useGLTF.preload(pillar.modelPath, DRACO_DECODER_PATH)}
                     className={`h-10 px-4 sm:px-5 rounded-full text-xs sm:text-[13px] font-medium inline-flex items-center gap-2 transition-all duration-300 cursor-pointer ${
                       isSelected
                         ? 'bg-[#1D1D1F] text-white shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)]'

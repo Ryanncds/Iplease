@@ -37,7 +37,6 @@
     <meta name="twitter:image" content="https://iplease.ryanncds.tech/og-cover.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link
       rel="preload"
       as="style"
@@ -184,7 +183,40 @@
         ]
       }
     </script>
-    <script>document.documentElement.classList.add('js');</script>
+    <script>
+      document.documentElement.classList.add('js');
+      (function () {
+        try {
+          var q = window.location.search || '';
+          if (/[?&](catalogo|comprar|explorar|comparar)=/i.test(q)) return;
+          var head = document.head;
+          if (!head) return;
+          var add = function (href, asType) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.href = href;
+            l.as = asType;
+            l.crossOrigin = 'anonymous';
+            l.setAttribute('fetchpriority', 'high');
+            head.appendChild(l);
+          };
+          add('/draco/draco_wasm_wrapper.js', 'fetch');
+          add('/draco/draco_decoder.wasm', 'fetch');
+          var unboxed = false;
+          try {
+            unboxed = window.localStorage.getItem('iplease_hero_unboxed_v1') === '1';
+          } catch (e) {}
+          if (unboxed) {
+            add('/models/18pmaxglacier.glb', 'fetch');
+            add('/models/wallpapers/wallpaper-18pm-glacier.webp?v=2', 'image');
+          } else {
+            add('/models/iphone_16_box.glb', 'fetch');
+            add('/models/box-covers/lid-18pmaxglacier-hd.webp?v=2', 'image');
+            add('/models/box-covers/box16-shell-4k.webp', 'image');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       html, body {
         background: #FFFFFF;

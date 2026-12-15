@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
-const DRACO_CDN = 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/';
+const DRACO_CDN = '/draco/';
 
 function createOledWallpaperTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');

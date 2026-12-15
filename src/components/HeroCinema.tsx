@@ -17,7 +17,7 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ArrowUpRight, ChevronLeft, ChevronRight, MoveHorizontal } from 'lucide-react';
-import { HERO_VARIANTS, buildWhatsAppUrl } from '../data/iplease';
+import { HERO_FALLBACK_IMAGE, buildWhatsAppUrl } from '../data/brand';
 import { dispatchFooterContext } from '../lib/footerContext';
 import { usePageScrollLocked } from '../hooks/usePageScrollLocked';
 import { AppleScreenPeelFilm, type ScreenBounds } from './AppleScreenPeelFilm';
@@ -61,6 +61,9 @@ interface ModelSpec {
   auraSecondary: string;
 }
 
+const DRACO_DECODER_PATH = '/draco/';
+useGLTF.setDecoderPath(DRACO_DECODER_PATH);
+
 const BOX_MODEL_PATH = '/models/iphone_16_box.glb';
 const BOX_SHELL_ATLAS_PATH = '/models/box-covers/box16-shell-4k.webp';
 const BOX_SLIM_Y = 0.68;
@@ -76,8 +79,8 @@ const IPHONE_MODELS: ModelSpec[] = [
     swatch: '#5B7491',
     ring: '#3E5570',
     hasBox: true,
-    lidDecalPath: '/models/box-covers/lid-18pmaxglacier-hd.webp',
-    customWallpaperPath: '/models/wallpapers/wallpaper-18pm-glacier.webp',
+    lidDecalPath: '/models/box-covers/lid-18pmaxglacier-hd.webp?v=2',
+    customWallpaperPath: '/models/wallpapers/wallpaper-18pm-glacier.webp?v=2',
     liveClockScreen: true,
     unboxTag: '01 / UNBOXING',
     unboxHeadline: 'A tela desperta. O alumínio unibody ganha luz.',
@@ -103,7 +106,7 @@ const IPHONE_MODELS: ModelSpec[] = [
     ring: '#B5BAC2',
     hasBox: true,
     lidDecalPath: '/models/box-covers/lid-18pmaxsilver-hd.webp',
-    customWallpaperPath: '/models/wallpapers/wallpaper-18pm-silver.webp',
+    customWallpaperPath: '/models/wallpapers/wallpaper-18pm-silver.webp?v=2',
     liveClockScreen: true,
     unboxTag: '01 / UNBOXING',
     unboxHeadline: 'Prateado cirúrgico. Câmara de vapor integrada.',
@@ -229,7 +232,7 @@ const preloadedModels = new Set<string>();
 function preloadModelAssets(model: ModelSpec, includeBoxAssets = false) {
   if (preloadedModels.has(model.id)) return;
   preloadedModels.add(model.id);
-  useGLTF.preload(model.modelPath, true);
+  useGLTF.preload(model.modelPath, DRACO_DECODER_PATH);
   if (includeBoxAssets && model.lidDecalPath) useTexture.preload(model.lidDecalPath);
   if (model.customWallpaperPath) loadWallpaperImage(model.customWallpaperPath);
 }
@@ -1090,7 +1093,7 @@ function RealAppleBox({
   const baseMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
 
   // Decalque permanece sólido sem tocar no material 60x por segundo
-  const { scene } = useGLTF(BOX_MODEL_PATH, true);
+  const { scene } = useGLTF(BOX_MODEL_PATH, DRACO_DECODER_PATH);
   const shellTex = useTexture(BOX_SHELL_ATLAS_PATH);
   const lidDecalTex = useTexture(lidDecalPath);
 
@@ -1178,11 +1181,11 @@ function RealAppleBox({
 
     // Micro-textura procedural de papel rígido fosco Apple (dá relevo tátil e vida real à caixa)
     const paperCanvas = document.createElement('canvas');
-    paperCanvas.width = 256;
-    paperCanvas.height = 256;
+    paperCanvas.width = 128;
+    paperCanvas.height = 128;
     const pctx = paperCanvas.getContext('2d', { willReadFrequently: true });
     if (pctx) {
-      const imgData = pctx.createImageData(256, 256);
+      const imgData = pctx.createImageData(128, 128);
       let seed = 1337;
       for (let i = 0; i < imgData.data.length; i += 4) {
         seed = (seed * 16807) % 2147483647;
@@ -1332,7 +1335,7 @@ function PhoneModel({
   isActive?: boolean;
   reducedMotion?: boolean;
 }) {
-  const { scene } = useGLTF(modelPath, true);
+  const { scene } = useGLTF(modelPath, DRACO_DECODER_PATH);
   const wakeUniformRef = useRef<{ value: number }>({ value: wakeProgressRef.current });
   const notifElapsedRef = useRef(reducedMotion ? 1 : 0);
   const lastPaintedNotifRef = useRef(reducedMotion ? 1 : 0);
@@ -2041,6 +2044,8 @@ function StudioFloorShadow({
 interface StageRigProps {
   activeModel: ModelSpec;
   showBox: boolean;
+  shouldMountPhone: boolean;
+  heroMountTimeMs: number;
   targetProgressRef: React.MutableRefObject<number>;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   dragYawRef: React.MutableRefObject<number>;
@@ -2048,19 +2053,22 @@ interface StageRigProps {
   reducedMotion: boolean;
   onProgressTick: (p: number) => void;
   onFirstFrameReady: () => void;
+  onBoxReady: () => void;
   introActive: boolean;
 }
 
-function AssetsMountedPing({ onMounted }: { onMounted: () => void }) {
+function AssetsMountedPing({ onMounted, token }: { onMounted: () => void; token?: string }) {
   useEffect(() => {
     onMounted();
-  }, [onMounted]);
+  }, [onMounted, token]);
   return null;
 }
 
 function HeroStageRig({
   activeModel,
   showBox,
+  shouldMountPhone,
+  heroMountTimeMs,
   targetProgressRef,
   pointerRef,
   dragYawRef,
@@ -2068,6 +2076,7 @@ function HeroStageRig({
   reducedMotion,
   onProgressTick,
   onFirstFrameReady,
+  onBoxReady,
   introActive,
 }: StageRigProps) {
   const { camera, size } = useThree();
@@ -2088,14 +2097,22 @@ function HeroStageRig({
   const lastModelIdRef = useRef<ModelId>(activeModel.id);
   const { gl: heroGl, scene: heroRootScene, camera: heroRootCam } = useThree();
   const firstFrameFiredRef = useRef(false);
-  const assetsMountedRef = useRef(false);
+  const boxReadyFiredRef = useRef(false);
+  const boxDropArmedRef = useRef(false);
+  const mountedBoxKeyRef = useRef<string | null>(null);
+  const mountedPhoneIdRef = useRef<ModelId | null>(null);
   const compileStartedRef = useRef(false);
   const envWaitFramesRef = useRef(0);
   const shadersCompiledRef = useRef(false);
+  const phoneCompiledIdRef = useRef<ModelId | null>(null);
+  const phoneCompileInFlightRef = useRef(false);
   const warmFramesRef = useRef(0);
-  const handleAssetsMounted = useCallback(() => {
-    assetsMountedRef.current = true;
-  }, []);
+  const handleBoxMounted = useCallback(() => {
+    mountedBoxKeyRef.current = activeModel.lidDecalPath ?? null;
+  }, [activeModel.lidDecalPath]);
+  const handlePhoneMounted = useCallback(() => {
+    mountedPhoneIdRef.current = activeModel.id;
+  }, [activeModel.id]);
   const fogRef = useRef<THREE.Fog>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
@@ -2173,9 +2190,20 @@ function HeroStageRig({
   const isCompactDesktop = !isPortrait && size.height < 760;
 
   useFrame((_, rawDelta) => {
-    if (assetsMountedRef.current && !compileStartedRef.current) {
+    const isBoxMounted = Boolean(
+      showBox && activeModel.lidDecalPath && mountedBoxKeyRef.current === activeModel.lidDecalPath
+    );
+    const isPhoneMounted = mountedPhoneIdRef.current === activeModel.id;
+    const primaryMounted = showBox ? isBoxMounted : isPhoneMounted;
+
+    if (showBox && !boxReadyFiredRef.current && targetProgressRef.current > 0.005) {
+      boxReadyFiredRef.current = true;
+      onBoxReady();
+    }
+
+    if (primaryMounted && !compileStartedRef.current) {
       envWaitFramesRef.current += 1;
-      if (heroRootScene.environment || envWaitFramesRef.current >= 8) {
+      if (heroRootScene.environment || envWaitFramesRef.current >= 6) {
         compileStartedRef.current = true;
         const compiler = (
           heroGl as unknown as {
@@ -2187,24 +2215,60 @@ function HeroStageRig({
             .call(heroGl, heroRootScene, heroRootCam)
             .then(() => {
               shadersCompiledRef.current = true;
+              if (isPhoneMounted) phoneCompiledIdRef.current = activeModel.id;
             })
             .catch(() => {
               shadersCompiledRef.current = true;
+              if (isPhoneMounted) phoneCompiledIdRef.current = activeModel.id;
             });
         } else {
           shadersCompiledRef.current = true;
+          if (isPhoneMounted) phoneCompiledIdRef.current = activeModel.id;
         }
       }
     }
-    if (introActive && assetsMountedRef.current && !shadersCompiledRef.current) {
-      shadersCompiledRef.current = true;
+
+    // Quando o iPhone termina de montar em segundo plano (enquanto a caixa está na tela ou ao trocar de modelo),
+    // pré-compila os shaders dele de forma assíncrona antes de abrir a caixa.
+    if (
+      shadersCompiledRef.current &&
+      isPhoneMounted &&
+      phoneCompiledIdRef.current !== activeModel.id &&
+      !phoneCompileInFlightRef.current
+    ) {
+      const targetId = activeModel.id;
+      const compiler = (
+        heroGl as unknown as {
+          compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<void>;
+        }
+      ).compileAsync;
+      if (typeof compiler === 'function') {
+        phoneCompileInFlightRef.current = true;
+        compiler
+          .call(heroGl, heroRootScene, heroRootCam)
+          .then(() => {
+            phoneCompiledIdRef.current = targetId;
+            phoneCompileInFlightRef.current = false;
+          })
+          .catch(() => {
+            phoneCompiledIdRef.current = targetId;
+            phoneCompileInFlightRef.current = false;
+          });
+      } else {
+        phoneCompiledIdRef.current = targetId;
+      }
     }
-    const stageCompiled = assetsMountedRef.current && shadersCompiledRef.current;
+
+    const stageCompiled = primaryMounted && shadersCompiledRef.current;
     if (stageCompiled) {
       warmFramesRef.current += 1;
-      if (!firstFrameFiredRef.current && warmFramesRef.current >= 2) {
+      if (!firstFrameFiredRef.current && warmFramesRef.current >= 1) {
         firstFrameFiredRef.current = true;
         onFirstFrameReady();
+      }
+      if (showBox && !boxReadyFiredRef.current && warmFramesRef.current >= 1) {
+        boxReadyFiredRef.current = true;
+        onBoxReady();
       }
     }
     const dt = Math.min(0.033, Math.max(0.001, rawDelta));
@@ -2324,7 +2388,13 @@ function HeroStageRig({
       // 2) Entra em pé com peso cinematográfico -> bate a base -> tomba organicamente -> quicadinha sutil
       // 3) Assentamento contínuo exponencial — ZERO salto/recalculada pós-pouso!
       const phys = boxPhysRef.current;
-      const canDrop = introActive && assetsMountedRef.current && warmFramesRef.current >= 3;
+      const canDrop = introActive && isBoxMounted && stageCompiled && warmFramesRef.current >= 2;
+      if (canDrop && !boxDropArmedRef.current && !reducedMotion) {
+        boxDropArmedRef.current = true;
+        const elapsedSinceMountSec =
+          typeof performance !== 'undefined' ? (performance.now() - heroMountTimeMs) / 1000 : 1;
+        phys.delayRemaining = Math.max(0, 0.50 - elapsedSinceMountSec);
+      }
       const waitingDrop = !reducedMotion && (!canDrop || phys.delayRemaining > 0);
       if (canDrop && !phys.settled && !reducedMotion) {
         if (phys.delayRemaining > 0) {
@@ -2911,9 +2981,9 @@ function HeroStageRig({
         />
       </Environment>
 
-      {/* Caixa + iPhone no mesmo Suspense com sinalizador de prontidão GPU (zero queda travada no Safari!) */}
-      <Suspense fallback={null}>
-        {showBox && activeModel.lidDecalPath && (
+      {/* Caixa e iPhone em Suspenses independentes: no modo caixa, a caixa aparece 100% primeiro sem disputar banda 4G com o GLB do iPhone */}
+      {showBox && activeModel.lidDecalPath && (
+        <Suspense fallback={null}>
           <RealAppleBox
             key={activeModel.lidDecalPath}
             lidDecalPath={activeModel.lidDecalPath}
@@ -2922,10 +2992,12 @@ function HeroStageRig({
             lidOpacityRef={lidOpacityRef}
             baseOpacityRef={baseOpacityRef}
           />
-        )}
+          <AssetsMountedPing token={activeModel.lidDecalPath} onMounted={handleBoxMounted} />
+        </Suspense>
+      )}
 
-        <group ref={phoneRigRef} visible={false}>
-          {/* Monta apenas o modelo 3D ativo para evitar baixar/compilar 6 GLBs simultâneos no cold load */}
+      <group ref={phoneRigRef} visible={false}>
+        {shouldMountPhone && (
           <Suspense key={activeModel.id} fallback={null}>
             <PhoneModel
               modelPath={activeModel.modelPath}
@@ -2938,11 +3010,10 @@ function HeroStageRig({
               isActive={true}
               reducedMotion={reducedMotion}
             />
+            <AssetsMountedPing token={activeModel.id} onMounted={handlePhoneMounted} />
           </Suspense>
-        </group>
-
-        <AssetsMountedPing onMounted={handleAssetsMounted} />
-      </Suspense>
+        )}
+      </group>
 
       {/* Sombras analíticas de estúdio Apple (Gaussiana linear + exponencial, zero corte na caixa e zero artefato 3D!) */}
       <group ref={boxShadowRef} position={[0, -0.60, 0.04]} visible={false}>
@@ -3437,6 +3508,8 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
       : false
   );
   const [stageReady, setStageReady] = useState(false);
+  const [showStageLoading, setShowStageLoading] = useState(false);
+  const heroMountTimeRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
 
   // Caixa aparece APENAS na primeira visita ao site (salvo em localStorage após o primeiro unboxing)
   const [allowBoxSession, setAllowBoxSession] = useState<boolean>(() => {
@@ -3447,21 +3520,36 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
       return true;
     }
   });
+  const [phoneDeferredReady, setPhoneDeferredReady] = useState<boolean>(() => !allowBoxSession);
   const unboxedRecordedRef = useRef(false);
 
-  // Pré-carrega os GLBs do Hero (e da caixa só quando allowBoxSession estiver ativo) logo após o mount
+  // Prioridade absoluta no 4G:
+  // - Primeira visita (com caixa): baixa SOMENTE a caixa primeiro (~240 KB com Draco); o iPhone sobe em seguida enquanto a caixa cai!
+  // - Visita recorrente (caixa já aberta): baixa SOMENTE o iPhone + wallpaper otimizado, sem nenhum asset da caixa.
   useEffect(() => {
-    const needsBox = Boolean(IPHONE_MODELS[0]?.hasBox && allowBoxSession);
+    const firstModel = IPHONE_MODELS[0];
+    const needsBox = Boolean(firstModel?.hasBox && allowBoxSession);
     if (needsBox) {
-      useGLTF.preload(BOX_MODEL_PATH, true);
+      useGLTF.preload(BOX_MODEL_PATH, DRACO_DECODER_PATH);
       useTexture.preload(BOX_SHELL_ATLAS_PATH);
+      if (firstModel?.lidDecalPath) useTexture.preload(firstModel.lidDecalPath);
+    } else if (firstModel) {
+      preloadModelAssets(firstModel, false);
     }
-    if (IPHONE_MODELS[0]) preloadModelAssets(IPHONE_MODELS[0], needsBox);
-    const fallbackTimer = window.setTimeout(() => setStageReady(true), 2200);
-    return () => window.clearTimeout(fallbackTimer);
+    const hintTimer = window.setTimeout(() => setShowStageLoading(true), 320);
+    const safetyUnlockTimer = window.setTimeout(() => onStageReady?.(), 6500);
+    return () => {
+      window.clearTimeout(hintTimer);
+      window.clearTimeout(safetyUnlockTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const handleStageReady = useCallback(() => setStageReady(true), []);
+  const handleBoxReady = useCallback(() => {
+    setPhoneDeferredReady(true);
+    const current = IPHONE_MODELS.find((m) => m.id === activeId) ?? IPHONE_MODELS[0];
+    if (current) preloadModelAssets(current, false);
+  }, [activeId]);
 
   useEffect(() => {
     if (stageReady) onStageReady?.();
@@ -3520,10 +3608,10 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
     });
   };
 
-  const flagship = HERO_VARIANTS[0];
   const activeModel = IPHONE_MODELS.find((m) => m.id === activeId) ?? IPHONE_MODELS[0];
 
   const effectiveShowBox = activeModel.hasBox && allowBoxSession;
+  const shouldMountPhone = !effectiveShowBox || phoneDeferredReady;
 
   const handleModelSelect = (nextId: ModelId) => {
     setHasChosenModel(true);
@@ -3863,9 +3951,21 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
         {/* Fundo Atmosférico Vivo (Halo de Estúdio + Anéis Arquitetônicos) */}
         <LivingStudioBackdrop model={activeModel} reducedMotion={reducedMotion} />
 
+        {/* Indicador mínimo de estúdio caso o 3D demore no 4G (invisível em conexões rápidas < 320ms) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[1] flex items-center justify-center transition-opacity duration-300 ${
+            !stageReady && showStageLoading ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="mt-10 w-16 h-[2px] rounded-full bg-black/[0.08] overflow-hidden">
+            <div className="h-full w-1/2 rounded-full bg-[#009E2A] hero-stage-loader-bar" />
+          </div>
+        </div>
+
         {/* Palco 3D WebGL nítido (fade-in não-bloqueante ao preparar o primeiro frame) */}
         <div
-          className={`absolute inset-0 z-[2] w-full h-full select-none transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute inset-0 z-[2] w-full h-full select-none transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             stageReady ? 'opacity-100' : 'opacity-0'
           } ${
             freeOrbitReady ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
@@ -3880,7 +3980,7 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
             fallback={
               <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center">
                 <img
-                  src={flagship.image}
+                  src={HERO_FALLBACK_IMAGE}
                   alt={activeModel.label}
                   loading="lazy"
                   decoding="async"
@@ -3921,6 +4021,8 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
               <HeroStageRig
                 activeModel={activeModel}
                 showBox={effectiveShowBox}
+                shouldMountPhone={shouldMountPhone}
+                heroMountTimeMs={heroMountTimeRef.current}
                 targetProgressRef={targetProgressRef}
                 pointerRef={pointerRef}
                 dragYawRef={dragYawRef}
@@ -3928,6 +4030,7 @@ export function HeroCinema({ onOpenDrawer, onStageReady }: HeroCinemaProps) {
                 reducedMotion={reducedMotion}
                 onProgressTick={handleProgressTick}
                 onFirstFrameReady={handleStageReady}
+                onBoxReady={handleBoxReady}
                 introActive={stageReady}
               />
             </Canvas>

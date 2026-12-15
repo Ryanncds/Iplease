@@ -12,7 +12,7 @@
       "destination": "/api/markdown-home"
     },
     {
-      "source": "/((?!api/|assets/|catalog/|models/|videos/|images/|favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|og-cover\\.jpg|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt|404\\.html).+)",
+      "source": "/((?!api/|assets/|catalog/|models/|draco/|videos/|images/|favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|og-cover\\.jpg|site\\.webmanifest|llms\\.txt|sitemap\\.xml|robots\\.txt|404\\.html).+)",
       "has": [
         {
           "type": "header",
@@ -65,6 +65,15 @@
     },
     {
       "source": "/models/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/draco/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -114,9 +114,23 @@ h1, h2, h3 {
   animation: heroWordReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes heroStageLoaderSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.hero-stage-loader-bar {
+  animation: heroStageLoaderSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-word-reveal,
-  .hero-word-reveal-accent {
+  .hero-word-reveal-accent,
+  .hero-stage-loader-bar {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

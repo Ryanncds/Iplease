@@ -13,7 +13,6 @@ import { useLenis } from './hooks/useLenis';
 import { Navbar } from './components/Navbar';
 import { HeroCinema } from './components/HeroCinema';
 import { BrandSignatureStrip } from './components/BrandSignatureStrip';
-import { AppleBentoPortal } from './components/AppleBentoPortal';
 import type { CatalogOpenParams } from './components/AppleSearchOverlay';
 import type { BagDrawerTab } from './components/AppleBagDrawer';
 import { DEFAULT_FOOTER_CONTEXT, dispatchFooterContext, IPLEASE_NAVIGATE_EVENT } from './lib/footerContext';
@@ -27,6 +26,9 @@ import {
   type UrlNavState,
 } from './lib/navigationState';
 
+const AppleBentoPortal = lazy(() =>
+  import('./components/AppleBentoPortal').then((m) => ({ default: m.AppleBentoPortal }))
+);
 const EcosystemCinema = lazy(() =>
   import('./components/EcosystemCinema').then((m) => ({ default: m.EcosystemCinema }))
 );
@@ -252,7 +254,7 @@ export default function App() {
 
   useEffect(() => {
     if (belowFoldReady) return;
-    const safetyTimer = window.setTimeout(() => setBelowFoldReady(true), 1500);
+    const safetyTimer = window.setTimeout(() => setBelowFoldReady(true), 5000);
     const onScrollUnlock = () => {
       if (window.scrollY > 24) setBelowFoldReady(true);
     };
@@ -534,18 +536,22 @@ export default function App() {
       >
         <HeroCinema onOpenDrawer={handleOpenDrawer} onStageReady={handleHeroStageReady} />
         <BrandSignatureStrip />
-        <AppleBentoPortal
-          onOpenDrawer={handleOpenDrawer}
-          onOpenCatalog={handleOpenCatalog}
-          onPreloadCatalog={preloadCatalogModal}
-        />
-        {belowFoldReady && (
-          <Suspense fallback={null}>
+        {belowFoldReady ? (
+          <Suspense
+            fallback={<section id="vitrine" className="min-h-[900px] bg-[#F5F5F7]" aria-hidden="true" />}
+          >
+            <AppleBentoPortal
+              onOpenDrawer={handleOpenDrawer}
+              onOpenCatalog={handleOpenCatalog}
+              onPreloadCatalog={preloadCatalogModal}
+            />
             <EcosystemCinema onOpenDrawer={handleOpenDrawer} />
             <UpgradeAndReasons onOpenDrawer={handleOpenDrawer} />
             <IPleaseLabSection onOpenDrawer={handleOpenDrawer} />
             <IPleaseExperienceSection onOpenDrawer={handleOpenDrawer} />
           </Suspense>
+        ) : (
+          <section id="vitrine" className="min-h-[900px] bg-[#F5F5F7]" aria-hidden="true" />
         )}
       </main>
 

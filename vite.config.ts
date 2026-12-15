@@ -25,6 +25,10 @@ export default defineConfig({
             return 'vendor-three';
           }
 
+          if (normalized.includes('/node_modules/gsap/ScrollTrigger')) {
+            return 'vendor-scrolltrigger';
+          }
+
           if (
             normalized.includes('/node_modules/gsap/') ||
             normalized.includes('/node_modules/framer-motion/')

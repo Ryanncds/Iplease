@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../data/iplease';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../data/brand';
 import { HolidaySantaHat } from './HolidayAccent';
 
 const APPLE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

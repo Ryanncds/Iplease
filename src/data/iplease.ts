@@ -1,12 +1,11 @@
-export const WHATSAPP_NUMBER = '5511950905981';
-export const WHATSAPP_DUDA_URL = 'https://wa.me/message/ZSLTYSSVMOBRB1';
-export const WHATSAPP_VIP_GROUP_URL = 'https://chat.whatsapp.com/Kmcf8VeQX83Fmn6NsLyNck?s=cl&p=i&mlu=4&ilr=4';
-export const INSTAGRAM_HANDLE = '@ipleaseoficial';
-export const INSTAGRAM_URL = 'https://www.instagram.com/ipleaseoficial/';
-
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
+export {
+  WHATSAPP_NUMBER,
+  WHATSAPP_DUDA_URL,
+  WHATSAPP_VIP_GROUP_URL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  buildWhatsAppUrl,
+} from './brand';
 
 // Banco local auditado em public/catalog/ (900x900 WebP com transparência alfa real — ZERO fundo branco/cinza!)
 // + renders oficiais transparentes da Apple CDN para modelos com transparência nativa
