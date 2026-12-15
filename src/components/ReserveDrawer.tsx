@@ -693,12 +693,11 @@ export function ReserveDrawer({ open, initialModel, onClose, onOpenBag }: Reserv
                 <span aria-hidden="true" className="w-9 h-1 rounded-full bg-black/15" />
               </div>
               <div className="px-5 pb-4 pt-1.5 flex items-center gap-3.5">
-                <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#F5F5F7] p-1.5 flex items-center justify-center">
-                  <img
+                <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#F5F5F7] p-1.5 flex items-center justify-center overflow-hidden">
+                  <AppleColorMorphImage
                     src={activeColor.image}
                     alt={`${currentModel.label} ${activeColor.name}`}
-                    decoding="async"
-                    className="max-h-full max-w-full object-contain"
+                    accentHex={activeColor.hex}
                   />
                 </div>
                 <div className="min-w-0 flex-1">

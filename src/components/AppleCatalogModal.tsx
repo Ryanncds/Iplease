@@ -2752,13 +2752,11 @@ export function AppleCatalogModal({
                               }}
                             />
 
-                            <img
+                            <AppleColorMorphImage
                               src={activeColor.image}
-                              alt={item.variant.title}
-                              loading="lazy"
-                              decoding="async"
-                              draggable={false}
-                              className="max-h-[162px] sm:max-h-[176px] max-w-full w-auto h-auto object-contain group-hover:scale-[1.03] transition-transform duration-300"
+                              alt={`${item.variant.title} — ${activeColor.name}`}
+                              accentHex={activeColor.hex}
+                              imgClassName="max-h-[162px] sm:max-h-[176px] group-hover:scale-[1.03] transition-transform duration-300"
                             />
                           </div>
 

@@ -1451,13 +1451,14 @@ export function AppleSpotlightPage({
                       <div className="flex items-end justify-center gap-6 sm:gap-12 w-full pt-4">
                         <div className="flex flex-col items-center gap-3">
                           <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
-                            <img
-                              src={activeColor.image}
-                              alt={config.hasTwoSizes.smallLabel}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-[88.5%] w-auto object-contain drop-shadow-[0_20px_38px_rgba(0,0,0,0.75)]"
-                            />
+                            <div className="h-[88.5%] w-[140px] sm:w-[190px] flex items-end justify-center">
+                              <AppleColorMorphImage
+                                src={activeColor.image}
+                                alt={config.hasTwoSizes.smallLabel}
+                                accentHex={activeColor.hex}
+                                imgClassName="max-h-full drop-shadow-[0_20px_38px_rgba(0,0,0,0.75)]"
+                              />
+                            </div>
                           </div>
                           <div className="text-center">
                             <div className="text-[15px] font-semibold text-white">
@@ -1471,13 +1472,14 @@ export function AppleSpotlightPage({
 
                         <div className="flex flex-col items-center gap-3">
                           <div className="h-[195px] sm:h-[255px] flex items-end justify-center">
-                            <img
-                              src={activeColor.image}
-                              alt={config.hasTwoSizes.largeLabel}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-auto object-contain drop-shadow-[0_24px_44px_rgba(0,0,0,0.85)]"
-                            />
+                            <div className="h-full w-[155px] sm:w-[210px] flex items-end justify-center">
+                              <AppleColorMorphImage
+                                src={activeColor.image}
+                                alt={config.hasTwoSizes.largeLabel}
+                                accentHex={activeColor.hex}
+                                imgClassName="max-h-full drop-shadow-[0_24px_44px_rgba(0,0,0,0.85)]"
+                              />
+                            </div>
                           </div>
                           <div className="text-center">
                             <div className="text-[15px] font-semibold text-white">
